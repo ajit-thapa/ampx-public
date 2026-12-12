@@ -23,13 +23,7 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  * SOFTWARE.
  */
-// Aura domu — karta Home Assistanta · v0.12.3
-// https://github.com/krystianokris/aura-domu · licencja MIT
-// Instalacja: HACS (repozytorium niestandardowe, kategoria Dashboard) albo ręcznie:
-//   1) skopiuj dist/aura-domu.js do /config/www/aura-domu.js
-//   2) Ustawienia → Pulpity → ⋮ → Zasoby → /local/aura-domu.js?v=0.12.3 (Moduł JavaScript)
-//   3) pulpit z widokiem „Panel” i kartą `type: custom:aura-domu`
-// Pełny przykład konfiguracji: examples/aura-domu.yaml i README.
+// Ships inside the AmpX integration and loads with its panel; no separate install.
 const AURA_CSS = `
 .ax-mini{width:100%;height:44px;display:block;margin:6px 0 2px}
 .card-body small svg{width:14px;height:14px;vertical-align:-2px;display:inline}
@@ -171,7 +165,7 @@ svg{display:block}
 button svg{flex:none}
 [hidden]{display:none!important}
 
-/* ---------- materiał: jedna paleta, jedno światło ---------- */
+/* ---------- material: one palette, one light ---------- */
 .aura{
   --base:#e8ebef;--high:#f6f8fa;--low:#e2e6eb;--edge:#ffffffb2;--glint:#ffffffba;--lift:#ffffffd9;--drop:#21314935;--inset:#26384e24;--tint:#f5cdb7;
   --ink:#20252a;--muted:#59636b;--symbol:#8e989b;--accent:#9d4935;--hot:#e68768;--wash:#fbe6dc;--aqua:#4f8a78;--good:#2f7f55;--warn:#a2670f;--bad:#b33c35;
@@ -193,7 +187,7 @@ button svg{flex:none}
 .preset[aria-pressed=true],.toggle[aria-pressed=true]{background:var(--concave);border-color:transparent;color:var(--accent);box-shadow:var(--sunken-sm),inset 0 0 0 1px color-mix(in srgb,var(--hot) 32%,transparent)}
 .search,.filter{border:1px solid transparent;background:var(--concave);box-shadow:var(--sunken-sm);border-radius:14px;min-height:44px;padding:0 14px}
 
-/* ---------- góra ---------- */
+/* ---------- top ---------- */
 .top{min-height:75px;display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:12px}
 .brand{display:flex;align-items:center;gap:10px;white-space:nowrap;font-weight:600;letter-spacing:-.025em;font-size:18px}
 .brand-mark{width:27px;height:27px;border:1px solid var(--symbol);border-radius:50%;position:relative;transform:rotate(-33deg)}
@@ -214,7 +208,7 @@ button svg{flex:none}
 .reset{color:var(--muted);padding:8px 12px;border-radius:999px}
 .reset:hover{color:var(--ink)}
 
-/* ---------- scena ---------- */
+/* ---------- scene ---------- */
 .stage{--signal:#a43e2c;--signal-glow:#f9bb952d;--orb-hue:30;--orb-tempo:6s;position:relative;isolation:isolate;display:grid;grid-template-columns:.87fr 1.13fr;min-height:379px;border-radius:33px;overflow:hidden;background:var(--concave);box-shadow:inset 8px 10px 23px var(--inset),inset -8px -9px 22px var(--lift)}
 .aura[data-theme=dark] .stage{--signal:#ffd0b8;--signal-glow:#f9bb9526}
 .stage[data-kind=laundry]{--signal:#227a63;--signal-glow:#7acdb73d}
@@ -293,13 +287,13 @@ button svg{flex:none}
 .signal-progress{position:absolute;inset:auto 0 0;height:2px;background:var(--signal);z-index:4;transform-origin:left;opacity:.7;pointer-events:none}
 .signal-progress.run{animation:shrink 12s linear both}
 
-/* ---------- sceny HA ---------- */
+/* ---------- HA scenes ---------- */
 .presets{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
 .preset{display:inline-flex;align-items:center;gap:9px;padding:11px 17px 11px 13px;border-radius:17px;font-weight:500;color:var(--ink);transition:box-shadow .25s,background .25s,color .25s}
 .preset svg{width:18px;height:18px;color:var(--muted);transition:color .25s}
 .preset[aria-pressed=true] svg{color:var(--accent)}
 
-/* ---------- kafle ---------- */
+/* ---------- tiles ---------- */
 .section{margin-top:26px}
 .section-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
 .section-head h2{font-weight:500;font-size:29px;letter-spacing:-.055em}
@@ -345,7 +339,7 @@ button.tile:active,.tile:has(> .room-hit:active){transform:scale(.982)}
 .price{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:500}
 .price i{width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
 
-/* ---------- pokoje ---------- */
+/* ---------- rooms ---------- */
 .room{min-height:116px;padding:15px 16px}
 .room > span:not(.arrow){position:relative;z-index:1;pointer-events:none}
 .room .value{font-size:15px;letter-spacing:-.025em;font-weight:500}
@@ -367,7 +361,7 @@ button.tile:active,.tile:has(> .room-hit:active){transform:scale(.982)}
 .room-hit:focus-visible{outline-offset:-4px}
 .ignite::before{content:'';position:absolute;left:var(--cx,50%);top:var(--cy,50%);width:12px;height:12px;margin:-6px;border-radius:50%;background:var(--hot);opacity:.42;animation:ignite .8s ease-out forwards;pointer-events:none;z-index:-1}
 
-/* ---------- podstrony ---------- */
+/* ---------- sub-pages ---------- */
 .activity{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .activity button{display:flex;align-items:center;gap:9px;padding:9px 13px;border-radius:15px;min-height:46px}
 .entry{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -405,7 +399,7 @@ button.tile:active,.tile:has(> .room-hit:active){transform:scale(.982)}
 .demo-dialog::backdrop{background:#16192470}
 .demo-dialog p{color:var(--muted);margin:8px 0 17px}
 
-/* ---------- v7: widok pokoju i zakładki ---------- */
+/* ---------- room view and tabs ---------- */
 .room .note{display:block;color:var(--muted);font-size:11px;margin-top:5px;max-width:24ch}
 .room-banner .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
 .room-banner .back{margin-bottom:6px}
@@ -452,7 +446,7 @@ button.tile:active,.tile:has(> .room-hit:active){transform:scale(.982)}
 .modes .preset small{display:block;color:var(--muted);font-size:11px;font-weight:400}
 .big-value{font-size:clamp(26px,3.2vw,36px);font-weight:520;letter-spacing:-.03em;line-height:1.05}
 
-/* ---------- górny pasek: przy wielu zakładkach przewija się, przycisk motywu zawsze widoczny ---------- */
+/* ---------- top bar: scrolls when there are many tabs; the theme button stays visible ---------- */
 .top{min-width:0}
 .brand,.top-right{flex:none}
 .nav{flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none;scroll-behavior:smooth;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 10px,#000 calc(100% - 10px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 10px,#000 calc(100% - 10px),transparent 100%)}
@@ -460,7 +454,7 @@ button.tile:active,.tile:has(> .room-hit:active){transform:scale(.982)}
 .nav button{flex:none;white-space:nowrap}
 @media(max-width:1180px){.connection{display:none}.nav button{padding:8px 12px}.top{gap:12px}}
 
-/* ---------- zakładka Pogoda: rysowana scena ---------- */
+/* ---------- Weather tab: drawn scene ---------- */
 .weather-hero{position:relative;isolation:isolate;overflow:hidden;border-radius:33px;min-height:300px;background:var(--concave);box-shadow:inset 8px 10px 23px var(--inset),inset -8px -9px 22px var(--lift);display:grid;grid-template-columns:minmax(230px,.75fr) 1.7fr;align-items:center}
 .weather-hero[data-night=true]{background:radial-gradient(ellipse at 70% 0%,color-mix(in srgb,#5d6ea8 34%,transparent),transparent 70%),linear-gradient(180deg,color-mix(in srgb,#3b4a7a 14%,transparent),transparent 75%),var(--concave)}
 .wx-copy{position:relative;z-index:2;padding:30px 0 30px 38px;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
@@ -522,7 +516,7 @@ button.tile:active,.tile:has(> .room-hit:active){transform:scale(.982)}
 @keyframes smoke{0%{stroke-dashoffset:1;opacity:.65;transform:translateY(0)}100%{stroke-dashoffset:0;opacity:0;transform:translateY(-16px)}}
 @media(max-width:950px){.weather-hero{grid-template-columns:1fr}.wx-copy{padding:24px 24px 0}.wx-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.day{grid-template-columns:minmax(70px,1fr) 26px 50px 36px minmax(80px,2fr) 36px}.day .label-col{display:none}}
 
-/* ---------- zakładka F1 ---------- */
+/* ---------- F1 tab ---------- */
 .f1-hero{position:relative;isolation:isolate;overflow:hidden;border-radius:33px;min-height:300px;background:var(--concave);box-shadow:inset 8px 10px 23px var(--inset),inset -8px -9px 22px var(--lift);display:grid;grid-template-columns:minmax(260px,.95fr) 1.3fr;align-items:center}
 .f1-copy{position:relative;z-index:2;padding:28px 0 28px 36px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
 .f1-badge{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;background:var(--wash);color:var(--accent);font-size:12px;font-weight:550}
@@ -618,7 +612,7 @@ button.tile:active,.tile:has(> .room-hit:active){transform:scale(.982)}
 .rc time{color:var(--muted);font-variant-numeric:tabular-nums}
 @media(max-width:950px){.f1-hero{grid-template-columns:1fr}.f1-copy{padding:24px 24px 0}.f1-grid{grid-template-columns:1fr}.track-about{grid-template-columns:1fr}}
 
-/* ---------- zakładka Kosze ---------- */
+/* ---------- Bins tab ---------- */
 .bins-next{display:grid;grid-template-columns:auto 1fr;gap:26px;align-items:center;min-height:220px}
 .bins-next .card-body{justify-content:center}
 .bin-art{display:flex;align-items:flex-end;gap:10px;padding:6px 6px 0 10px}
@@ -648,7 +642,7 @@ button.tile:active,.tile:has(> .room-hit:active){transform:scale(.982)}
 @keyframes bob{50%{transform:translateY(-4px)}}
 @media(max-width:950px){.bin-rows{grid-template-columns:1fr}.bins-next{grid-template-columns:1fr}}
 
-/* ---------- zakładka Ogrzewanie ---------- */
+/* ---------- Heating tab ---------- */
 .heat-top{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
 .heat-grid{display:grid;grid-template-columns:minmax(250px,.85fr) 1.7fr;gap:17px;align-items:start}
 .boiler{justify-content:flex-start}
@@ -679,8 +673,8 @@ button.tile:active,.tile:has(> .room-hit:active){transform:scale(.982)}
 @media(max-width:950px){.heat-grid,.heat-foot{grid-template-columns:1fr}}
 @media(max-width:600px){.heat-rooms{grid-template-columns:1fr}}
 
-/* ---------- wejście do pokoju: kafelki wyrastają z wklęsłego kółka ---------- */
-/* ten sam efekt na każdej zakładce z górnego menu (sekcje .inner) */
+/* ---------- entering a room: tiles grow out of the sunken circle ---------- */
+/* the same effect on every top-menu tab (.inner sections) */
 .inner.enter :is(.room-banner,.status-banner,.weather-hero){animation:dimple .85s cubic-bezier(.2,.8,.25,1) both}
 .inner.enter :is(.block-head,.heat-top,.page-title,.intro){animation:rise .5s ease both;animation-delay:calc(var(--i,0) * 55ms)}
 .entity{position:relative}
@@ -778,125 +772,16 @@ const signalScenes = `
   <svg class="scene-energy" viewBox="0 0 340 220"><g fill="none" stroke="currentColor"><circle cx="170" cy="110" r="64" opacity=".55" stroke-width=".75"/><path class="beam" pathLength="1" d="m177 71-29 42h21l-6 35 32-48h-22z" stroke-width="1.5" stroke-linejoin="round"/><path class="current" d="M27 110h79m128 0h79M111 58l-20-21m138 21 20-21M111 162l-20 21m138-21 20 21" stroke-width=".8"/><circle cx="27" cy="110" r="4"/><circle cx="313" cy="110" r="4"/></g></svg>
   <svg class="scene-alert" viewBox="0 0 340 220"><g fill="none" stroke="currentColor"><circle class="bell-wave" cx="170" cy="108" r="94" stroke-width=".7"/><circle cx="170" cy="108" r="64" stroke-width=".7" opacity=".6"/><path class="beam" pathLength="1" d="m170 72 34 64h-68z M170 94v20" stroke-width="1.5" stroke-linejoin="round"/></g><circle cx="170" cy="125" r="1.9" fill="currentColor"/></svg>
   <svg class="scene-status" viewBox="0 0 340 220"><g fill="none" stroke="currentColor"><path class="beam" pathLength="1" d="m170 27 114 61v53l-114 56-114-56V88z M56 88l114 57 114-57 M170 145v52 M113 57l114 61v50 M227 57l-114 61v50 M56 113l114 57 114-57" stroke-width="1"/><path d="M170 15v11M38 141h17m230 0h17m-132 57v10" stroke-width=".7" opacity=".65"/></g><circle class="status-dot" cx="170" cy="145" r="4" fill="currentColor"/><circle class="status-dot" cx="227" cy="118" r="3" fill="currentColor"/></svg>`;
-/* ---------- język: polski (teksty w kodzie) albo angielski (słownik EN, klucz = polski tekst) ---------- */
-let LANG = 'en';
-const EN = {
-  'Kalendarz':'Calendar','Do zrobienia':'To do','do zrobienia':'to do','Wszystko zrobione':'All done','Wolne':'Free','Brak wydarzeń w tym tygodniu':'Nothing this week',
-  'Dziś':'Today','z':'of','Najlepiej':'Best',
-  'Prognoza słońca':'Solar forecast','Czekam na słońce':'Waiting for the sun','Lepiej niż prognoza':'Ahead of forecast','Zgodnie z prognozą':'On forecast',
-  'Trochę poniżej prognozy':'A little under forecast','Wyraźnie poniżej prognozy':'Well under forecast','Wyprodukowano':'Made so far','oczekiwanego do teraz':'of expected so far',
-  'zostało':'left','Szacunek na koniec dnia':'Expected by sunset','Szczyt':'Peak','Najlepsze 2 godziny':'Best 2 hours','na duże odbiorniki':'for big loads',
-  'vs dziś':'vs today','Bateria pełna':'Battery full','według planu AmpX':'per AmpX plan','Jutro':'Tomorrow','Energia słoneczna':'Solar',
-  'Bateria na 2+ dni':'Battery 2+ days','Bateria do':'Battery to','sprawa w domu':'house issue','sprawy w domu':'house issues',
-  'oddawanie':'feed-in','Taryfa dziś':'Tariff today','Teraz':'Now','Następna':'Next','o':'at','Oddawanie':'Feed-in',
-  'Słońce dziś':'Solar today','Prognoza dziś':'Forecast today','Prognoza jutro':'Forecast tomorrow','Dzień':'Day','słaby':'low','dobry':'good',
-  'Bilans dziś':'Balance today','Z sieci':'From grid','Do sieci':'To grid','Samowystarczalność':'Self-sufficient','Zarobek z oddawania':'Feed-in earned',
-  'Bateria domu':'Home battery','Wystarczy do':'Lasts until','Do użycia':'Usable','Plan':'Plan','2+ dni':'2+ days',
-  'Samochód':'Car','Podłączony':'Plugged in','tak':'yes','nie':'no','Do':'To','Ładowanie':'Charging','Porady':'Advice',
-  // menu i ekran główny
-  'Widoki dashboardu':'Dashboard views','Dom':'Home','Pokoje':'Rooms','Klimat':'Climate','Ogrzewanie':'Heating','Pogoda':'Weather','Energia':'Energy','Ochrona':'Security','Kosze':'Bins','Ustawienia':'Settings','Formuła 1':'Formula 1',
-  'Status domu':'Home status','Aktualny czas':'Current time','Pokaż zdarzenie lub stan domu':'Show event or home status','Pobór prądu':'Power draw','Zamknij podgląd':'Close preview','Zamknij podgląd zdarzenia':'Close event preview',
-  'Sceny':'Scenes','Teraz':'Now','Wszystkie pokoje':'All rooms','Ostatnie zdarzenia':'Recent events','Przełącz pokój':'Switch room','Zamknij':'Close',
-  'Spokojnej nocy':'Good night','Dzień dobry':'Good morning','Miłego popołudnia':'Good afternoon','Dobry wieczór':'Good evening','Bez pokoju':'No room',
-  'Wykryto alarm':'Alarm detected','wł.':'on','grzeje':'heating','Kosze dziś':'Bins today','Kosze jutro':'Bins tomorrow','Światła':'Lights','Ogrzewanie pracuje':'Heating is on','Stan urządzeń i pomieszczeń':'Devices and rooms',
-  'Uwaga':'Attention','Dom odpoczywa':'Home is resting','Dom pracuje':'Home is busy','Spokojnie':'All calm',
-  '{n} w pokojach':'{n} in rooms','światło':'light','światła':'lights','świateł':'lights','Zgaś wszystkie':'Turn all off','Zapal wszystkie':'Turn all on','tanio':'cheap','średnio':'average','drogo':'expensive','Brak czujnika mocy':'No power sensor',
-  'czujnik':'sensor','czujniki':'sensors','czujników':'sensors','Okna zamknięte':'Windows closed','Pozostałe okna zamknięte':'Other windows closed','Brak odczytu okien':'No window readings','Brak odczytu':'No reading','i {n} więcej':'and {n} more',
-  'Pokaż':'Show','Brak termostatu':'No thermostat','wyłączone':'off','cel':'target','Obniż temperaturę':'Lower temperature','Podwyższ temperaturę':'Raise temperature',
-  'Zgaszone':'All off','Brak urządzeń':'No devices','encja':'entity','encje':'entities','encji':'entities','Otwórz':'Open','Zgaś światła':'Turn off lights','Zapal światła':'Turn on lights',
-  'Brak pomieszczeń. Dodaj listę „rooms” w konfiguracji karty.':'No rooms. Add a “rooms” list to the card configuration.',
-  'Dane demonstracyjne':'Demo data','Połączono z HA':'Connected to HA','Brak połączenia':'Offline','Włącz jasny motyw':'Switch to light theme','Włącz ciemny motyw':'Switch to dark theme',
-  'pomieszczenie':'room','pomieszczenia':'rooms','pomieszczeń':'rooms','pomieszczeniu':'room','pomieszczeniach':'rooms','{n} wł. świateł':'{n} lights on','wszystkie światła zgaszone':'all lights off',
-  'Brak połączenia z Home Assistantem':'No connection to Home Assistant','Zdarzenie':'Event','Energia · na żywo':'Energy · live','Stan domu':'Home status','Chwilowy pobór mocy domu':'Current power draw of the house',
-  // stany encji
-  'Brak encji':'No entity','Brak encji w HA':'Entity not found in HA','O':'At','Ostatnio':'Last','Wykryto':'Detected','Wykryto obecność':'Presence detected','Brak wykrycia':'Clear','Brak stanu':'No state',
-  'Niedostępne':'Unavailable','Nieznany stan':'Unknown','Wł.':'On','Wył.':'Off','Grzanie':'Heat','Chłodzenie':'Cool','Grzanie i chłodzenie':'Heat/cool','Bezczynne':'Idle','Grzeje':'Heating','Chłodzi':'Cooling','Osuszanie':'Dry','Nawiew':'Fan only',
-  'Otwarte':'Open','Zamknięte':'Closed','Zamknięty':'Locked','Odblokowany':'Unlocked','Rozbrojony':'Disarmed','Uzbrojony w domu':'Armed home','Uzbrojony poza domem':'Armed away','Tryb nocny':'Armed night','Odtwarzanie':'Playing','Wstrzymane':'Paused',
-  'W domu':'Home','Poza domem':'Away','W stacji':'Docked','Sprząta':'Cleaning','Wraca':'Returning','Aktywne':'Active','Zakończone':'Finished','Czuwanie':'Standby','Doskonała':'Excellent','Dobra':'Good','Umiarkowana':'Moderate','Słaba':'Poor','Bardzo słaba':'Very poor',
-  'Zakończony':'Finished','Błąd':'Error','Pracuje':'Running','Drukuje':'Printing','Przygotowanie':'Preparing','Pauza':'Paused','Gotowe':'Ready',
-  'Noc':'Night','Urlop':'Vacation','Uzbrojony':'Armed','Uzbrajanie':'Arming','Oczekuje':'Pending',
-  'Pochmurno':'Cloudy','Częściowe zachmurzenie':'Partly cloudy','Deszcz':'Rain','Ulewa':'Pouring','Słonecznie':'Sunny','Pogodna noc':'Clear night','Śnieg':'Snow','Mgła':'Fog','Wietrznie':'Windy',
-  'Wyjątkowe warunki':'Exceptional','Grad':'Hail','Burza':'Thunderstorm','Burza z deszczem':'Thunderstorm with rain','Deszcz ze śniegiem':'Sleet','Wietrznie, chmury':'Windy and cloudy',
-  // pokój i urządzenia
-  'Zasilanie':'Power','Jasność':'Brightness','{on} z {n} wł.':'{on} of {n} on','Multimedia':'Media','Czujniki':'Sensors','Urządzenia':'Devices','Urządzenie':'Device',
-  'Ten pokój nie ma jeszcze przypisanych urządzeń w konfiguracji karty.':'This room has no devices assigned in the card configuration yet.',
-  'Dodaj listę „rooms” w konfiguracji karty, aby wybrać urządzenia tego pokoju.':'Add a “rooms” list to the card configuration to choose this room’s devices.',
-  'Odtwórz / pauza':'Play / pause','Ciszej':'Volume down','Głośniej':'Volume up','Pełny':'Full','Tak':'Yes','Nie':'No',
-  'Stan':'Status','Etap':'Stage','Pozostało':'Remaining','Postęp':'Progress','Koniec':'Ends','Warstwa':'Layer','Warstw':'Layers','Zadanie':'Job','Dysza':'Nozzle','Dysza · cel':'Nozzle · target','Stół':'Bed','Stół · cel':'Bed · target',
-  'Filtr':'Filter','Porcje':'Portions','Wizyty dziś':'Visits today','Waga kota':'Cat weight','Czas wizyty':'Visit length','Użycia':'Uses','Ostatnia porcja':'Last portion','Bateria':'Battery','Pojemnik':'Bin','Zbiornik wody':'Water tank','Temperatura':'Temperature',
-  'Czyszczenie':'Clean','Nakarm':'Feed','Wstrzymaj':'Pause','Wznów':'Resume','Zatrzymaj':'Stop','Światło':'Light',
-  // klimat i energia
-  'wilgotność':'humidity','okno otwarte':'window open','Średnio {t} w {n}':'Average {t} across {n}','Brak odczytów temperatury':'No temperature readings','Na zewnątrz':'Outside','Pomieszczenia':'Rooms','Termostaty i klimatyzacja':'Thermostats and air conditioning',
-  'Moc teraz':'Power now','Prąd dziś':'Electricity today','Koszt':'Cost','Wczoraj':'Yesterday','Opłata stała':'Standing charge','Cena prądu':'Electricity price','Następna':'Next','Tanie grzanie':'Cheap heating','Gaz dziś':'Gas today','Objętość':'Volume','Stawka':'Rate',
-  'Woda wczoraj':'Water yesterday','Woda':'Water','Ścieki':'Sewerage','Odczyt':'Reading','dziś':'today','Dom pobiera teraz {p}':'The house is drawing {p}','Zużycie i koszty z liczników':'Usage and costs from your meters','Liczniki':'Meters',
-  'Nie znalazłem w Home Assistant encji wpisanych w „energy_page”.':'None of the entities in “energy_page” were found in Home Assistant.','Dodaj sekcję „energy_page” w konfiguracji karty.':'Add an “energy_page” section to the card configuration.',
-  // ochrona
-  'Wszystko w porządku':'All good','brak odczytu':'no reading','Niepełne dane':'Incomplete data','Alarm!':'Alarm!','{n} bez odczytu':'{n} without a reading','słaba bateria':'low battery','słabe baterie':'low batteries','słabych baterii':'low batteries','Czujniki działają, nie ma alarmów':'Sensors are working, no alarms','Tryb ochrony':'Security mode','Okna':'Windows','Wycieki i czad':'Leaks and CO','Ruch i obecność':'Motion and presence',
-  'Dzwonek':'Doorbell','Osoba':'Person','Ruch':'Motion','Kamera wyłączona':'Camera off','Spokój':'Quiet','Kamery':'Cameras','Brak podglądu':'No preview','Nagrywa':'Recording','Baterie czujników':'Sensor batteries','Dodaj sekcję „security_page” w konfiguracji karty.':'Add a “security_page” section to the card configuration.',
-  // F1
-  'stan toru':'track status','za {x}':'in {x}','dzień':'day','dni':'days','za {n} godz.':'in {n} h','za {n} min':'in {n} min','Sesja':'Session','Na żywo':'Live','{s} trwa':'{s} is on','Runda':'Round','z':'of','Tydzień wyścigowy':'Race week',
-  'Pierwszy trening już blisko':'First practice is close','Pierwszy trening za {x}':'First practice in {x}','Lider {n} +{p} pkt':'Leader {n} +{p} pts','Brak danych':'No data','czekam na stan toru':'waiting for track status','lider':'leader',
-  'Stan toru':'Track status','Okrążenie':'Lap','Do końca':'Remaining','Na torze':'At the track','tor':'track','Automatyzacja F1':'F1 automation','automatyzacja włączona':'automation on','automatyzacja wyłączona':'automation off','otwórz pokój z telewizorem':'open the TV room',
-  'Sesja zaraz się zacznie':'Session about to start','trwa':'now','najbliżej':'next','godz.':'hrs','Do wyścigu':'Until the race','Wyścig {d} o {h}':'Race {d} at {h}','{n} okrążeń':'{n} laps','weekend ze sprintem':'sprint weekend','Następny wyścig':'Next race','zakończona':'finished',
-  'runda':'round','po {x}':'after {x}','rundzie':'round','rundach':'rounds','Broni zwycięstwa':'Defending winner','start z':'started','Ostatni zwycięzcy':'Recent winners','Pole position → zwycięstwo':'Pole position → win','w ostatnich wyścigach tutaj':'in recent races here',
-  'Nie dojeżdża do mety':'Did not finish','kierowców w ostatnich latach':'of drivers in recent years','Obrys toru':'Track outline','deszcz':'rain','wiatr':'wind','Kwalifikacje':'Qualifying','Wyścig':'Race','Okrążenia':'Laps','Tryb bez spoilerów':'No-spoiler mode','włączony':'on','wyłączony':'off',
-  'wyścig':'race','wyścigi':'races','wyścigów':'races','Trening 1':'Practice 1','Trening 2':'Practice 2','Trening 3':'Practice 3','Kwalifikacje do sprintu':'Sprint qualifying',
-  'Stan na torze':'On track','Pozycje':'Positions','Dyrekcja wyścigu':'Race control','Dom w trakcie wyścigu':'Home during the race','tylko podgląd':'view only','Plan weekendu':'Weekend schedule','Twój czas':'your time','Ostatni wyścig':'Last race','Kierowcy':'Drivers','Zespoły':'Teams',
-  'O torze':'About the circuit','Pogoda na wyścig':'Race weather','Szybko':'At a glance',
-  'Pozycje pojawią się, gdy sesja ruszy.':'Positions appear once the session starts.','Brak komunikatów.':'No messages.','Brak planu sesji.':'No session schedule.','Brak wyników.':'No results.','Wyniki ukryte, bo tryb bez spoilerów jest włączony.':'Results hidden: no-spoiler mode is on.',
-  'Brak klasyfikacji.':'No standings.','Klasyfikacja ukryta, bo tryb bez spoilerów jest włączony.':'Standings hidden: no-spoiler mode is on.','Brak danych o torze.':'No circuit data.','Prognoza pojawi się bliżej wyścigu.':'The forecast appears closer to the race.',
-  'Nie widzę integracji F1 Sensor w Home Assistant.':'The F1 Sensor integration was not found in Home Assistant.',
-  'Zielona flaga':'Green flag','tor czysty, ścigamy się':'track clear, racing','Żółta flaga':'Yellow flag','uwaga, zdarzenie na torze':'caution, incident on track','Podwójna żółta':'Double yellow','niebezpieczeństwo na torze':'danger on track','Wirtualny SC':'Virtual SC',
-  'neutralizacja na całym torze':'neutralised on the whole track','Koniec VSC':'VSC ending','zaraz wracamy do ścigania':'racing resumes shortly','stawka jedzie za samochodem bezpieczeństwa':'the field is behind the safety car','Czerwona flaga':'Red flag','sesja przerwana':'session stopped',
-  'bezchmurnie':'clear','małe zachmurzenie':'mostly clear','pochmurno':'cloudy','mgła':'fog','mżawka':'drizzle','śnieg':'snow','przelotny deszcz':'showers','burza':'thunderstorm',
-  // kosze
-  'czarny':'black','brązowy':'brown','żółty':'yellow','metale i tworzywa':'metals and plastics','Własny harmonogram':'Your own schedule','zielony':'green','niebieski':'blue','szary':'grey','fioletowy':'purple','czerwony':'red','{c} kosz':'{c} bin',
-  'recykling':'recycling','odpady ogrodowe':'garden waste','odpady spożywcze':'food waste','szkło':'glass','papier':'paper','odpady zmieszane':'general waste',
-  'jutro':'tomorrow','za {n} dni':'in {n} days','Najbliższy odbiór {r}':'Next collection {r}','Wczytuję harmonogram odbiorów…':'Loading the collection schedule…','Kalendarz nie ma żadnych przyszłych odbiorów.':'The calendar has no upcoming collections.',
-  'Odbiór jest dziś. Kosze powinny już stać przy drodze.':'Collection is today. The bins should already be out.','Wystaw dziś wieczorem.':'Put them out this evening.','Co wystawić jako następne':'What goes out next',
-  'Kolejne terminy pojawią się, gdy rada je opublikuje.':'More dates will appear once the council publishes them.','Najbliższe terminy dla każdego kosza':'Next date for each bin','Nadchodzące odbiory':'Upcoming collections','Źródło':'Source',
-  // pogoda
-  'z kierunku {d}':'from {d}','wg prognozy na tę godzinę':'from the forecast for this hour','Wiatr':'Wind','Kierunek':'Direction','Wilgotność':'Humidity','Punkt rosy':'Dew point','Ciśnienie':'Pressure','Zachmurzenie':'Cloud cover','Indeks UV':'UV index','Widoczność':'Visibility',
-  'Słońce':'Sun','wschód':'sunrise','zachód':'sunset','Wschód':'Sunrise','Zachód':'Sunset','Dziś':'Today','Jutro':'Tomorrow','Czekam na prognozę z Home Assistant…':'Waiting for the forecast from Home Assistant…','Najbliższe godziny':'Next hours','Kolejne dni':'Next days',
-  'Brak encji pogody w Home Assistant.':'No weather entity in Home Assistant.',
-  // ogrzewanie
-  'brak połączenia':'offline','grzeje – kocioł pracuje':'heating – boiler on','temperatura osiągnięta':'temperature reached','zawór {v}otwarty – grzeje':'valve {v}open – heating','zawór {v}otwarty – czeka na kocioł':'valve {v}open – waiting for the boiler','zawór zamknięty':'valve closed',
-  'Komfort':'Comfort','termostat główny':'main thermostat','Auto: {s} wraca do swojego harmonogramu. Pokoje bez zmian.':'Auto: {s} returns to its own schedule. Rooms unchanged.','Komfort: {s} {a}°, pozostałe pokoje {b}°.':'Comfort: {s} {a}°, other rooms {b}°.',
-  'Eco: {s} oszczędnie, pozostałe pokoje {b}°.':'Eco: {s} economy, other rooms {b}°.','Boost: wszystkie pokoje +{b}° od obecnej zadanej, bez automatycznego powrotu.':'Boost: all rooms +{b}° above their current target, no automatic return.',
-  '{m} ustawiony':'{m} set','Termostat nie przyjął zmiany.':'The thermostat rejected the change.','Termostat':'Thermostat','Wyłączone':'Off','instalacja na żywo':'live system','Kocioł':'Boiler','Czuwa':'Standby','Żądanie ciepła':'Heat demand','TAK – grzeje':'YES – heating','Nie – czuwa':'No – standby',
-  'Aktywne obiegi':'Active circuits','Pompa obiegowa':'Circulation pump','pracuje':'running','stop':'stopped','grzejnik':'radiator','Podłogówka':'Floor heating','włączona':'on','wył.':'off','Dodaj pokoje w „heating_page → rooms”.':'Add rooms under “heating_page → rooms”.',
-  'Stuknij ponownie, aby ustawić.':'Tap again to apply.','Tryb zmienia termostaty dopiero po drugim stuknięciu.':'A mode changes the thermostats only on the second tap.','koszt':'cost','Tryb ogrzewania':'Heating mode','Praca kotła dziś':'Boiler runtime today','według kotła':'from the boiler',
-  'według żądań termostatu':'from thermostat demand','pokoje proszą o ciepło':'rooms calling for heat','Pokoje proszą o ciepło':'Rooms calling for heat','stan wg: {s}':'status from: {s}','Tryb systemu':'System mode','czuwa':'standby',
-  // ustawienia
-  'Jasny':'Light','Ciemny':'Dark','Jak w systemie':'System','Ten ekran':'This screen','Motyw i język zapamiętuje to urządzenie. Inne ekrany mają własny wybór.':'Theme and language are remembered on this device. Other screens keep their own choice.','Język':'Language','Jak w Home Assistant':'Same as Home Assistant','Pulpit':'Dashboard',
-  'Pokoje i urządzenia zmieniasz w konfiguracji karty (lista „rooms”).':'Rooms and devices are set in the card configuration (the “rooms” list).','Pulpit może zmieniać tylko administrator.':'Only an administrator can change the dashboard.','Edytuj pulpit':'Edit dashboard','Pokaż menu HA':'Show HA menu',
-  'Konto':'Account','administrator':'administrator','użytkownik':'user','Połączenie':'Connection','Połączono':'Connected','Wersja HA':'HA version','Urządzenia, integracje, użytkownicy i pozostałe pulpity ustawia się w Home Assistant.':'Devices, integrations, users and other dashboards are managed in Home Assistant.',
-  'Otwórz ustawienia Home Assistant':'Open Home Assistant settings','widoczna w menu':'shown in the menu','ukryta':'hidden','brak danych w Home Assistant':'no data in Home Assistant','Ukryj zakładkę {n}':'Hide the {n} tab','Pokaż zakładkę {n}':'Show the {n} tab','Zakładki w menu':'Menu tabs',
-  'Wybierz, które zakładki mają być widoczne na tym urządzeniu. Wybór zapamiętuje przeglądarka, jak motyw. Dla wszystkich urządzeń ustawisz to w konfiguracji karty (<code>hidden_tabs</code>). Dom i Ustawienia są zawsze widoczne.':'Choose which tabs are shown on this device. The browser remembers the choice, like the theme. To set it for every device, use <code>hidden_tabs</code> in the card configuration. Home and Settings are always shown.',
-  'pokoje':'rooms','ochrona':'security','ogrzewanie':'heating','pokój':'room','pokoi':'rooms','Gotowa konfiguracja':'Ready-made configuration',
-  'Karta sama dobrała z obszarów Home Assistanta: {parts} ({rooms}, {ents}). Skopiuj YAML, wklej go w edytorze pulpitu (⋮ → Edytuj pulpit → ⋮ → Edytor kodu) w miejsce tej karty, popraw nazwy i dopisz urządzenia.':'The card picked these from your Home Assistant areas: {parts} ({rooms}, {ents}). Copy the YAML and paste it in the dashboard editor (⋮ → Edit dashboard → ⋮ → Raw configuration editor) in place of this card, then rename things and add devices.',
-  'Pulpit używa Twojej konfiguracji. Poniżej to, co karta z niej odczytała.':'The dashboard uses your configuration. Below is what the card read from it.','Ukryj YAML':'Hide YAML','Pokaż YAML':'Show YAML','Kopiuj':'Copy','Skopiowano YAML do schowka':'YAML copied to the clipboard',
-  'Przeglądarka nie pozwala na schowek. Zaznacz YAML poniżej i skopiuj ręcznie.':'The browser blocks the clipboard. Select the YAML below and copy it manually.',
-  // komunikaty i zdarzenia
-  'Urządzenie nie przyjęło polecenia.':'The device rejected the command.','Odtwarzacz nie przyjął polecenia.':'The player rejected the command.','Nie udało się zmienić trybu.':'Could not change the mode.','Home Assistant nie przyjął polecenia.':'Home Assistant rejected the command.',
-  'Nie udało się zmienić jasności.':'Could not change the brightness.','Nie udało się zapalić świateł':'Could not turn on the lights','Nie udało się zgasić świateł':'Could not turn off the lights','Nie udało się zgasić świateł.':'Could not turn off the lights.','Zgaszono {n}':'Turned off {n}',
-  'Termostat nie przyjął temperatury.':'The thermostat rejected the temperature.','Nie udało się włączyć sceny.':'Could not activate the scene.','Suszenie zakończone':'Drying finished','Pranie zakończone':'Washing finished','Dzwonek do drzwi':'Doorbell',
-  'Czujnik wykrył zdarzenie alarmowe':'A sensor detected an alarm event','Zarejestrowano naciśnięcie dzwonka':'The doorbell was pressed','Program dobiegł końca':'The program has finished',
-};
-const T = (text, vars) => {
-  let out = LANG === 'en' && Object.prototype.hasOwnProperty.call(EN,text) ? EN[text] : text;
-  if (vars) out = String(out).replace(/\{(\w+)\}/g,(m,k)=>k in vars ? String(vars[k]) : m);
-  return out;
-};
+/* ---------- text: English. T() fills {name} placeholders. ---------- */
+const T = (text, vars) => vars ? String(text).replace(/\{(\w+)\}/g,(m,k)=>k in vars ? String(vars[k]) : m) : text;
 // English follows the browser's own English locale (date order, number style); Home Assistant sets the units.
 const EN_LOC = (typeof navigator !== 'undefined' && (navigator.languages || [navigator.language]).find(l => /^en/i.test(l || ''))) || 'en';
-const loc = () => LANG === 'en' ? EN_LOC : 'pl-PL';
-const setLang = lang => { if (lang === LANG) return; LANG = lang; number = new Intl.NumberFormat(loc(),{maximumFractionDigits:1}); };
-const labels = {light:'Światła',switch:'Przełączniki',climate:'Termostaty i klima',sensor:'Czujniki',binary_sensor:'Czujniki dwustanowe',weather:'Pogoda',media_player:'Multimedia',cover:'Rolety i bramy',fan:'Wentylatory',vacuum:'Odkurzacze',camera:'Kamery',lock:'Zamki',alarm_control_panel:'Alarmy',automation:'Automatyzacje',script:'Skrypty',scene:'Sceny',person:'Osoby',device_tracker:'Lokalizacja',update:'Aktualizacje',button:'Przyciski',event:'Zdarzenia',input_boolean:'Przełączniki pomocnicze',number:'Pola liczbowe',select:'Listy wyboru',humidifier:'Nawilżacze',water_heater:'Podgrzewacze wody',calendar:'Kalendarze',timer:'Minutniki',sun:'Słońce',counter:'Liczniki'};
+const loc = () => EN_LOC;
+const labels = {light:'Lights',switch:'Switches',climate:'Thermostats and AC',sensor:'Sensors',binary_sensor:'Binary sensors',weather:'Weather',media_player:'Media',cover:'Blinds and gates',fan:'Fans',vacuum:'Vacuums',camera:'Cameras',lock:'Locks',alarm_control_panel:'Alarms',automation:'Automations',script:'Scripts',scene:'Scenes',person:'People',device_tracker:'Location',update:'Updates',button:'Buttons',event:'Events',input_boolean:'Helper switches',number:'Numbers',select:'Selects',humidifier:'Humidifiers',water_heater:'Water heaters',calendar:'Calendars',timer:'Timers',sun:'Sun',counter:'Meters'};
 const glyphFor = {light:'light',switch:'power',climate:'thermo',sensor:'sensor',binary_sensor:'sensor',weather:'weather',fan:'fan',lock:'door',cover:'door',camera:'shield',alarm_control_panel:'shield',automation:'bolt',event:'bell',input_boolean:'power',humidifier:'water',water_heater:'water',update:'arrow',button:'power',sun:'sun',scene:'spark'};
-const stateLabels = {unavailable:'Niedostępne',unknown:'Nieznany stan',on:'Wł.',off:'Wył.',heat:'Grzanie',cool:'Chłodzenie',heat_cool:'Grzanie i chłodzenie',auto:'Auto',idle:'Bezczynne',heating:'Grzeje',cooling:'Chłodzi',dry:'Osuszanie',fan_only:'Nawiew',open:'Otwarte',closed:'Zamknięte',locked:'Zamknięty',unlocked:'Odblokowany',disarmed:'Rozbrojony',armed_home:'Uzbrojony w domu',armed_away:'Uzbrojony poza domem',armed_night:'Tryb nocny',triggered:'Alarm',playing:'Odtwarzanie',paused:'Wstrzymane',home:'W domu',not_home:'Poza domem',cloudy:'Pochmurno',partlycloudy:'Częściowe zachmurzenie',rainy:'Deszcz',pouring:'Ulewa',sunny:'Słonecznie','clear-night':'Pogodna noc',snowy:'Śnieg',fog:'Mgła',windy:'Wietrznie',docked:'W stacji',cleaning:'Sprząta',returning:'Wraca',active:'Aktywne',finished:'Zakończone',standby:'Czuwanie',online:'Online',offline:'Offline',excellent:'Doskonała',good:'Dobra',moderate:'Umiarkowana',fair:'Umiarkowana',poor:'Słaba',very_poor:'Bardzo słaba',finish:'Zakończony',failed:'Błąd',running:'Pracuje',printing:'Drukuje',prepare:'Przygotowanie',pause:'Pauza',ready:'Gotowe',recording:'Nagrywa',streaming:'Na żywo'};
-const alarmShort = {disarmed:'Rozbrojony',armed_home:'W domu',armed_away:'Poza domem',armed_night:'Noc',armed_vacation:'Urlop',armed_custom_bypass:'Uzbrojony',arming:'Uzbrajanie',pending:'Oczekuje',triggered:'Alarm!'};
-const groups = {internet:{label:'Internet',glyph:'wifi'}, weather:{label:'Pogoda',glyph:'partly'}, solar:{label:'Energia słoneczna',glyph:'sun'}, calendar:{label:'Kalendarz',glyph:'calendar'}, todo:{label:'Do zrobienia',glyph:'check'}, lights:{label:'Światła',glyph:'light'}, climate:{label:'Klimat',glyph:'thermo'}, energy:{label:'Energia',glyph:'bolt'}, security:{label:'Ochrona',glyph:'shield'}};
+const stateLabels = {unavailable:'Unavailable',unknown:'Unknown',on:'On',off:'Off',heat:'Heat',cool:'Cool',heat_cool:'Heat/cool',auto:'Auto',idle:'Idle',heating:'Heating',cooling:'Cooling',dry:'Dry',fan_only:'Fan only',open:'Open',closed:'Closed',locked:'Locked',unlocked:'Unlocked',disarmed:'Disarmed',armed_home:'Armed home',armed_away:'Armed away',armed_night:'Armed night',triggered:'Alarm',playing:'Playing',paused:'Paused',home:'Home',not_home:'Away',cloudy:'Cloudy',partlycloudy:'Partly cloudy',rainy:'Rain',pouring:'Pouring',sunny:'Sunny','clear-night':'Clear night',snowy:'Snow',fog:'Fog',windy:'Windy',docked:'Docked',cleaning:'Cleaning',returning:'Returning',active:'Active',finished:'Finished',standby:'Standby',online:'Online',offline:'Offline',excellent:'Excellent',good:'Good',moderate:'Moderate',fair:'Moderate',poor:'Poor',very_poor:'Very poor',finish:'Finished',failed:'Error',running:'Running',printing:'Printing',prepare:'Preparing',pause:'Paused',ready:'Ready',recording:'Recording',streaming:'Live'};
+const alarmShort = {disarmed:'Disarmed',armed_home:'Home',armed_away:'Away',armed_night:'Night',armed_vacation:'Vacation',armed_custom_bypass:'Armed',arming:'Arming',pending:'Pending',triggered:'Alarm!'};
+const groups = {internet:{label:'Internet',glyph:'wifi'}, weather:{label:'Weather',glyph:'partly'}, solar:{label:'Solar',glyph:'sun'}, calendar:{label:'Calendar',glyph:'calendar'}, todo:{label:'To do',glyph:'check'}, lights:{label:'Lights',glyph:'light'}, climate:{label:'Climate',glyph:'thermo'}, energy:{label:'Energy',glyph:'bolt'}, security:{label:'Security',glyph:'shield'}};
 const securityClasses = new Set(['door','window','opening','garage_door','lock','moisture','smoke','gas','carbon_monoxide','safety','tamper','motion','occupancy']);
 const criticalClasses = new Set(['moisture','smoke','gas','carbon_monoxide','safety','tamper']);
 const openingClasses = new Set(['door','window','opening','garage_door']);
@@ -911,14 +796,14 @@ function drawing(key,room=false) {
   const accent = room ? design?.[1] && `<path class="room-glow" d="${design[1]}"/>` : '<circle class="active-mark" cx="116" cy="28" r="2.7"/>';
   return `<svg class="tile-art" viewBox="0 0 148 82" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">${room ? '<path class="architect" d="M8 78h132m-6-57h6m-3-3v6M13 27h7m-3.5-3.5v7"/>' : ''}${accent || ''}<path pathLength="1" class="drawing" d="${design?.[0] || art[key] || art.rooms}"/></svg>`;
 }
-const fold = value => String(value ?? '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/ł/g,'l');
+const fold = value => String(value ?? '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\u0142/g,'l');
 const available = row => row && !['unknown','unavailable'].includes(row.state);
 // stale: a sensor/binary_sensor that is still "available" but has not updated in a long time
 // (generous 6h threshold so slow/daily sensors don't false-flag). SVG axis labels etc. never apply.
 const STALE_MS = 6 * 36e5;
 const stale = row => available(row) && ['sensor','binary_sensor'].includes(row?.domain) && row.lu && (Date.now() - Date.parse(row.lu)) > STALE_MS;
-// liczba z jednostką; jednostka pochodzi z atrybutów HA, więc usuwamy z niej znaki HTML
-// (wynik i tak trafia do HTML przez escapeHTML — to dodatkowe zabezpieczenie)
+// number with a unit; the unit comes from HA attributes, so HTML characters are stripped
+// (the result still goes through escapeHTML; this is an extra guard)
 const format = (value, unit = '') => { const u = String(unit ?? '').replace(/[<>&"'`]/g,''); return value == null || value === '' || !Number.isFinite(Number(value)) ? '—' : `${number.format(Number(value))}${u ? (u === '°' ? '' : ' ') + u : ''}`; };
 // Units follow Home Assistant's unit system (set in set hass): km/h and °C when metric, mph and °F otherwise.
 let METRIC_LEN = true, METRIC_TEMP = true;
@@ -938,49 +823,47 @@ function presetIcon(name) {
 }
 
 const listOf = value => (Array.isArray(value) ? value : value ? [value] : []).map(item=>typeof item === 'string' ? {entity:item} : item).filter(item=>item && typeof item.entity === 'string');
-const pages = {home:'', rooms:'pokoje', climate:'klimat', heating:'ogrzewanie', weather:'pogoda', energy:'energia', security:'ochrona', bins:'kosze', car:'car', f1:'f1', settings:'ustawienia'};
-const tabNames = {rooms:'Pokoje',climate:'Klimat',heating:'Ogrzewanie',weather:'Pogoda',energy:'Energia',security:'Ochrona',bins:'Kosze',car:'Car',f1:'F1'};
-/* F1: encje integracji F1 Sensor (jak w Home Pulse); nadpisywane przez `f1: {...}` w konfiguracji karty */
+const pages = {home:'', rooms:'rooms', climate:'climate', heating:'heating', weather:'weather', energy:'energy', security:'security', bins:'bins', car:'car', f1:'f1', settings:'settings'};
+const tabNames = {rooms:'Rooms',climate:'Climate',heating:'Heating',weather:'Weather',energy:'Energy',security:'Security',bins:'Bins',car:'Car',f1:'F1'};
+/* F1: entities from the F1 Sensor integration; override with `f1: {...}` in the card config */
 const F1_DEF = {next:'sensor.f1_next_race',drivers:'sensor.f1_driver_standings',teams:'sensor.f1_constructor_standings',last:'sensor.f1_last_race_results',
   weather:'sensor.f1_weather',season:'sensor.f1_current_season',week:'binary_sensor.f1_race_week',nospoil:'switch.f1_no_spoiler_mode',
   track:'sensor.f1_track_status',status:'sensor.f1_session_status',session:'sensor.f1_current_session',laps:'sensor.f1_race_lap_count',
   remain:'sensor.f1_session_time_remaining',positions:'sensor.f1_driver_positions',list:'sensor.f1_driver_list',
   rc:'sensor.f1_race_control',tw:'sensor.f1_track_weather',led:''};
-const F1_SES = [['first_practice_start','Trening 1','clock',60],['second_practice_start','Trening 2','clock',60],['third_practice_start','Trening 3','clock',60],
-  ['sprint_qualifying_start','Kwalifikacje do sprintu','bolt',45],['sprint_start','Sprint','flag',60],['qualifying_start','Kwalifikacje','bolt',60],['race_start','Wyścig','flag',120]];
-const F1_SNAME = {race:'Wyścig',qualifying:'Kwalifikacje',sprint:'Sprint','sprint qualifying':'Kwalifikacje do sprintu','sprint shootout':'Kwalifikacje do sprintu','practice 1':'Trening 1','practice 2':'Trening 2','practice 3':'Trening 3'};
-const F1_TRACK = {CLEAR:['ok','Zielona flaga','tor czysty, ścigamy się'],GREEN:['ok','Zielona flaga','tor czysty, ścigamy się'],YELLOW:['warn','Żółta flaga','uwaga, zdarzenie na torze'],DOUBLE_YELLOW:['warn','Podwójna żółta','niebezpieczeństwo na torze'],
-  VSC:['warn','Wirtualny SC','neutralizacja na całym torze'],VSC_ENDING:['warn','Koniec VSC','zaraz wracamy do ścigania'],SC:['warn','Safety car','stawka jedzie za samochodem bezpieczeństwa'],RED:['bad','Czerwona flaga','sesja przerwana']};
-const F1_COUNTRY = {Australia:'Australia',China:'Chiny',Japan:'Japonia',Bahrain:'Bahrajn','Saudi Arabia':'Arabia Saudyjska',USA:'USA','United States':'USA',Italy:'Włochy',Monaco:'Monako',Spain:'Hiszpania',Canada:'Kanada',Austria:'Austria',UK:'Wielka Brytania','United Kingdom':'Wielka Brytania',Belgium:'Belgia',Hungary:'Węgry',Netherlands:'Holandia',Azerbaijan:'Azerbejdżan',Singapore:'Singapur',Mexico:'Meksyk',Brazil:'Brazylia',Qatar:'Katar',UAE:'ZEA','Abu Dhabi':'Abu Zabi'};
+const F1_SES = [['first_practice_start','Practice 1','clock',60],['second_practice_start','Practice 2','clock',60],['third_practice_start','Practice 3','clock',60],
+  ['sprint_qualifying_start','Sprint qualifying','bolt',45],['sprint_start','Sprint','flag',60],['qualifying_start','Qualifying','bolt',60],['race_start','Race','flag',120]];
+const F1_SNAME = {race:'Race',qualifying:'Qualifying',sprint:'Sprint','sprint qualifying':'Sprint qualifying','sprint shootout':'Sprint qualifying','practice 1':'Practice 1','practice 2':'Practice 2','practice 3':'Practice 3'};
+const F1_TRACK = {CLEAR:['ok','Green flag','track clear, racing'],GREEN:['ok','Green flag','track clear, racing'],YELLOW:['warn','Yellow flag','caution, incident on track'],DOUBLE_YELLOW:['warn','Double yellow','danger on track'],
+  VSC:['warn','Virtual SC','neutralised on the whole track'],VSC_ENDING:['warn','VSC ending','racing resumes shortly'],SC:['warn','Safety car','the field is behind the safety car'],RED:['bad','Red flag','session stopped']};
 const F1_TEAM = {mercedes:'MER',ferrari:'FER',red_bull:'RBR',mclaren:'MCL',rb:'RB',aston_martin:'AMR',alpine:'ALP',williams:'WIL',haas:'HAA',sauber:'SAU',audi:'AUD',cadillac:'CAD'};
 const F1_TEAM_COL = {mercedes:'#27f4d2',ferrari:'#e8002d',red_bull:'#3671c6',mclaren:'#ff8000',rb:'#6692ff',aston_martin:'#229971',alpine:'#ff87bc',williams:'#64c4ff',haas:'#b6babd',sauber:'#52e252',audi:'#c0c0c0',cadillac:'#d4af37'};
-const plN = (n,a,b,c) => LANG === 'en' ? `${n} ${T(n === 1 ? a : c)}` : `${n} ${n === 1 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? b : c}`;
-// bolid na stronie F1: statyczny szkic (obrazek od użytkownika), w ciemnym motywie odwracany przez CSS
+const plN = (n,one,many) => `${n} ${n === 1 ? one : many}`;
+// car on the F1 page: a static sketch, inverted by CSS in the dark theme
 const F1_CAR = 'data:image/webp;base64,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';
 const f1Scene = () => `<div class="f1-art"><img src="${F1_CAR}" alt="" draggable="false"></div>`;
-/* kosze: kolory z nazw wydarzeń kalendarza (Waste Collection Schedule), tak jak w Home Pulse */
-const BIN_KIND = [[/black|czarn/i,'czarny','#26272b'],[/brown|brąz|braz/i,'brązowy','#9a5a28'],[/green|zielon/i,'zielony','#2f8a45'],[/blue|niebiesk/i,'niebieski','#2f6fd0'],[/yellow|żółt|zolt/i,'żółty','#e0b21b'],[/gr[ae]y|szar/i,'szary','#8a8a8a'],[/purple|fiolet/i,'fioletowy','#7a4fb0'],[/red|czerwon/i,'czerwony','#c0392b']];
-const BIN_BY_NAME = [[/recycl|recykl/i,'recykling','#2f8a45'],[/garden|green waste|ogrod/i,'odpady ogrodowe','#9a5a28'],[/food|bio|kitchen|spożyw/i,'odpady spożywcze','#6d7d2a'],[/metal|plasti|tworzyw/i,'metale i tworzywa','#e0b21b'],[/glass|szkł/i,'szkło','#2a8a86'],[/paper|card|papier/i,'papier','#2f6fd0'],[/general|refuse|rubbish|residual|landfill|household|zmiesz/i,'odpady zmieszane','#26272b']];
-const BIN_PRESETS = [[/peterborough/i,{czarny:'odpady zmieszane','brązowy':'odpady ogrodowe',zielony:'recykling'}]];
-const W_ACC = {'poniedziałek':'w poniedziałek','wtorek':'we wtorek','środa':'w środę','czwartek':'w czwartek','piątek':'w piątek','sobota':'w sobotę','niedziela':'w niedzielę'};
+/* bins: colours from calendar event names (Waste Collection Schedule) */
+const BIN_KIND = [[/black/i,'black','#26272b'],[/brown/i,'brown','#9a5a28'],[/green/i,'green','#2f8a45'],[/blue/i,'blue','#2f6fd0'],[/yellow/i,'yellow','#e0b21b'],[/gr[ae]y/i,'grey','#8a8a8a'],[/purple/i,'purple','#7a4fb0'],[/red/i,'red','#c0392b']];
+const BIN_BY_NAME = [[/recycl/i,'recycling','#2f8a45'],[/garden|green waste/i,'garden waste','#9a5a28'],[/food|bio|kitchen/i,'food waste','#6d7d2a'],[/metal|plasti/i,'metals and plastics','#e0b21b'],[/glass/i,'glass','#2a8a86'],[/paper|card/i,'paper','#2f6fd0'],[/general|refuse|rubbish|residual|landfill|household/i,'general waste','#26272b']];
+const BIN_PRESETS = [[/peterborough/i,{czarny:'general waste','brown':'garden waste',zielony:'recycling'}]];
 const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
-/* prosty zapis do YAML (obiekty, listy, teksty, liczby) dla generatora konfiguracji */
+/* simple YAML writer (objects, lists, text, numbers) for the config generator */
 const yamlStr = v => /^[\w.\-\/]+$/.test(v) && !/^(true|false|null|yes|no|on|off|~|-?\d[\d.e+\-]*)$/i.test(v) ? v : JSON.stringify(v);
 const flowOk = o => o && typeof o === 'object' && !Array.isArray(o) && Object.values(o).every(v=>typeof v !== 'object' || v === null) && JSON.stringify(o).length < 110;
 function toYaml(v,ind = '') {
   if (Array.isArray(v)) return v.map(x=>flowOk(x) ? `${ind}- {${Object.entries(x).map(([k,y])=>`${k}: ${typeof y === 'string' ? yamlStr(y) : y}`).join(', ')}}` : x && typeof x === 'object' ? `${ind}- ${toYaml(x,ind + '  ').trimStart()}` : `${ind}- ${typeof x === 'string' ? yamlStr(x) : x}`).join('\n');
   return Object.entries(v).filter(([,x])=>x !== undefined && x !== null).map(([k,x])=>Array.isArray(x) ? `${ind}${k}:\n${toYaml(x,ind + '  ')}` : x && typeof x === 'object' ? `${ind}${k}:\n${toYaml(x,ind + '  ')}` : `${ind}${k}: ${typeof x === 'string' ? yamlStr(x) : x}`).join('\n');
 }
-const andList = a => a.length <= 1 ? a.join('') : `${a.slice(0,-1).join(', ')} ${LANG === 'en' ? 'and' : 'i'} ${a.at(-1)}`;
+const andList = a => a.length <= 1 ? a.join('') : `${a.slice(0,-1).join(', ')} and ${a.at(-1)}`;
 const binArt = (k,i = 0) => `<svg viewBox="0 0 64 86" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="--bin:${k.col}" aria-hidden="true">
   <path class="lid" d="M7 15h50l-3-7H10z" fill="var(--bin)" fill-opacity=".95"/><path d="M27 8V5h10v3"/>
   <path class="bin-body" d="M10 17h44l-4.5 56a4 4 0 0 1-4 3.7H18.5a4 4 0 0 1-4-3.7z"/><path d="M22 28v38M32 28v38M42 28v38" stroke-opacity=".35"/>
   <circle cx="20" cy="79" r="5" fill="var(--base)"/><circle cx="20" cy="79" r="1.4" fill="currentColor"/></svg>`;
-const weatherLabels = {'clear-night':'Pogodna noc',cloudy:'Pochmurno',exceptional:'Wyjątkowe warunki',fog:'Mgła',hail:'Grad',lightning:'Burza','lightning-rainy':'Burza z deszczem',partlycloudy:'Częściowe zachmurzenie',pouring:'Ulewa',rainy:'Deszcz',snowy:'Śnieg','snowy-rainy':'Deszcz ze śniegiem',sunny:'Słonecznie',windy:'Wietrznie','windy-variant':'Wietrznie, chmury'};
+const weatherLabels = {'clear-night':'Clear night',cloudy:'Cloudy',exceptional:'Exceptional',fog:'Fog',hail:'Hail',lightning:'Thunderstorm','lightning-rainy':'Thunderstorm with rain',partlycloudy:'Partly cloudy',pouring:'Pouring',rainy:'Rain',snowy:'Snow','snowy-rainy':'Sleet',sunny:'Sunny',windy:'Windy','windy-variant':'Windy and cloudy'};
 const weatherGlyph = {'clear-night':'moon',cloudy:'weather',exceptional:'spark',fog:'fog',hail:'snow',lightning:'storm','lightning-rainy':'storm',partlycloudy:'partly',pouring:'rain',rainy:'rain',snowy:'snow','snowy-rainy':'snow',sunny:'sun',windy:'wind','windy-variant':'wind'};
-const windDirs = ['Pn','Pn-Wsch','Wsch','Pd-Wsch','Pd','Pd-Zach','Zach','Pn-Zach'], windDirsEn = ['N','NE','E','SE','S','SW','W','NW'];
+const windDirs = ['N','NE','E','SE','S','SW','W','NW'];
 const stl = state => stateLabels[state] ? T(stateLabels[state]) : state;
-const country = c => LANG === 'en' ? c : F1_COUNTRY[c] || c;
+const country = c => c;
 const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
 const cloudPath = 'M-58 24c-14 0-23-10-21-21s13-18 25-16c4-16 20-26 38-24s30 14 32 30c12-4 26 2 30 14s-2 23-17 23z';
 function weatherScene(cond,night,temp) {
@@ -1015,11 +898,12 @@ const boilerArt = `<svg class="boiler-art" viewBox="0 0 200 210" fill="none" str
   <path class="flow" d="M65 172v20h135M88 172v12h112M112 172v6h88"/>
   <circle class="pump" cx="150" cy="192" r="7"/><path class="pump" d="M150 186v12M144 192h12" opacity=".7"/>
 </svg>`;
-const pageOfHash = Object.fromEntries(Object.entries(pages).map(([k,v])=>[v,k]));
+// old bookmarks used Polish slugs; they still open the right page
+const pageOfHash = {...Object.fromEntries(Object.entries(pages).map(([k,v])=>[v,k])), pokoje:'rooms', klimat:'climate', pogoda:'weather', energia:'energy', kosze:'bins', ustawienia:'settings'};
 const sensorGlyph = {window:'door',door:'door',leak:'water',motion:'sensor',co:'shield',battery:'bolt',pm:'fan',aq:'fan',temperature:'thermo',humidity:'water'};
 const deviceGlyph = {washer:'wash',dryer:'wash',purifier:'fan',printer:'device',pet_feeder:'device',litter_box:'device'};
-const deviceLabels = {status:'Stan',stage:'Etap',remaining:'Pozostało',progress:'Postęp',end_time:'Koniec',layer:'Warstwa',total_layers:'Warstw',task:'Zadanie',nozzle:'Dysza',nozzle_target:'Dysza · cel',bed:'Stół',bed_target:'Stół · cel',pm25:'PM2.5',filter:'Filtr',portions:'Porcje',visits:'Wizyty dziś',weight:'Waga kota',duration:'Czas wizyty',uses:'Użycia',last:'Ostatnia porcja',battery:'Bateria',bin_full:'Pojemnik',water_full:'Zbiornik wody',program:'Program',temperature:'Temperatura',entity:'Urządzenie'};
-const deviceActions = {clean:'Czyszczenie',feed:'Nakarm',pause:'Wstrzymaj',resume:'Wznów',stop:'Zatrzymaj',power:'Zasilanie',light:'Światło'};
+const deviceLabels = {status:'Status',stage:'Stage',remaining:'Remaining',progress:'Progress',end_time:'Ends',layer:'Layer',total_layers:'Layers',task:'Job',nozzle:'Nozzle',nozzle_target:'Nozzle · target',bed:'Bed',bed_target:'Bed · target',pm25:'PM2.5',filter:'Filter',portions:'Portions',visits:'Visits today',weight:'Cat weight',duration:'Visit length',uses:'Uses',last:'Last portion',battery:'Battery',bin_full:'Bin',water_full:'Water tank',program:'Program',temperature:'Temperature',entity:'Device'};
+const deviceActions = {clean:'Clean',feed:'Feed',pause:'Pause',resume:'Resume',stop:'Stop',power:'Power',light:'Light'};
 const deviceSkip = new Set(['type','name','switches','problems','camera','image','style']);
 const money = (row) => {
   const v = Number(row?.state);
@@ -1066,16 +950,7 @@ class AmpxHome extends HTMLElement {
 
   getCardSize() { return 8; }
 
-  // język: wybór tego urządzenia (Ustawienia, localStorage), potem `language: en|pl` z konfiguracji,
-  // a domyślnie język profilu użytkownika HA (polski → pl, każdy inny → en)
-  langPref() { return 'en'; }
-  applyLang() {
-    const lang = 'en';  // English only — Polish path retired
-    if (lang === this.lang) return;
-    this.lang = lang;
-    setLang(lang);
-    if (this.root) { this.mount(); this.signatures = {}; this.visibleEvent = undefined; this.invalidate(); this.queue(); }
-  }
+  applyLang() {}  // English only
 
   connectedCallback() {
     if (this.config?.load_font !== false && !document.querySelector('[data-aura-font]')) {
@@ -2068,18 +1943,18 @@ class AmpxHome extends HTMLElement {
   agendaTiles() {
     const {events, todos, cals, lists} = this.ampxAgenda(), d = this._ampxData || {}, out = [];
     const day = t => { const x = new Date(t), today = new Date(); today.setHours(0,0,0,0); const diff = Math.round((new Date(x).setHours(0,0,0,0) - today) / 864e5);
-      return diff === 0 ? T('Dziś') : diff === 1 ? T('Jutro') : new Intl.DateTimeFormat(loc(),{weekday:'short',day:'numeric',month:'short',timeZone:this._hass?.config?.time_zone}).format(x); };
+      return diff === 0 ? T('Today') : diff === 1 ? T('Tomorrow') : new Intl.DateTimeFormat(loc(),{weekday:'short',day:'numeric',month:'short',timeZone:this._hass?.config?.time_zone}).format(x); };
     const when = ev => `${day(Date.parse(ev.start))}${ev.allDay ? '' : ` ${this.time(Date.parse(ev.start))}`}`;
     if ((cals || []).length) {
       const next = events[0], rest = events.slice(1,3);
       const body = next ? `<span class="value ax-clip">${escapeHTML(next.title)}</span><small>${escapeHTML(when(next))}</small>${rest.length ? `<div class="device-rows">${rest.map(ev=>`<div><span>${escapeHTML(when(ev))}</span><b>${escapeHTML(ev.title)}</b></div>`).join('')}</div>` : ''}`
-        : `<span class="value">${T('Wolne')}</span><small>${T('Brak wydarzeń w tym tygodniu')}</small>`;
-      out.push(this.card('calendar',Boolean(next && day(Date.parse(next.start)) === T('Dziś')),body,'',true));
+        : `<span class="value">${T('Free')}</span><small>${T('Nothing this week')}</small>`;
+      out.push(this.card('calendar',Boolean(next && day(Date.parse(next.start)) === T('Today')),body,'',true));
     }
     const reminders = (d.reminders || []).map(r=>({summary:r.message,due:r.at,reminder:true}));
     if ((lists || []).length || reminders.length) {
       const items = [...reminders,...todos], first = items.slice(0,3);
-      const body = `<span class="value">${items.length ? `${items.length}` : '—'}</span><small>${items.length ? T('do zrobienia') : T('Wszystko zrobione')}</small>${first.length ? `<div class="tags">${first.map(i=>`<span class="tag">${escapeHTML(i.summary)}</span>`).join('')}</div>` : ''}`;
+      const body = `<span class="value">${items.length ? `${items.length}` : '—'}</span><small>${items.length ? T('to do') : T('All done')}</small>${first.length ? `<div class="tags">${first.map(i=>`<span class="tag">${escapeHTML(i.summary)}</span>`).join('')}</div>` : ''}`;
       out.push(this.card('todo',items.length > 0,body,'',true));
     }
     return out;
@@ -2089,7 +1964,7 @@ class AmpxHome extends HTMLElement {
     const d = this.ampx(); if (!d) return [];
     const out = [], e = d.energy || {}, rt = e.battery_runtime;
 
-    if ((d.health || []).length) out.push(['shield', `${d.health.length} ${T(d.health.length === 1 ? 'sprawa w domu' : 'sprawy w domu')}`]);
+    if ((d.health || []).length) out.push(['shield', `${d.health.length} ${T(d.health.length === 1 ? 'house issue' : 'house issues')}`]);
     return out;
   }
   ampxBlocks() {
@@ -2166,7 +2041,7 @@ class AmpxHome extends HTMLElement {
     const phone = typeof matchMedia === 'function' && matchMedia('(max-width:700px)').matches;
     const more = this.ampxForecast(d) + this.ampxHistory();
     const moreBlock = more ? `<details class="ax-more"${phone ? '' : ' open'}><summary>${T('Forecast & history')}</summary>${more}</details>` : '';
-    return this.ampxNeeds() + this.ampxReadiness() + this.setupCard() + this.ampxAlerts(d) + this.block('Energia słoneczna','sun',today + this.ampxSolar(d)) + this.ampxPlan(d) + this.ampxBill(d) + moreBlock;
+    return this.ampxNeeds() + this.ampxReadiness() + this.setupCard() + this.ampxAlerts(d) + this.block('Solar','sun',today + this.ampxSolar(d)) + this.ampxPlan(d) + this.ampxBill(d) + moreBlock;
   }
   ampxAdvice(d) {
     const adv = [...(d.advice || []).map(a=>[a.level === 'warn' ? 'bad' : 'good', a.text + (a.why ? ` · ${a.why}` : '')]), ...(d.health || []).map(h=>['bad', h])];
@@ -2204,15 +2079,15 @@ class AmpxHome extends HTMLElement {
     const tomorrow = this.ampxNum(solar.tomorrow), full = ((d.plan || {}).rows || []).find(r=>Date.parse(r.t) > now && r.soc >= 99.5 && new Date(r.t).toDateString() === new Date().toDateString());
     const kwh = v => format(Math.round(v * 10) / 10,'kWh');
     if (compact) {
-      const verdict = pace == null ? T('Czekam na słońce') : pace >= 1.05 ? T('Lepiej niż prognoza') : pace >= 0.9 ? T('Zgodnie z prognozą') : pace >= 0.7 ? T('Trochę poniżej prognozy') : T('Wyraźnie poniżej prognozy');
+      const verdict = pace == null ? T('Waiting for the sun') : pace >= 1.05 ? T('Ahead of forecast') : pace >= 0.9 ? T('On forecast') : pace >= 0.7 ? T('A little under forecast') : T('Well under forecast');
       // sparkline of today's forecast with a dot for now
       const w = 220, h = 44, x = t => (t - rows[0].t) / (rows[rows.length - 1].t - rows[0].t || 1) * w, top = Math.max(...rows.map(r=>r.kw), live, 0.5);
       const y = v => h - 3 - v / top * (h - 8);
       const path = rows.map((r,i)=>`${i ? 'L' : 'M'}${x(r.t).toFixed(1)} ${y(r.kw).toFixed(1)}`).join('');
       const dot = now > rows[0].t && now < rows[rows.length - 1].t ? `<circle cx="${x(now).toFixed(1)}" cy="${y(live).toFixed(1)}" r="3.4" fill="#E9A23B"/>` : '';
       const spark = `<svg class="ax-mini" viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="${path}L${w} ${h}L0 ${h}Z" fill="#E9A23B" opacity=".16"/><path d="${path}" fill="none" stroke="#E9A23B" stroke-width="1.8"/>${dot}</svg>`;
-      return {active: live > 0.05, body: `<span class="value">${made == null ? '—' : kwh(made)}</span><small>${T('z')} ${kwh(total)} · ${escapeHTML(verdict)}</small>${spark}
-        <div class="ax-mrows"><span>${T('Teraz')} <b>${format(Math.round(live * 10) / 10,'kW')}</b></span>${best ? `<span>${T('Najlepiej')} <b>${this.time(best.from)}–${this.time(best.to)}</b></span>` : ''}${tomorrow != null ? `<span>${T('Jutro')} <b>${kwh(tomorrow)}</b></span>` : ''}</div>`};
+      return {active: live > 0.05, body: `<span class="value">${made == null ? '—' : kwh(made)}</span><small>${T('of')} ${kwh(total)} · ${escapeHTML(verdict)}</small>${spark}
+        <div class="ax-mrows"><span>${T('Now')} <b>${format(Math.round(live * 10) / 10,'kW')}</b></span>${best ? `<span>${T('Best')} <b>${this.time(best.from)}–${this.time(best.to)}</b></span>` : ''}${tomorrow != null ? `<span>${T('Tomorrow')} <b>${kwh(tomorrow)}</b></span>` : ''}</div>`};
     }
     // chart: P10–P90 band, forecast line, live power at now
     const W = 1600, H = 210, L = 8, R = 8, T0 = 12, B = 26, t0 = rows[0].t, t1 = rows[rows.length - 1].t + step * 3600000;
@@ -2223,20 +2098,20 @@ class AmpxHome extends HTMLElement {
     const band = rows.map((r,i)=>`${i ? 'L' : 'M'}${X(mid(r)).toFixed(1)} ${Y(r.hi).toFixed(1)}`).join('') + rows.slice().reverse().map(r=>`L${X(mid(r)).toFixed(1)} ${Y(r.lo).toFixed(1)}`).join('') + 'Z';
     const hrs = []; for (let h = 6; h <= 20; h += 3) { const t = new Date(); t.setHours(h,0,0,0); if (t.getTime() > t0 && t.getTime() < t1) hrs.push(`<span style="left:${(X(t.getTime()) / W * 100).toFixed(2)}%">${h}:00</span>`); }
     const nowMark = now > t0 && now < t1 ? `<line x1="${X(now).toFixed(1)}" x2="${X(now).toFixed(1)}" y1="${T0}" y2="${H - B}" class="ax-now"/><circle cx="${X(now).toFixed(1)}" cy="${Y(live).toFixed(1)}" r="5" class="ax-live"/>` : '';
-    const chart = `<svg class="ax-solar" viewBox="0 0 ${W} ${H}" role="img" aria-label="${T('Prognoza słońca')}"><defs><linearGradient id="axsg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#E9A23B" stop-opacity=".45"/><stop offset="1" stop-color="#E9A23B" stop-opacity="0"/></linearGradient></defs>
+    const chart = `<svg class="ax-solar" viewBox="0 0 ${W} ${H}" role="img" aria-label="${T('Solar forecast')}"><defs><linearGradient id="axsg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#E9A23B" stop-opacity=".45"/><stop offset="1" stop-color="#E9A23B" stop-opacity="0"/></linearGradient></defs>
       <path d="${band}" class="ax-band"/><path d="${line}L${X(t1).toFixed(1)} ${Y(0)}L${X(t0).toFixed(1)} ${Y(0)}Z" fill="url(#axsg)"/><path d="${line}" class="ax-line"/>${nowMark}</svg><div class="ax-hours">${hrs.join('')}</div>`;
-    const verdict = pace == null ? T('Czekam na słońce') : pace >= 1.05 ? T('Lepiej niż prognoza') : pace >= 0.9 ? T('Zgodnie z prognozą') : pace >= 0.7 ? T('Trochę poniżej prognozy') : T('Wyraźnie poniżej prognozy');
+    const verdict = pace == null ? T('Waiting for the sun') : pace >= 1.05 ? T('Ahead of forecast') : pace >= 0.9 ? T('On forecast') : pace >= 0.7 ? T('A little under forecast') : T('Well under forecast');
     const stat = (k,v,sub = '') => `<div class="ax-stat"><span>${escapeHTML(T(k))}</span><b>${escapeHTML(v)}</b>${sub ? `<small>${escapeHTML(sub)}</small>` : ''}</div>`;
     const stats = [
-      stat('Wyprodukowano',made == null ? '—' : kwh(made),pace != null ? `${Math.round(pace * 100)}% ${T('oczekiwanego do teraz')}` : ''),
-      stat('Prognoza dziś',kwh(total),`${T('zostało')} ${kwh(left)}`),
-      stat('Szacunek na koniec dnia',kwh(expect),verdict),
-      stat('Szczyt',`${format(Math.round(peak.kw * 10) / 10,'kW')}`,this.time(mid(peak))),
-      best && stat('Najlepsze 2 godziny',`${this.time(best.from)}–${this.time(best.to)}`,T('na duże odbiorniki')),
-      tomorrow != null && stat('Jutro',kwh(tomorrow),total ? `${tomorrow >= total ? '+' : ''}${Math.round((tomorrow / total - 1) * 100)}% ${T('vs dziś')}` : ''),
-      full && stat('Bateria pełna',this.time(Date.parse(full.t)),T('według planu AmpX')),
+      stat('Made so far',made == null ? '—' : kwh(made),pace != null ? `${Math.round(pace * 100)}% ${T('of expected so far')}` : ''),
+      stat('Forecast today',kwh(total),`${T('left')} ${kwh(left)}`),
+      stat('Expected by sunset',kwh(expect),verdict),
+      stat('Peak',`${format(Math.round(peak.kw * 10) / 10,'kW')}`,this.time(mid(peak))),
+      best && stat('Best 2 hours',`${this.time(best.from)}–${this.time(best.to)}`,T('for big loads')),
+      tomorrow != null && stat('Tomorrow',kwh(tomorrow),total ? `${tomorrow >= total ? '+' : ''}${Math.round((tomorrow / total - 1) * 100)}% ${T('vs today')}` : ''),
+      full && stat('Battery full',this.time(Date.parse(full.t)),T('per AmpX plan')),
     ].filter(Boolean).join('');
-    return `<div class="ax-solar-card"><div class="ax-solar-top"><div><span class="ax-live-k">${T('Teraz')}</span><b class="ax-live-v">${format(Math.round(live * 100) / 100,'kW')}</b></div><span class="ax-verdict">${escapeHTML(verdict)}</span></div>${chart}<div class="ax-stats">${stats}</div></div>`;
+    return `<div class="ax-solar-card"><div class="ax-solar-top"><div><span class="ax-live-k">${T('Now')}</span><b class="ax-live-v">${format(Math.round(live * 100) / 100,'kW')}</b></div><span class="ax-verdict">${escapeHTML(verdict)}</span></div>${chart}<div class="ax-stats">${stats}</div></div>`;
   }
   ampxAlerts(d,compact = false) {
     let snoozed = {}; try { snoozed = JSON.parse(localStorage.getItem('aura-alert-snooze') || '{}'); } catch (e) { snoozed = {}; }
@@ -2283,35 +2158,35 @@ class AmpxHome extends HTMLElement {
   mount() {
     this.shadowRoot.innerHTML = `<style>${AURA_CSS}</style><main class="aura">
       <header class="top"><div class="brand"><span class="brand-mark" aria-hidden="true"></span><span id="brand">Home</span></div>
-        <nav class="nav" aria-label="${T('Widoki dashboardu')}"><button data-go="home">${T('Dom')}</button><button data-go="energy">${T('Energia')}</button><button data-go="weather" hidden>${T('Pogoda')}</button><button data-go="bins" hidden>${T('Kosze')}</button><button data-go="car" hidden>Car</button><button data-go="rooms">${T('Pokoje')}</button><button data-go="climate">${T('Klimat')}</button><button data-go="heating" hidden>${T('Ogrzewanie')}</button><button data-go="security">${T('Ochrona')}</button><button data-go="f1" hidden>F1</button></nav>
+        <nav class="nav" aria-label="${T('Dashboard views')}"><button data-go="home">${T('Home')}</button><button data-go="energy">${T('Energy')}</button><button data-go="weather" hidden>${T('Weather')}</button><button data-go="bins" hidden>${T('Bins')}</button><button data-go="car" hidden>Car</button><button data-go="rooms">${T('Rooms')}</button><button data-go="climate">${T('Climate')}</button><button data-go="heating" hidden>${T('Heating')}</button><button data-go="security">${T('Security')}</button><button data-go="f1" hidden>F1</button></nav>
         <div class="top-right"><span class="connection" id="connection"></span><button class="theme ax-settings" data-act="builder" aria-label="Widgets">${icon('rooms')}</button><button class="theme ax-settings" data-act="hub" aria-label="Settings">${icon('settings')}</button><button class="theme" data-act="theme"></button></div>
       </header>
-      <section id="home"><div class="stage" aria-label="${T('Status domu')}"><div class="stage-copy"><span class="date"></span><time class="clock" aria-label="${T('Aktualny czas')}"></time><h1 class="headline">${T('Dom')}</h1><p id="summary" aria-live="polite"></p></div>
+      <section id="home"><div class="stage" aria-label="${T('Home status')}"><div class="stage-copy"><span class="date"></span><time class="clock" aria-label="${T('Current time')}"></time><h1 class="headline">${T('Home')}</h1><p id="summary" aria-live="polite"></p></div>
         <div class="orb-zone"><div class="orbit-halo" aria-hidden="true"></div><svg class="orbit" viewBox="0 0 360 360" aria-hidden="true" fill="none" stroke="currentColor" stroke-width=".65">
           <circle cx="180" cy="180" r="97" opacity=".43"/><circle cx="180" cy="180" r="119" opacity=".86"/><circle cx="180" cy="180" r="139" class="track"/><circle cx="180" cy="180" r="153" opacity=".37"/>
           <ellipse cx="180" cy="180" rx="158" ry="75" transform="rotate(-32 180 180)" opacity=".66"/><ellipse cx="180" cy="180" rx="157" ry="86" transform="rotate(33 180 180)" opacity=".32"/>
           <g class="ring-calibration"><circle cx="180" cy="180" r="165" stroke-dasharray="1 10" opacity=".78"/><path d="M180 13v16m0 302v17M13 180h16m302 0h17M62 62l13 13m210 210 13 13M298 62l-13 13M75 285l-13 13" opacity=".55"/></g>
           <path class="trace" pathLength="1" d="M180 61a119 119 0 1 1-119 119"/><circle cx="180" cy="61" r="3.5" class="point"/><circle cx="180" cy="319" r="2.1" class="point secondary"/><g id="room-signals"></g>
-        </svg><div class="orb-contact" aria-hidden="true"></div><div class="scene" aria-hidden="true">${signalScenes}</div><button class="orb" data-act="orb" aria-label="${T('Pokaż zdarzenie lub stan domu')}" aria-pressed="false"></button><span class="orb-caption"></span></div>
-        <div class="stage-foot"><span id="stage-weather" class="weather"></span><button data-act="power" class="quiet" hidden>${T('Pobór prądu')}</button><button data-act="close-event" class="quiet" hidden>${T('Zamknij podgląd')}</button></div><button class="close-x" data-act="close-event" aria-label="${T('Zamknij podgląd zdarzenia')}">×</button><span class="signal-progress" aria-hidden="true" hidden></span></div>
-        <div class="presets" id="presets" role="group" aria-label="${T('Sceny')}" hidden></div>
+        </svg><div class="orb-contact" aria-hidden="true"></div><div class="scene" aria-hidden="true">${signalScenes}</div><button class="orb" data-act="orb" aria-label="${T('Show event or home status')}" aria-pressed="false"></button><span class="orb-caption"></span></div>
+        <div class="stage-foot"><span id="stage-weather" class="weather"></span><button data-act="power" class="quiet" hidden>${T('Power draw')}</button><button data-act="close-event" class="quiet" hidden>${T('Close preview')}</button></div><button class="close-x" data-act="close-event" aria-label="${T('Close event preview')}">×</button><span class="signal-progress" aria-hidden="true" hidden></span></div>
+        <div class="presets" id="presets" role="group" aria-label="${T('Scenes')}" hidden></div>
         <div id="ax-advice"></div>
-        <section class="section" aria-labelledby="now-heading"><div class="section-head"><h2 id="now-heading">${T('Teraz')}</h2></div><div class="overview"></div></section>
-        <section class="section" id="home-rooms-section"><div class="section-head"><h2>${T('Pokoje')}</h2><button class="quiet" data-go="rooms">${T('Wszystkie pokoje')}</button></div><div class="rooms" id="home-rooms"></div></section>
-        <section class="section" id="activity" hidden><div class="section-head"><h2>${T('Ostatnie zdarzenia')}</h2></div><div class="activity"></div></section>
+        <section class="section" aria-labelledby="now-heading"><div class="section-head"><h2 id="now-heading">${T('Now')}</h2></div><div class="overview"></div></section>
+        <section class="section" id="home-rooms-section"><div class="section-head"><h2>${T('Rooms')}</h2><button class="quiet" data-go="rooms">${T('All rooms')}</button></div><div class="rooms" id="home-rooms"></div></section>
+        <section class="section" id="activity" hidden><div class="section-head"><h2>${T('Recent events')}</h2></div><div class="activity"></div></section>
       </section>
-      <section id="rooms" class="inner" hidden><h1 class="page-title">${T('Pokoje')}</h1><p class="intro" id="rooms-intro"></p><div class="rooms" id="all-rooms"></div></section>
-      <section id="room" class="inner" hidden><div class="room-banner"></div><div id="room-body"></div><nav class="room-strip" aria-label="${T('Przełącz pokój')}"></nav></section>
-      <section id="climate" class="inner" hidden><h1 class="page-title">${T('Klimat')}</h1><p class="intro" id="climate-intro"></p><div id="climate-body"></div></section>
-      <section id="heating" class="inner" hidden><h1 class="page-title">${T('Ogrzewanie')}</h1><p class="intro" id="heating-intro"></p><div id="heating-body"></div></section>
-      <section id="weather" class="inner" hidden><h1 class="page-title">${T('Pogoda')}</h1><p class="intro" id="weather-intro"></p><div id="weather-body"></div></section>
-      <section id="energy" class="inner" hidden><h1 class="page-title">${T('Energia')}</h1><p class="intro" id="energy-intro"></p><div id="energy-body"></div></section>
-      <section id="security" class="inner" hidden><h1 class="page-title">${T('Ochrona')}</h1><div id="security-body"></div></section>
+      <section id="rooms" class="inner" hidden><h1 class="page-title">${T('Rooms')}</h1><p class="intro" id="rooms-intro"></p><div class="rooms" id="all-rooms"></div></section>
+      <section id="room" class="inner" hidden><div class="room-banner"></div><div id="room-body"></div><nav class="room-strip" aria-label="${T('Switch room')}"></nav></section>
+      <section id="climate" class="inner" hidden><h1 class="page-title">${T('Climate')}</h1><p class="intro" id="climate-intro"></p><div id="climate-body"></div></section>
+      <section id="heating" class="inner" hidden><h1 class="page-title">${T('Heating')}</h1><p class="intro" id="heating-intro"></p><div id="heating-body"></div></section>
+      <section id="weather" class="inner" hidden><h1 class="page-title">${T('Weather')}</h1><p class="intro" id="weather-intro"></p><div id="weather-body"></div></section>
+      <section id="energy" class="inner" hidden><h1 class="page-title">${T('Energy')}</h1><p class="intro" id="energy-intro"></p><div id="energy-body"></div></section>
+      <section id="security" class="inner" hidden><h1 class="page-title">${T('Security')}</h1><div id="security-body"></div></section>
       <section id="car" class="inner" hidden><h1 class="page-title" id="car-title">Car</h1><p class="intro" id="car-intro"></p><div id="car-body"></div></section>
-      <section id="bins" class="inner" hidden><h1 class="page-title">${T('Kosze')}</h1><p class="intro" id="bins-intro"></p><div id="bins-body"></div></section>
-      <section id="f1" class="inner" hidden><h1 class="page-title">${T('Formuła 1')}</h1><div class="heat-top" id="f1-pills"></div><div id="f1-body"></div></section>
-      <section id="settings" class="inner" hidden><h1 class="page-title">${T('Ustawienia')}</h1><div id="settings-body"></div></section>
-      <div class="toast" role="status" hidden></div><dialog class="demo-dialog"><h2></h2><p></p><form method="dialog"><button class="quiet">${T('Zamknij')}</button></form></dialog>
+      <section id="bins" class="inner" hidden><h1 class="page-title">${T('Bins')}</h1><p class="intro" id="bins-intro"></p><div id="bins-body"></div></section>
+      <section id="f1" class="inner" hidden><h1 class="page-title">${T('Formula 1')}</h1><div class="heat-top" id="f1-pills"></div><div id="f1-body"></div></section>
+      <section id="settings" class="inner" hidden><h1 class="page-title">${T('Settings')}</h1><div id="settings-body"></div></section>
+      <div class="toast" role="status" hidden></div><dialog class="demo-dialog"><h2></h2><p></p><form method="dialog"><button class="quiet">${T('Close')}</button></form></dialog>
     </main>`;
     this.root = this.shadowRoot.querySelector('main');
     this.root.addEventListener('click', ev => this.click(ev));
@@ -2353,7 +2228,7 @@ class AmpxHome extends HTMLElement {
     if (this.signatures[selector] === value) return;
     const container = this.$(selector);
     const focus = this.shadowRoot.activeElement;
-    // nie przerywaj przeciągania suwaka jasności
+    // don't interrupt a brightness slider drag
     if (focus?.matches?.('.dim') && container.contains(focus) && this.dragging) return;
     const key = focus && container.contains(focus) && focus.dataset.id;
     if (this.litTile && container.contains(this.litTile)) this.resetTileLight();
@@ -2373,19 +2248,19 @@ class AmpxHome extends HTMLElement {
 
   greeting() {
     const h = this.hour();
-    const word = T(h < 5 || h >= 23 ? 'Spokojnej nocy' : h < 12 ? 'Dzień dobry' : h < 18 ? 'Miłego popołudnia' : 'Dobry wieczór');
+    const word = T(h < 5 || h >= 23 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening');
     const name = String(this.config?.name ?? this._hass?.user?.name ?? '').trim().split(/\s+/)[0];
     return name ? `${word}, ${name}` : word;
   }
 
-  /* ---------- model: pokoje z konfiguracji (jak Home Pulse) albo z obszarów HA ---------- */
+  /* ---------- model: rooms from the config, or from HA areas ---------- */
   getModel() {
     if (this.model) return this.model;
     const hass = this._hass || {};
     const registry = hass.entities || {};
     const devices = hass.devices || {};
     const areas = new Map(Object.values(hass.areas || {}).filter(a=>a.area_id).map(a=>[a.area_id,{id:a.area_id,name:a.name || a.area_id,rows:[]}]));
-    const unassigned = {id:'__unassigned',name:T('Bez pokoju'),rows:[]};
+    const unassigned = {id:'__unassigned',name:T('No room'),rows:[]};
     const byId = new Map();
     const rows = Object.values(hass.states || {}).map(entity => {
       const id = entity.entity_id;
@@ -2400,7 +2275,7 @@ class AmpxHome extends HTMLElement {
       return row;
     }).sort((a,b)=>collator.compare(a.name,b.name));
 
-    // bez własnej konfiguracji karta sama dobiera pokoje, ochronę i ogrzewanie z obszarów HA
+    // with no config of its own the card picks rooms, security and heating from HA areas
     this.auto = this.buildAuto(areas,registry,byId);
     const own = Array.isArray(this.config?.rooms);
     const roomsCfg = own ? this.config.rooms : this.auto.rooms;
@@ -2436,7 +2311,7 @@ class AmpxHome extends HTMLElement {
     return this.model;
   }
 
-  /* ---------- tryb automatyczny: konfiguracja zbudowana z obszarów HA ---------- */
+  /* ---------- auto mode: config built from HA areas ---------- */
   buildAuto(areas,registry,byId) {
     const usable = row => { const e = registry[row.id]; return e && !e.entity_category && !e.hidden && !e.hidden_by && !e.disabled_by; };
     const short = (row,area) => {
@@ -2481,7 +2356,7 @@ class AmpxHome extends HTMLElement {
         else if (row.domain === 'sensor' && this.isRoomTemp(row)) temps.push(row);
         else if (row.domain === 'sensor' && dc === 'humidity' && available(row) && this.isRoomTemp({...row,attrs:{...row.attrs,device_class:'temperature'},state:'20'})) hums.push(row);
       }
-      // temperatura pokoju: najlepiej z czujnika, który mierzy też wilgotność (prawdziwy czujnik pokojowy)
+      // room temperature: preferably from a sensor that also measures humidity (a real room sensor)
       const devOf = row => registry[row.id]?.device_id;
       const humDevs = new Set(hums.map(devOf).filter(Boolean));
       const t = temps.find(row=>humDevs.has(devOf(row))) || temps[0];
@@ -2493,7 +2368,7 @@ class AmpxHome extends HTMLElement {
       for (const key of ['lights','climate','media','sensors','cameras']) if (!cfg[key].length) delete cfg[key];
       if (cfg.lights || cfg.climate || cfg.media || cfg.sensors || cfg.cameras || cfg.devices || cfg.temperature) rooms.push(cfg);
     }
-    // baterie czujników ochrony (te encje bywają diagnostyczne, więc bez filtra kategorii)
+    // security sensor batteries (often diagnostic entities, so no category filter)
     for (const row of byId.values()) {
       const e = registry[row.id];
       if (row.domain === 'sensor' && row.attrs.device_class === 'battery' && e?.device_id && secDevices.has(e.device_id) && !e.hidden && !e.disabled_by) sec.batteries.push({entity:row.id,name:row.name});
@@ -2505,12 +2380,12 @@ class AmpxHome extends HTMLElement {
     if (heat.length) {
       const floor = h => /podlog|floor|ufh/.test(fold(`${h.row.name} ${h.row.id}`));
       const thermo = h => /termostat|thermostat/.test(fold(`${h.row.name} ${h.row.id}`));
-      // główny termostat: z konfiguracji, albo taki z trybem eco (np. Nest), albo pierwszy niepodłogowy
+      // main thermostat: from the config, or one with an eco mode (e.g. Nest), or the first that isn't underfloor
       const boilerPlatforms = /^(nest|ecobee|honeywell|evohome|opentherm_gw|ebusd|vaillant|viessmann|bosch|nibe|plugwise|netatmo|tado|google|homematicip_cloud|sensibo)$/;
       const roomPlatforms = /^(versatile_thermostat|better_thermostat|generic_thermostat|dual_smart_thermostat)$/;
       const score = h => { const p = registry[h.row.id]?.platform || ''; return (h.row.id === this.config?.climate_entity ? 100 : 0) + (boilerPlatforms.test(p) ? 20 : 0) - (roomPlatforms.test(p) ? 10 : 0) - (floor(h) ? 30 : 0) + ((h.row.attrs.preset_modes || []).includes('eco') ? 2 : 0); };
       const pick = [...heat].sort((a,b)=>score(b) - score(a))[0];
-      // jeden obieg na pokój: termostat (albo głowica), podłogówka osobno
+      // one circuit per room: thermostat (or TRV), underfloor separately
       const byArea = new Map();
       for (const h of heat) { if (!byArea.has(h.area.id)) byArea.set(h.area.id,[]); byArea.get(h.area.id).push(h); }
       const hRooms = [...byArea.values()].map(list=>{
@@ -2525,7 +2400,7 @@ class AmpxHome extends HTMLElement {
     return {rooms,security_page:security,heating_page:heating};
   }
 
-  // konfiguracja, która faktycznie działa: własna albo dobrana automatycznie
+  // the config actually in use: your own or the auto-built one
   effective() {
     const m = this.getModel(), a = this.auto || {};
     const out = {rooms:m.roomsCfg};
@@ -2555,7 +2430,7 @@ class AmpxHome extends HTMLElement {
     return Number.isFinite(value) && value > -30 && value < 45;
   }
 
-  // wartość z encji: "sensor.x", "climate.y" (current_temperature) albo "climate.y#atrybut"
+  // entity value: "sensor.x", "climate.y" (current_temperature) or "climate.y#attribute"
   reading(ref, attr = 'current_temperature') {
     if (!ref) return null;
     const [id,key] = String(ref).split('#');
@@ -2591,29 +2466,29 @@ class AmpxHome extends HTMLElement {
   }
 
   stateText(row) {
-    if (!row) return T('Brak encji');
-    if ((row.domain === 'event' || row.domain === 'scene' || row.attrs.device_class === 'timestamp') && available(row) && !Number.isNaN(Date.parse(row.state))) return `${row.attrs.device_class === 'timestamp' && Date.parse(row.state) > Date.now() ? T('O') : T('Ostatnio')} ${this.time(Date.parse(row.state))}`;
+    if (!row) return T('No entity');
+    if ((row.domain === 'event' || row.domain === 'scene' || row.attrs.device_class === 'timestamp') && available(row) && !Number.isNaN(Date.parse(row.state))) return `${row.attrs.device_class === 'timestamp' && Date.parse(row.state) > Date.now() ? T('At') : T('Last')} ${this.time(Date.parse(row.state))}`;
     if (row.domain === 'binary_sensor' && row.state === 'on') {
-      if (openingClasses.has(row.attrs.device_class)) return T('Otwarte');
-      if (criticalClasses.has(row.attrs.device_class)) return T('Wykryto');
-      if (['motion','occupancy','presence'].includes(row.attrs.device_class)) return T('Wykryto obecność');
+      if (openingClasses.has(row.attrs.device_class)) return T('Open');
+      if (criticalClasses.has(row.attrs.device_class)) return T('Detected');
+      if (['motion','occupancy','presence'].includes(row.attrs.device_class)) return T('Presence detected');
       if (row.attrs.device_class === 'problem') return 'Problem';
     }
     if (row.domain === 'binary_sensor' && row.state === 'off') {
-      if (securityClasses.has(row.attrs.device_class) || row.attrs.device_class === 'presence') return T(openingClasses.has(row.attrs.device_class) ? 'Zamknięte' : 'Brak wykrycia');
+      if (securityClasses.has(row.attrs.device_class) || row.attrs.device_class === 'presence') return T(openingClasses.has(row.attrs.device_class) ? 'Closed' : 'Clear');
       if (row.attrs.device_class === 'problem') return 'OK';
     }
     if (row.domain === 'climate' && row.attrs.current_temperature != null) return `${format(row.attrs.current_temperature,this.tempUnit())} · ${stl(row.attrs.hvac_action || row.state)}`;
     if (row.domain === 'weather' && row.attrs.temperature != null) return `${format(toC(row.attrs.temperature,row.attrs.temperature_unit),tempU())} · ${stl(row.state)}`;
     if (row.domain === 'media_player' && available(row) && row.attrs.media_title) return `${stl(row.state)} · ${row.attrs.media_title}`;
-    if (row.domain === 'light' && row.state === 'on' && row.attrs.brightness != null) return `${T('Wł.')} · ${Math.round(row.attrs.brightness / 2.55)}%`;
+    if (row.domain === 'light' && row.state === 'on' && row.attrs.brightness != null) return `${T('On')} · ${Math.round(row.attrs.brightness / 2.55)}%`;
     if (row.attrs.unit_of_measurement && available(row) && Number.isFinite(Number(row.state))) return /gbp|£|eur|€/i.test(row.attrs.unit_of_measurement) ? money(row) : format(row.state,row.attrs.unit_of_measurement);
-    return stateLabels[row.state] ? stl(row.state) : row.state || T('Brak stanu');
+    return stateLabels[row.state] ? stl(row.state) : row.state || T('No state');
   }
 
   tempUnit() { return this._hass?.config?.unit_system?.temperature || '°C'; }
 
-  /* ---------- moc: historia + wykres ---------- */
+  /* ---------- power: history + chart ---------- */
   trackPower(row) {
     if (this.powerId !== row.id) { this.powerId = row.id; this.powerLog = []; void this.loadPowerHistory(row.id); }
     const v = Number(row.state);
@@ -2650,7 +2525,7 @@ class AmpxHome extends HTMLElement {
     return this.row(id) || rows.find(row=>row.attrs.device_class === 'power' && /^(sensor\.)((house|home|mains|grid)_(power|active_power)|power_(house|home|mains|grid))$/.test(row.id) && available(row));
   }
 
-  /* ---------- karty „Teraz” ---------- */
+  /* ---------- "Now" cards ---------- */
   overview(rows,rooms) {
     const lights = rows.filter(row => this.isLight(row));
     const lightsOn = lights.filter(row=>row.state === 'on');
@@ -2673,28 +2548,28 @@ class AmpxHome extends HTMLElement {
     const watts = available(energy) && Number.isFinite(Number(energy.state)) ? Number(energy.state) * (/^kW$/i.test(powerUnit) ? 1000 : 1) : null;
     if (available(energy)) this.trackPower(energy);
 
-    // nastrój kuli: kolor = temperatura w pokojach, tempo = pobór, alarm = czerwień
+    // orb mood: colour = room temperature, pace = power draw, alarm = red
     const temps = rooms.map(room=>this.roomTemp(room)).filter(Number.isFinite).map(t=>unit === '°F' ? (t - 32) * 5 / 9 : t);
     const avg = temps.length ? temps.reduce((a,b)=>a + b,0) / temps.length : 21;
     const h = this.hour();
     const mood = urgent.length ? 'alert' : (h >= 23 || h < 6) && !lightsOn.length ? 'night' : climateRow?.attrs.hvac_action === 'heating' || (watts ?? 0) > 1500 ? 'active' : 'calm';
     const chips = [];
-    if (urgent.length) chips.push(['shield',T('Wykryto alarm')]);
-    if (this.tabVisible('rooms') && lights.some(available)) chips.push(['light',`${lightsOn.length} ${T('wł.')}`]);
+    if (urgent.length) chips.push(['shield',T('Alarm detected')]);
+    if (this.tabVisible('rooms') && lights.some(available)) chips.push(['light',`${lightsOn.length} ${T('on')}`]);
     const mainHeats = climateRow?.attrs.hvac_action === 'heating';
     const roomsCall = !mainHeats && climate.some(row=>row !== climateRow && (row.attrs.hvac_action === 'heating' || Number(row.attrs.valve_open_percent) > 0));
-    if (this.tabVisible('climate') && temperature != null) chips.push(['thermo',`${format(temperature,unit)}${mainHeats ? ` · ${T('grzeje')}` : roomsCall ? ` · ${T('pokoje proszą o ciepło')}` : ''}`]);
+    if (this.tabVisible('climate') && temperature != null) chips.push(['thermo',`${format(temperature,unit)}${mainHeats ? ` · ${T('heating')}` : roomsCall ? ` · ${T('rooms calling for heat')}` : ''}`]);
     chips.push(...this.ampxChips());
     const f1c = this.f1Chip();
     if (f1c) chips.push(['flag',f1c]);
     const binNext = this.tabVisible('bins') ? this.binCollections()[0] : null;
-    if (binNext && binNext.n <= 1) chips.push(['bin',T(binNext.n === 0 ? 'Dziś' : 'Jutro'),binNext.bins.map(b=>`<span class="ax-bin" style="--b:${b.col}" title="${escapeHTML(b.name || b.adj)}">${icon('bin')}</span>`).join('')]);
-    const brief = [lights.some(available) && `${T('Światła')} · ${lightsOn.length} ${T('wł.')}`,mainHeats ? T('Ogrzewanie pracuje') : roomsCall && T('Pokoje proszą o ciepło'),urgent.length && T('Wykryto alarm')].filter(Boolean).join(' / ');
+    if (binNext && binNext.n <= 1) chips.push(['bin',T(binNext.n === 0 ? 'Today' : 'Tomorrow'),binNext.bins.map(b=>`<span class="ax-bin" style="--b:${b.col}" title="${escapeHTML(b.name || b.adj)}">${icon('bin')}</span>`).join('')]);
+    const brief = [lights.some(available) && `${T('Lights')} · ${lightsOn.length} ${T('on')}`,mainHeats ? T('Heating is on') : roomsCall && T('Rooms calling for heat'),urgent.length && T('Alarm detected')].filter(Boolean).join(' / ');
     this.snapshot = {
-      brief:brief || T('Stan urządzeń i pomieszczeń'), weather:weather ? this.stateText(weather) : '', power, chips, mood,
+      brief:brief || T('Devices and rooms'), weather:weather ? this.stateText(weather) : '', power, chips, mood,
       hue:mood === 'alert' ? 6 : Math.round(210 + Math.min(1,Math.max(0,(avg - 16) / 6)) * 175) % 360,
       tempo:mood === 'alert' ? 1.6 : watts == null ? 6.5 : Math.round(Math.max(2.2,Math.min(6.5,6.5 - watts / 700)) * 4) / 4,
-      caption:T({alert:'Uwaga',night:'Dom odpoczywa',active:'Dom pracuje',calm:'Spokojnie'}[mood]),
+      caption:T({alert:'Attention',night:'Home is resting',active:'Home is busy',calm:'All calm'}[mood]),
     };
     const vb = this.vibe();
     if (vb && mood !== 'alert') {
@@ -2702,7 +2577,7 @@ class AmpxHome extends HTMLElement {
         persona: mood === 'night' ? 'night' : vb.persona, vibe: vb,
         hue: mood === 'night' ? this.snapshot.hue : Math.round(vb.score < 50 ? 10 + vb.score * .7 : vb.score < 85 ? 120 + (vb.score - 50) * 1.6 : 42),
         tempo: {thriving:2.4, happy:3.4, calm:5, tired:6.8, worried:3}[vb.persona] ?? this.snapshot.tempo,
-        caption: mood === 'night' ? `${T('Dom odpoczywa')} · ${vb.score}` : `${vb.label} · ${vb.score}`,
+        caption: mood === 'night' ? `${T('Home is resting')} · ${vb.score}` : `${vb.label} · ${vb.score}`,
       });
     }
     this.loadOrb(vb);
@@ -2710,25 +2585,25 @@ class AmpxHome extends HTMLElement {
     if (ai) this.snapshot.ai = ai;
     if (ai && mood !== 'alert' && mood !== 'night') Object.assign(this.snapshot, {persona: ai.mood, caption: ai.headline});
 
-    const roomsOn = [...new Set(lightsOn.map(row=>row.roomName).filter(name=>name !== T('Bez pokoju')))];
-    const lightsBody = `<span class="value">${lights.some(available) ? `${lightsOn.length} ${T('wł.')}` : '—'}</span><small>${T('{n} w pokojach',{n:plN(lights.length,'światło','światła','świateł')})}</small>
+    const roomsOn = [...new Set(lightsOn.map(row=>row.roomName).filter(name=>name !== T('No room')))];
+    const lightsBody = `<span class="value">${lights.some(available) ? `${lightsOn.length} ${T('on')}` : '—'}</span><small>${T('{n} in rooms',{n:plN(lights.length,'light','lights')})}</small>
       ${roomsOn.length ? `<div class="tags">${roomsOn.slice(0,4).map(name=>`<span class="tag">${escapeHTML(name)}</span>`).join('')}</div>` : ''}
-      ${lightsOn.length ? `<button class="mini" data-act="all-off" ${this.pending.has('all-off') ? 'disabled' : ''}>${icon('power')}${T('Zgaś wszystkie')}</button>` : ''}`;
+      ${lightsOn.length ? `<button class="mini" data-act="all-off" ${this.pending.has('all-off') ? 'disabled' : ''}>${icon('power')}${T('Turn all off')}</button>` : ''}`;
 
     const pence = this.priceInPence(price);
     const cheap = this.config?.price_cheap ?? 15, dear = this.config?.price_expensive ?? 25;
-    const priceLevel = pence != null && pence < cheap ? ['var(--good)',T('tanio')] : pence != null && pence < dear ? ['var(--warn)',T('średnio')] : ['var(--bad)',T('drogo')];
-    const energyBody = `<span class="value">${escapeHTML(power || '—')}</span>${this.spark()}${this.hoenxRows()}${price && pence != null ? `<span class="price" style="color:${priceLevel[0]}"><i></i>${escapeHTML(format(pence,'c/kWh'))} · ${priceLevel[1]}</span>` : `<small>${escapeHTML(energy?.name || T('Brak czujnika mocy'))}</small>`}`;
+    const priceLevel = pence != null && pence < cheap ? ['var(--good)',T('cheap')] : pence != null && pence < dear ? ['var(--warn)',T('average')] : ['var(--bad)',T('expensive')];
+    const energyBody = `<span class="value">${escapeHTML(power || '—')}</span>${this.spark()}${this.hoenxRows()}${price && pence != null ? `<span class="price" style="color:${priceLevel[0]}"><i></i>${escapeHTML(format(pence,'c/kWh'))} · ${priceLevel[1]}</span>` : `<small>${escapeHTML(energy?.name || T('No power sensor'))}</small>`}`;
 
     const missing = security.filter(row=>!available(row));
     const openingsMissing = openings.filter(row=>!available(row)).length;
     const nameOf = row => this.labelFor(row);
-    const securityNote = urgent.length ? urgent.map(nameOf).join(', ') : open.length ? `${T('Otwarte')}: ${open.map(nameOf).join(', ')}`
-      : !openings.length ? plN(security.length,'czujnik','czujniki','czujników') : T(!openingsMissing ? 'Okna zamknięte' : openingsMissing < openings.length ? 'Pozostałe okna zamknięte' : 'Brak odczytu okien');
-    const missingNote = missing.length ? `<small class="warn">${T('Brak odczytu')}: ${escapeHTML(missing.slice(0,3).map(nameOf).join(', '))}${missing.length > 3 ? ` ${T('i {n} więcej',{n:missing.length - 3})}` : ''}</small>` : '';
+    const securityNote = urgent.length ? urgent.map(nameOf).join(', ') : open.length ? `${T('Open')}: ${open.map(nameOf).join(', ')}`
+      : !openings.length ? plN(security.length,'sensor','sensors') : T(!openingsMissing ? 'Windows closed' : openingsMissing < openings.length ? 'Other windows closed' : 'No window readings');
+    const missingNote = missing.length ? `<small class="warn">${T('No reading')}: ${escapeHTML(missing.slice(0,3).map(nameOf).join(', '))}${missing.length > 3 ? ` ${T('and {n} more',{n:missing.length - 3})}` : ''}</small>` : '';
     const guard = this.row(this.securityConfig()?.guard);
     const guardName = guard && available(guard) ? this.securityConfig()?.guard_options?.[guard.state]?.name || guard.state : '';
-    const securityValue = urgent.length ? 'Alarm!' : guardName || (alarm ? (alarmShort[alarm.state] ? T(alarmShort[alarm.state]) : this.stateText(alarm)) : security.length ? T('Ochrona') : '—');
+    const securityValue = urgent.length ? 'Alarm!' : guardName || (alarm ? (alarmShort[alarm.state] ? T(alarmShort[alarm.state]) : this.stateText(alarm)) : security.length ? T('Security') : '—');
     const securityBody = `<span class="value">${escapeHTML(securityValue)}</span><small>${escapeHTML(securityNote)}</small>${missingNote}`;
 
     // tiles for tabs turned off (Settings → Menu tabs, or hidden_tabs) stay off the home screen too
@@ -2743,7 +2618,7 @@ class AmpxHome extends HTMLElement {
     ].filter(Boolean).join('');
   }
 
-  // nazwa z konfiguracji (jak w Home Pulse), a dopiero potem friendly_name
+  // name from the config first, then friendly_name
   labelFor(row) {
     if (!row) return '';
     if (!this.nameMap) {
@@ -2759,11 +2634,11 @@ class AmpxHome extends HTMLElement {
 
   card(group,active,body,artwork,clickable,gearTile = '') {
     const {glyph} = groups[group], label = escapeHTML((gearTile && this.tcfg(gearTile).title) || T(groups[group].label));
-    return `<article class="tile card${active ? ' active' : ''}"${clickable ? ` data-card="${group}"` : ''}><span class="label">${icon(glyph)}${label}</span>${gearTile ? this.gear(gearTile) : ''}<button class="arrow" data-group="${group}" aria-label="${T('Pokaż')}: ${label}">${icon('arrow')}</button><div class="card-body">${body}</div>${artwork}</article>`;
+    return `<article class="tile card${active ? ' active' : ''}"${clickable ? ` data-card="${group}"` : ''}><span class="label">${icon(glyph)}${label}</span>${gearTile ? this.gear(gearTile) : ''}<button class="arrow" data-group="${group}" aria-label="${T('Show')}: ${label}">${icon('arrow')}</button><div class="card-body">${body}</div>${artwork}</article>`;
   }
 
   climateBody(row) {
-    if (!row) return `<span class="value">—</span><small>${T('Brak termostatu')}</small>`;
+    if (!row) return `<span class="value">—</span><small>${T('No thermostat')}</small>`;
     const a = row.attrs, unit = this.tempUnit();
     const pending = this.targets.get(row.id);
     if (pending && (pending.value === a.temperature || Date.now() - pending.at > 8000)) this.targets.delete(row.id);
@@ -2776,14 +2651,14 @@ class AmpxHome extends HTMLElement {
     const action = stateLabels[a.hvac_action] ? stl(a.hvac_action) : stl(row.state);
     const id = escapeHTML(row.id);
     return `<div class="climate-row">
-      <button class="round" data-act="temp" data-step="-1" data-id="${id}" aria-label="${T('Obniż temperaturę')}" ${off ? 'disabled' : ''}>−</button>
+      <button class="round" data-act="temp" data-step="-1" data-id="${id}" aria-label="${T('Lower temperature')}" ${off ? 'disabled' : ''}>−</button>
       <div class="dial"><svg viewBox="0 0 118 100" fill="none" stroke-linecap="round" aria-hidden="true">
         <defs><linearGradient id="dial-heat" x1="0" x2="1"><stop offset="0" stop-color="#7aa7e0"/><stop offset=".55" stop-color="#e9a56b"/><stop offset="1" stop-color="#e9643f"/></linearGradient></defs>
         <circle cx="59" cy="59" r="48" class="trk" stroke-width="8" stroke-dasharray="${len.toFixed(1)} 999" transform="rotate(135 59 59)"/>
         <circle cx="59" cy="59" r="48" class="val" stroke="url(#dial-heat)" stroke-width="8" stroke-dasharray="${len.toFixed(1)} 999" stroke-dashoffset="${(len * (1 - f(current))).toFixed(1)}" transform="rotate(135 59 59)"/>
         ${off ? '' : `<circle cx="107" cy="59" r="6" class="knob" style="transform:rotate(${(135 + f(target) * 270).toFixed(1)}deg)"/>`}
-      </svg><div class="mid"><b>${format(current,'°')}</b><span>${off ? T('wyłączone') : `${T('cel')} ${format(target,'°')}`}</span></div></div>
-      <button class="round" data-act="temp" data-step="1" data-id="${id}" aria-label="${T('Podwyższ temperaturę')}" ${off ? 'disabled' : ''}>+</button>
+      </svg><div class="mid"><b>${format(current,'°')}</b><span>${off ? T('off') : `${T('target')} ${format(target,'°')}`}</span></div></div>
+      <button class="round" data-act="temp" data-step="1" data-id="${id}" aria-label="${T('Raise temperature')}" ${off ? 'disabled' : ''}>+</button>
     </div><small>${escapeHTML(this.labelFor(row))} · ${escapeHTML(action)}</small>`;
   }
 
@@ -2805,18 +2680,18 @@ class AmpxHome extends HTMLElement {
     const on = lights.filter(row=>row.state === 'on').length;
     const temp = this.roomTemp(room);
     const status = [];
-    if (lights.length) status.push(on ? plN(on,'światło','światła','świateł') : T('Zgaszone'));
+    if (lights.length) status.push(on ? plN(on,'light','lights') : T('All off'));
     if (temp != null) status.push(format(temp,this.tempUnit()));
     if (!status.length && room.cfg?.devices?.length) {
       const device = room.cfg.devices.find(d=>this.row(d.status)) || room.cfg.devices[0];
       const st = this.row(device.status);
       status.push(st ? `${device.name}: ${this.stateText(st)}` : device.name);
     }
-    return {lights,on,text:status.join(' · ') || (room.cfg ? T('Brak urządzeń') : plN(room.rows.length,'encja','encje','encji'))};
+    return {lights,on,text:status.join(' · ') || (room.cfg ? T('No devices') : plN(room.rows.length,'entity','entities'))};
   }
 
   roomTiles(rooms) {
-    if (!rooms.length) return `<p class="empty">${T('Brak pomieszczeń. Dodaj listę „rooms” w konfiguracji karty.')}</p>`;
+    if (!rooms.length) return `<p class="empty">${T('No rooms. Add a “rooms” list to the card configuration.')}</p>`;
     return rooms.map(room=>{
       const {lights,on,text} = this.roomStatus(room);
       const note = room.cfg?.subtitle || '';
@@ -2828,7 +2703,7 @@ class AmpxHome extends HTMLElement {
       const id = escapeHTML(room.id), name = escapeHTML(room.name);
       const inner = `<span class="label">${icon(glyph)}${name}</span><span><span class="value">${escapeHTML(text)}</span>${note ? `<span class="note">${escapeHTML(note)}</span>` : ''}</span>${drawing(glyph,true)}`;
       if (!lights.length) return `<button class="${cls}" data-room="${id}">${inner}<span class="arrow">${icon('arrow')}</span></button>`;
-      return `<article class="${cls}"${style}><button class="room-hit" data-room="${id}" aria-label="${T('Otwórz')}: ${name}"></button>${inner}<button class="bulb" data-act="room" data-id="${id}" aria-pressed="${on > 0}" aria-label="${T(on ? 'Zgaś światła' : 'Zapal światła')}: ${name}" ${this.pending.has(`room:${room.id}`) ? 'disabled' : ''}>${icon('light')}</button></article>`;
+      return `<article class="${cls}"${style}><button class="room-hit" data-room="${id}" aria-label="${T('Open')}: ${name}"></button>${inner}<button class="bulb" data-act="room" data-id="${id}" aria-pressed="${on > 0}" aria-label="${T(on ? 'Turn off lights' : 'Turn on lights')}: ${name}" ${this.pending.has(`room:${room.id}`) ? 'disabled' : ''}>${icon('light')}</button></article>`;
     }).join('');
   }
 
@@ -2841,7 +2716,7 @@ class AmpxHome extends HTMLElement {
     }).join('');
   }
 
-  // czy zakładka ma dane w HA (bez tego jest ukryta zawsze)
+  // does the tab have data in HA (hidden otherwise)
   tabAvailable(key) {
     switch (key) {
       case 'rooms': { const m = this.getModel(); return m.rooms.some(r=>r.id !== '__unassigned') || (this._hass && Object.keys(this._hass.states).some(id=>id.startsWith('light.'))); }
@@ -2856,11 +2731,12 @@ class AmpxHome extends HTMLElement {
       default: return true;
     }
   }
-  // ukryte zakładki: `hidden_tabs` z konfiguracji to ustawienie domyślne, a przełączniki w Ustawieniach
-  // zapisują wybór tego urządzenia w localStorage (jak motyw) — karta nigdy nie zapisuje konfiguracji pulpitu
+  // hidden tabs: `hidden_tabs` in the config is the default, and the toggles in Settings
+  // save this device's choice in localStorage (like the theme); the card never writes the dashboard config
   tabPrefs() { try { return JSON.parse(localStorage.getItem('ampx-home:tabs') || '{}') || {}; } catch { return {}; } }
   hiddenTabs() {
-    const base = Array.isArray(this.config?.hidden_tabs) ? this.config.hidden_tabs : [], prefs = this.tabPrefs();
+    // F1 is off until turned on (Settings → Menu tabs, or a hidden_tabs list without it)
+    const base = Array.isArray(this.config?.hidden_tabs) ? this.config.hidden_tabs : ['f1'], prefs = this.tabPrefs();
     return Object.keys(tabNames).filter(key=>typeof prefs[key] === 'boolean' ? prefs[key] : base.includes(key));
   }
   toggleTab(key) {
@@ -2872,7 +2748,6 @@ class AmpxHome extends HTMLElement {
   tabVisible(key) { return this.tabAvailable(key) && !this.hiddenTabs().includes(key); }
 
   render() {
-    setLang(this.lang || 'en');
     this.nameMap = null;
     const {rows,rooms} = this.getModel();
     const tabKey = this.ui.page === 'room' ? 'rooms' : this.ui.page;
@@ -2883,9 +2758,9 @@ class AmpxHome extends HTMLElement {
     this.$('#brand').textContent = this.config?.title || 'Home';
     const online = Boolean(this._hass && this._hass.connected !== false);
     this.$('#connection').toggleAttribute('data-offline',!online);
-    this.setHTML('#connection',`<span class="led"></span>${T(this.config?.demo ? 'Dane demonstracyjne' : online ? 'Połączono z HA' : 'Brak połączenia')}`);
+    this.setHTML('#connection',`<span class="led"></span>${T(this.config?.demo ? 'Demo data' : online ? 'Connected to HA' : 'Offline')}`);
     this.setHTML('[data-act=theme]',icon(this.theme === 'dark' ? 'sun' : 'moon'));
-    this.$('[data-act=theme]').setAttribute('aria-label',T(this.theme === 'dark' ? 'Włącz jasny motyw' : 'Włącz ciemny motyw'));
+    this.$('[data-act=theme]').setAttribute('aria-label',T(this.theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'));
     const tab = page === 'room' ? 'rooms' : page;
     this.shadowRoot.querySelectorAll('.nav [data-go]').forEach(button=>button.dataset.go === tab ? button.setAttribute('aria-current','page') : button.removeAttribute('aria-current'));
     for (const section of ['home','rooms','room','climate','heating','weather','energy','security','bins','car','f1','settings']) this.$(`#${section}`).hidden = section !== page;
@@ -2905,11 +2780,11 @@ class AmpxHome extends HTMLElement {
       this.setHTML('.activity',this.events.slice(0,6).map((event,i)=>`<button data-index="${i}"><span class="led"></span><span class="entry">${escapeHTML(event.title)}</span><time>${escapeHTML(this.time(event.at))}</time></button>`).join(''));
       this.renderStage();
     } else {
-      this.overview(rows,named); // odświeża snapshot i historię mocy
+      this.overview(rows,named); // refreshes the snapshot and power history
     }
     if (page === 'rooms') {
       const lightsOn = rows.filter(row=>this.isLight(row) && row.state === 'on').length;
-      this.$('#rooms-intro').textContent = `${plN(named.length,'pomieszczenie','pomieszczenia','pomieszczeń')} · ${lightsOn ? T('{n} wł. świateł',{n:lightsOn}) : T('wszystkie światła zgaszone')}`;
+      this.$('#rooms-intro').textContent = `${plN(named.length,'room','rooms')} · ${lightsOn ? T('{n} lights on',{n:lightsOn}) : T('all lights off')}`;
       this.setHTML('#all-rooms',this.roomTiles(rooms));
     }
     if (page === 'room') this.renderRoom(rooms);
@@ -2928,7 +2803,7 @@ class AmpxHome extends HTMLElement {
     this.revealTab();
   }
 
-  // aktywna zakładka zawsze widoczna w przewijanym pasku (także po obróceniu ekranu)
+  // keep the active tab visible in the scrolling bar (also after rotating the screen)
   revealTab() {
     const nav = this.$('.nav'), cur = nav?.querySelector('[aria-current=page]');
     if (!cur || nav.scrollWidth <= nav.clientWidth) return;
@@ -2985,18 +2860,18 @@ class AmpxHome extends HTMLElement {
     stage.style.setProperty('--orb-hue',s.hue);
     stage.style.setProperty('--orb-tempo',`${s.tempo}s`);
     this.$('.orb').setAttribute('aria-pressed',String(awake));
-    this.$('.orb').setAttribute('aria-label',T(awake ? 'Zamknij podgląd zdarzenia' : 'Pokaż zdarzenie lub stan domu'));
+    this.$('.orb').setAttribute('aria-label',T(awake ? 'Close event preview' : 'Show event or home status'));
     this.$('.orb-caption').textContent = s.caption;
     this.$('.stage-copy').classList.toggle('is-event',awake);
     this.$('.stage-foot [data-act=close-event]').hidden = !awake;
     this.$('[data-act=power]').hidden = awake || !s.power;
-    this.$('[data-act=power]').textContent = this.tcfg('hoenx').title || T('Pobór prądu');
-    this.$('.headline').textContent = evt?.livePower ? s.power || T('Brak odczytu') : evt?.title || this.greeting();
-    const status = evt?.text || (this._hass?.connected === false ? T('Brak połączenia z Home Assistantem') : '');
+    this.$('[data-act=power]').textContent = this.tcfg('hoenx').title || T('Power draw');
+    this.$('.headline').textContent = evt?.livePower ? s.power || T('No reading') : evt?.title || this.greeting();
+    const status = evt?.text || (this._hass?.connected === false ? T('No connection to Home Assistant') : '');
     const chips = s.chips.map(([glyph,text,html])=>html ? `<span class="state-chip ax-binchip">${escapeHTML(text)}${html}</span>` : `<span class="state-chip">${icon(glyph)}${escapeHTML(text)}</span>`).join('');
     this.setHTML('#summary',status ? escapeHTML(status) : chips || escapeHTML(s.ai ? s.ai.headline : s.vibe ? `${s.vibe.label} · ${s.vibe.why}` : s.brief));
     this.setHTML('#stage-weather',s.weather ? `${icon('weather')}${escapeHTML(s.weather)}` : '');
-    if (evt) this.$('.date').textContent = evt.at ? `${T('Zdarzenie')} · ${this.time(evt.at)}` : T(evt.kind === 'energy' ? 'Energia · na żywo' : 'Stan domu');
+    if (evt) this.$('.date').textContent = evt.at ? `${T('Event')} · ${this.time(evt.at)}` : T(evt.kind === 'energy' ? 'Energy · live' : 'Home status');
     const progress = this.$('.signal-progress');
     progress.hidden = !awake;
     if (evt !== this.visibleEvent) {
@@ -3007,14 +2882,14 @@ class AmpxHome extends HTMLElement {
     this.tick();
   }
 
-  /* ---------- wspólne klocki ---------- */
+  /* ---------- shared building blocks ---------- */
   block(title,glyph,body,head = '') {
     if (!body) return '';
     return `<section class="block"><div class="block-head"><h2>${icon(glyph)}${escapeHTML(T(title))}</h2>${head}</div>${body}</section>`;
   }
 
   entityTile(row,item = {},extra = '') {
-    if (!row) return item.entity ? `<article class="entity" data-warn="true"><div class="entity-main"><span class="entity-icon">${icon('device')}</span><span class="entity-text"><span class="entity-name">${escapeHTML(item.name || item.entity)}</span><span class="entity-state">${T('Brak encji w HA')}</span></span></div></article>` : '';
+    if (!row) return item.entity ? `<article class="entity" data-warn="true"><div class="entity-main"><span class="entity-icon">${icon('device')}</span><span class="entity-text"><span class="entity-name">${escapeHTML(item.name || item.entity)}</span><span class="entity-state">${T('Entity not found in HA')}</span></span></div></article>` : '';
     const id = escapeHTML(row.id);
     const label = escapeHTML(item.name || this.labelFor(row));
     const isOn = row.state === 'on' || row.state === 'playing' || ['heating','cooling'].includes(row.attrs.hvac_action);
@@ -3025,24 +2900,24 @@ class AmpxHome extends HTMLElement {
     const glyph = item.glyph || (item.type && sensorGlyph[item.type]) || glyphFor[row.domain];
     return `<article class="entity${dimmable ? ' has-dim' : ''}" data-on="${isOn}" data-warn="${Boolean(warn)}" data-off="${off}"><button class="entity-main" data-act="details" data-id="${id}" title="${id}">
       <span class="entity-icon">${icon(glyph)}</span><span class="entity-text"><span class="entity-name">${label}</span><span class="entity-state">${escapeHTML(item.state || this.stateText(row))}${old ? ` <span class="entity-stale">${T('stale')}</span>` : ''}</span></span></button>
-      ${extra}${canToggle ? `<button class="toggle" data-act="toggle" data-id="${id}" aria-label="${T('Zasilanie')} · ${label}" aria-pressed="${row.state === 'on'}" ${this.pending.has(row.id) ? 'disabled' : ''}>${icon('power')}</button>` : ''}
-      ${dimmable ? `<input class="dim" type="range" min="1" max="100" value="${Math.round(row.attrs.brightness / 2.55)}" data-id="${id}" aria-label="${T('Jasność')} · ${label}">` : ''}</article>`;
+      ${extra}${canToggle ? `<button class="toggle" data-act="toggle" data-id="${id}" aria-label="${T('Power')} · ${label}" aria-pressed="${row.state === 'on'}" ${this.pending.has(row.id) ? 'disabled' : ''}>${icon('power')}</button>` : ''}
+      ${dimmable ? `<input class="dim" type="range" min="1" max="100" value="${Math.round(row.attrs.brightness / 2.55)}" data-id="${id}" aria-label="${T('Brightness')} · ${label}">` : ''}</article>`;
   }
 
-  // podgląd odświeżany co 30 s (token z entity_picture HA zmienia się sam); stuknięcie = okno HA z obrazem na żywo
+  // preview refreshes every 30 s (the entity_picture token rotates itself); tap opens HA's live view
   cameraTile(item,note = '',alert = false) {
     const row = this.row(item.entity);
     if (!row) return this.entityTile(null,item);
     const name = escapeHTML(item.name || this.labelFor(row));
     const pic = available(row) && row.attrs.entity_picture ? `${row.attrs.entity_picture}${String(row.attrs.entity_picture).includes('?') ? '&' : '?'}t=${Math.floor(Date.now() / 30000)}` : '';
     const off = !available(row) || row.state === 'off';
-    return `<button class="tile cam" data-act="details" data-id="${escapeHTML(row.id)}" data-alert="${alert}">${pic && !off ? `<img src="${escapeHTML(pic)}" alt="" loading="lazy" onerror="this.remove()">` : `<span class="cam-off">${icon('shield')}${escapeHTML(T(off ? 'Kamera wyłączona' : 'Brak podglądu'))}</span>`}<span class="cam-label">${icon('shield')}${name}<small>${escapeHTML(note || (row.state === 'idle' ? '' : this.stateText(row)))}</small></span></button>`;
+    return `<button class="tile cam" data-act="details" data-id="${escapeHTML(row.id)}" data-alert="${alert}">${pic && !off ? `<img src="${escapeHTML(pic)}" alt="" loading="lazy" onerror="this.remove()">` : `<span class="cam-off">${icon('shield')}${escapeHTML(T(off ? 'Camera off' : 'No preview'))}</span>`}<span class="cam-label">${icon('shield')}${name}<small>${escapeHTML(note || (row.state === 'idle' ? '' : this.stateText(row)))}</small></span></button>`;
   }
   cams(items) { const html = items.map(item=>this.cameraTile(item)).join(''); return html ? `<div class="cams">${html}</div>` : ''; }
 
   grid(items,map) { const html = items.map(map).join(''); return html ? `<div class="entity-grid">${html}</div>` : ''; }
 
-  /* ---------- widok pokoju ---------- */
+  /* ---------- room view ---------- */
   renderRoom(rooms) {
     const room = rooms.find(item=>item.id === this.ui.area);
     if (!room) { this.navigate('rooms'); return; }
@@ -3053,28 +2928,28 @@ class AmpxHome extends HTMLElement {
     const chips = [
       temp != null && ['thermo',format(temp,this.tempUnit())],
       humidity != null && ['water',`${format(humidity)}%`],
-      lights.length && ['light',on ? T('{on} z {n} wł.',{on,n:lights.length}) : T('Zgaszone')],
+      lights.length && ['light',on ? T('{on} of {n} on',{on,n:lights.length}) : T('All off')],
     ].filter(Boolean).map(([g,t])=>`<span class="state-chip">${icon(g)}${escapeHTML(t)}</span>`).join('');
-    this.setHTML('.room-banner',`<button class="quiet back" data-go="rooms">← ${T('Pokoje')}</button><h1 class="page-title">${escapeHTML(room.name)}</h1><p>${escapeHTML(cfg.subtitle || '')}</p><div class="chips">${chips}</div>${drawing(roomIcon(room.name),true)}`);
+    this.setHTML('.room-banner',`<button class="quiet back" data-go="rooms">← ${T('Rooms')}</button><h1 class="page-title">${escapeHTML(room.name)}</h1><p>${escapeHTML(cfg.subtitle || '')}</p><div class="chips">${chips}</div>${drawing(roomIcon(room.name),true)}`);
 
     let body = '';
     if (room.cfg) {
       const lightItems = listOf(cfg.lights);
-      const allBtn = lights.length ? `<button class="mini" data-act="room" data-id="${escapeHTML(room.id)}" aria-pressed="${on > 0}" ${this.pending.has(`room:${room.id}`) ? 'disabled' : ''}>${icon('power')}${T(on ? 'Zgaś wszystkie' : 'Zapal wszystkie')}</button>` : '';
-      body += this.block('Światła','light',this.grid(lightItems,item=>this.entityTile(this.row(item.entity),{...item,glyph:item.type === 'fan' ? 'fan' : 'light'})),allBtn);
-      body += this.block('Klimat','thermo',this.climateCards(listOf(cfg.climate)));
-      body += this.block('Multimedia','film',this.grid(listOf(cfg.media),item=>this.mediaTile(item)));
-      body += this.block('Czujniki','sensor',this.grid(listOf(cfg.sensors),item=>this.entityTile(this.row(item.entity),item)));
-      body += this.block('Kamery','shield',this.cams(listOf(cfg.cameras)));
+      const allBtn = lights.length ? `<button class="mini" data-act="room" data-id="${escapeHTML(room.id)}" aria-pressed="${on > 0}" ${this.pending.has(`room:${room.id}`) ? 'disabled' : ''}>${icon('power')}${T(on ? 'Turn all off' : 'Turn all on')}</button>` : '';
+      body += this.block('Lights','light',this.grid(lightItems,item=>this.entityTile(this.row(item.entity),{...item,glyph:item.type === 'fan' ? 'fan' : 'light'})),allBtn);
+      body += this.block('Climate','thermo',this.climateCards(listOf(cfg.climate)));
+      body += this.block('Media','film',this.grid(listOf(cfg.media),item=>this.mediaTile(item)));
+      body += this.block('Sensors','sensor',this.grid(listOf(cfg.sensors),item=>this.entityTile(this.row(item.entity),item)));
+      body += this.block('Cameras','shield',this.cams(listOf(cfg.cameras)));
       const devices = (cfg.devices || []).map(device=>this.deviceCard(device)).join('');
-      body += this.block('Urządzenia','device',devices ? `<div class="cards">${devices}</div>` : '');
-      if (!body) body = `<p class="empty">${T('Ten pokój nie ma jeszcze przypisanych urządzeń w konfiguracji karty.')}</p>`;
+      body += this.block('Devices','device',devices ? `<div class="cards">${devices}</div>` : '');
+      if (!body) body = `<p class="empty">${T('This room has no devices assigned in the card configuration yet.')}</p>`;
     } else {
-      // tryb bez konfiguracji: tylko światła i klimat z obszaru, bez tysięcy encji diagnostycznych
-      body += this.block('Światła','light',this.grid(lights,row=>this.entityTile(row)));
-      body += this.block('Klimat','thermo',this.climateCards(room.rows.filter(row=>row.domain === 'climate').map(row=>({entity:row.id}))));
-      body += this.block('Kamery','shield',this.cams(room.rows.filter(row=>row.domain === 'camera').map(row=>({entity:row.id}))));
-      if (!body) body = `<p class="empty">${T('Dodaj listę „rooms” w konfiguracji karty, aby wybrać urządzenia tego pokoju.')}</p>`;
+      // no-config mode: only the area's lights and climate, not thousands of diagnostic entities
+      body += this.block('Lights','light',this.grid(lights,row=>this.entityTile(row)));
+      body += this.block('Climate','thermo',this.climateCards(room.rows.filter(row=>row.domain === 'climate').map(row=>({entity:row.id}))));
+      body += this.block('Cameras','shield',this.cams(room.rows.filter(row=>row.domain === 'camera').map(row=>({entity:row.id}))));
+      if (!body) body = `<p class="empty">${T('Add a “rooms” list to the card configuration to choose this room’s devices.')}</p>`;
     }
     this.setHTML('#room-body',body);
     this.setHTML('.room-strip',rooms.filter(r=>r.id !== '__unassigned').map(r=>{
@@ -3083,7 +2958,7 @@ class AmpxHome extends HTMLElement {
     }).join(''));
   }
 
-  // kafelki zakładki po kolei „wyrastają” z wklęsłego kółka; tylko przy wejściu, nie przy każdej zmianie stanu
+  // tab tiles grow out of the sunken circle in turn; only on entry, not on every state change
   playSectionEnter(page) {
     const section = this.$(`#${page}`);
     if (!section || page === 'home') return;
@@ -3100,7 +2975,7 @@ class AmpxHome extends HTMLElement {
       const row = this.row(item.entity);
       if (!row) return '';
       const heating = row.attrs.hvac_action === 'heating' || row.attrs.hvac_action === 'cooling';
-      return `<article class="tile${heating ? ' active' : ''}"><span class="label">${icon('thermo')}${escapeHTML(item.name || this.labelFor(row))}</span><div class="card-body">${available(row) ? this.climateBody(row) : `<span class="value">—</span><small>${T('Niedostępne')}</small>`}${item.note ? `<p class="note-line">${escapeHTML(item.note)}</p>` : ''}</div></article>`;
+      return `<article class="tile${heating ? ' active' : ''}"><span class="label">${icon('thermo')}${escapeHTML(item.name || this.labelFor(row))}</span><div class="card-body">${available(row) ? this.climateBody(row) : `<span class="value">—</span><small>${T('Unavailable')}</small>`}${item.note ? `<p class="note-line">${escapeHTML(item.note)}</p>` : ''}</div></article>`;
     }).join('');
     return html ? `<div class="cards">${html}</div>` : '';
   }
@@ -3112,8 +2987,8 @@ class AmpxHome extends HTMLElement {
     const id = escapeHTML(row.id), vid = escapeHTML(vol.id);
     const live = available(row) && !['off','standby'].includes(row.state);
     const extra = live ? `<span class="entity-extra">
-        ${item.speaker || row.attrs.supported_features == null || row.attrs.supported_features & 1 ? `<button class="round" data-act="media" data-cmd="media_play_pause" data-id="${id}" aria-label="${T('Odtwórz / pauza')}">${row.state === 'playing' ? '❚❚' : '▶'}</button>` : ''}
-        <button class="round" data-act="media" data-cmd="volume_down" data-id="${vid}" aria-label="${T('Ciszej')}">−</button><button class="round" data-act="media" data-cmd="volume_up" data-id="${vid}" aria-label="${T('Głośniej')}">+</button></span>` : '';
+        ${item.speaker || row.attrs.supported_features == null || row.attrs.supported_features & 1 ? `<button class="round" data-act="media" data-cmd="media_play_pause" data-id="${id}" aria-label="${T('Play / pause')}">${row.state === 'playing' ? '❚❚' : '▶'}</button>` : ''}
+        <button class="round" data-act="media" data-cmd="volume_down" data-id="${vid}" aria-label="${T('Volume down')}">−</button><button class="round" data-act="media" data-cmd="volume_up" data-id="${vid}" aria-label="${T('Volume up')}">+</button></span>` : '';
     return this.entityTile(row,{...item,glyph:'film',toggle:false},extra);
   }
 
@@ -3123,12 +2998,12 @@ class AmpxHome extends HTMLElement {
     const rowsHTML = Object.entries(device).filter(([key,value])=>!deviceSkip.has(key) && key !== 'status' && key !== 'entity' && !deviceActions[key] && typeof value === 'string').map(([key,id])=>{
       const row = this.row(id);
       if (!row || ['button','switch','light'].includes(row.domain)) return '';
-      const text = row.domain === 'binary_sensor' ? T(row.state === 'on' ? (key === 'bin_full' ? 'Pełny' : key === 'water_full' ? 'Pełny' : 'Tak') : (key === 'bin_full' || key === 'water_full') ? 'OK' : 'Nie') : this.stateText(row);
+      const text = row.domain === 'binary_sensor' ? T(row.state === 'on' ? (key === 'bin_full' ? 'Full' : key === 'water_full' ? 'Full' : 'Yes') : (key === 'bin_full' || key === 'water_full') ? 'OK' : 'Nie') : this.stateText(row);
       return `<div><span>${escapeHTML(deviceLabels[key] ? T(deviceLabels[key]) : key)}</span><b>${escapeHTML(text)}</b></div>`;
     }).join('');
     const problems = listOf(device.problems).map(item=>this.row(item.entity)).filter(row=>row?.state === 'on');
     const actions = [
-      ...(main && toggleDomains.has(main.domain) ? [{key:'entity',row:main,name:T('Zasilanie')}] : []),
+      ...(main && toggleDomains.has(main.domain) ? [{key:'entity',row:main,name:T('Power')}] : []),
       ...Object.entries(device).filter(([key,value])=>deviceActions[key] && typeof value === 'string').map(([key,id])=>({key,row:this.row(id),name:T(deviceActions[key])})),
       ...listOf(device.switches).map(item=>({key:'switch',row:this.row(item.entity),name:item.name})),
     ].filter(a=>a.row).map(({row,name})=>{
@@ -3139,12 +3014,12 @@ class AmpxHome extends HTMLElement {
     }).join('');
     const busy = status && available(status) && !/^(off|idle|standby|finished|zakonczony|gotowa|gotowy|ready|none|unknown)$/i.test(fold(status.state));
     const glyph = deviceGlyph[device.type] || 'device';
-    return `<article class="tile${busy ? ' active' : ''}"><span class="label">${icon(glyph)}${escapeHTML(device.name || T('Urządzenie'))}</span>
+    return `<article class="tile${busy ? ' active' : ''}"><span class="label">${icon(glyph)}${escapeHTML(device.name || T('Device'))}</span>
       <div class="card-body"><span class="big-value">${escapeHTML(status ? this.stateText(status) : '—')}</span>${problems.length ? `<small class="warn">Problem: ${escapeHTML(problems.map(r=>this.labelFor(r)).join(', '))}</small>` : ''}
       ${rowsHTML ? `<div class="device-rows">${rowsHTML}</div>` : ''}${actions ? `<div class="device-actions">${actions}</div>` : ''}</div></article>`;
   }
 
-  /* ---------- zakładka Klimat ---------- */
+  /* ---------- Climate tab ---------- */
   renderClimate(rooms) {
     const unit = this.tempUnit();
     const tiles = rooms.map(room=>{
@@ -3155,20 +3030,20 @@ class AmpxHome extends HTMLElement {
       const open = windows.filter(row=>row.state === 'on');
       const climates = listOf(room.cfg?.climate).map(item=>this.row(item.entity)).filter(available);
       const heating = climates.some(row=>row.attrs.hvac_action === 'heating');
-      const note = [humidity != null && `${T('wilgotność')} ${format(humidity)}%`,heating && T('grzeje'),open.length && T('okno otwarte')].filter(Boolean).join(' · ');
+      const note = [humidity != null && `${T('humidity')} ${format(humidity)}%`,heating && T('heating'),open.length && T('window open')].filter(Boolean).join(' · ');
       return `<button class="tile room${heating ? ' active' : ''}" data-room="${escapeHTML(room.id)}"><span class="label">${icon(roomIcon(room.name))}${escapeHTML(room.name)}</span><span><span class="value">${temp != null ? escapeHTML(format(temp,unit)) : '—'}</span>${note ? `<span class="note">${escapeHTML(note)}</span>` : ''}</span><span class="arrow">${icon('arrow')}</span></button>`;
     }).join('');
     const seen = new Set();
     const items = [...listOf(this.config?.climate),...rooms.flatMap(room=>listOf(room.cfg?.climate))].filter(item=>!seen.has(item.entity) && seen.add(item.entity));
     if (!items.length && !this.getModel().configured) this.getModel().rows.filter(row=>row.domain === 'climate').forEach(row=>items.push({entity:row.id}));
     const temps = rooms.map(room=>this.roomTemp(room)).filter(Number.isFinite);
-    this.$('#climate-intro').textContent = temps.length ? T('Średnio {t} w {n}',{t:format(temps.reduce((a,b)=>a + b,0) / temps.length,unit),n:plN(temps.length,'pomieszczeniu','pomieszczeniach','pomieszczeniach')}) : T('Brak odczytów temperatury');
+    this.$('#climate-intro').textContent = temps.length ? T('Average {t} across {n}',{t:format(temps.reduce((a,b)=>a + b,0) / temps.length,unit),n:plN(temps.length,'room','rooms')}) : T('No temperature readings');
     const weather = this.getModel().rows.find(row=>row.domain === 'weather' && available(row) && (!this.config?.weather_entity || row.id === this.config.weather_entity));
-    const head = weather ? `<span class="state-chip">${icon('weather')}${T('Na zewnątrz')} · ${escapeHTML(this.stateText(weather))}</span>` : '';
-    this.setHTML('#climate-body',this.block('Pomieszczenia','rooms',tiles ? `<div class="rooms">${tiles}</div>` : '',head) + this.block('Termostaty i klimatyzacja','thermo',this.climateCards(items)));
+    const head = weather ? `<span class="state-chip">${icon('weather')}${T('Outside')} · ${escapeHTML(this.stateText(weather))}</span>` : '';
+    this.setHTML('#climate-body',this.block('Rooms','rooms',tiles ? `<div class="rooms">${tiles}</div>` : '',head) + this.block('Thermostats and air conditioning','thermo',this.climateCards(items)));
   }
 
-  /* ---------- zakładka Energia ---------- */
+  /* ---------- Energy tab ---------- */
   renderEnergy(rows) {
     const e = this.config?.energy_page || this.config?.energy || {};
     const r = key => this.row(e[key]);
@@ -3178,27 +3053,27 @@ class AmpxHome extends HTMLElement {
     const tile = (glyph,label,value,lines,active = false,extra = '') => `<article class="tile${active ? ' active' : ''}"><span class="label">${icon(glyph)}${escapeHTML(T(label))}</span><div class="card-body"><span class="big-value">${escapeHTML(value)}</span>${extra}${lines.filter(Boolean).length ? `<div class="device-rows">${lines.filter(Boolean).map(([k,v])=>`<div><span>${escapeHTML(T(k))}</span><b>${escapeHTML(v)}</b></div>`).join('')}</div>` : ''}</div></article>`;
     const val = key => r(key) ? this.stateText(r(key)) : null;
     const cards = [
-      energy && tile('bolt','Moc teraz',available(energy) ? this.stateText(energy) : '—',[],available(energy),this.spark()),
-      r('el_today') && tile('power','Prąd dziś',val('el_today'),[r('el_cost') && ['Koszt',money(r('el_cost'))],r('el_yday_cost') && ['Wczoraj',money(r('el_yday_cost'))],r('el_standing') && ['Opłata stała',money(r('el_standing'))]]),
-      price && tile('spark','Cena prądu',pence != null ? format(pence,'c/kWh') : '—',[next != null && ['Następna',format(next,'c/kWh')],r('cheap_heating') && ['Tanie grzanie',this.stateText(r('cheap_heating'))]]),
-      r('gas_today_kwh') && tile('thermo','Gaz dziś',val('gas_today_kwh'),[r('gas_today_m3') && ['Objętość',val('gas_today_m3')],r('gas_cost') && ['Koszt',money(r('gas_cost'))],r('gas_rate') && ['Stawka',(()=>{ const p = this.priceInPence(r('gas_rate')); return p != null ? format(p,'c/kWh') : '—'; })()]]),
-      r('water_yday') && tile('water','Woda wczoraj',val('water_yday'),[r('water_cost') && ['Woda',money(r('water_cost'))],r('sewer_cost') && ['Ścieki',money(r('sewer_cost'))],r('water_reading') && ['Odczyt',val('water_reading')]]),
+      energy && tile('bolt','Power now',available(energy) ? this.stateText(energy) : '—',[],available(energy),this.spark()),
+      r('el_today') && tile('power','Electricity today',val('el_today'),[r('el_cost') && ['Cost',money(r('el_cost'))],r('el_yday_cost') && ['Yesterday',money(r('el_yday_cost'))],r('el_standing') && ['Standing charge',money(r('el_standing'))]]),
+      price && tile('spark','Electricity price',pence != null ? format(pence,'c/kWh') : '—',[next != null && ['Next',format(next,'c/kWh')],r('cheap_heating') && ['Cheap heating',this.stateText(r('cheap_heating'))]]),
+      r('gas_today_kwh') && tile('thermo','Gas today',val('gas_today_kwh'),[r('gas_today_m3') && ['Volume',val('gas_today_m3')],r('gas_cost') && ['Cost',money(r('gas_cost'))],r('gas_rate') && ['Rate',(()=>{ const p = this.priceInPence(r('gas_rate')); return p != null ? format(p,'c/kWh') : '—'; })()]]),
+      r('water_yday') && tile('water','Water yesterday',val('water_yday'),[r('water_cost') && ['Water',money(r('water_cost'))],r('sewer_cost') && ['Sewerage',money(r('sewer_cost'))],r('water_reading') && ['Reading',val('water_reading')]]),
     ].filter(Boolean).join('');
     const devices = (e.devices || []).map(d=>{
       const today = this.row(d.today), power = this.row(d.power);
       if (!today && !power) return '';
       const row = today || power;
-      return this.entityTile(row,{name:d.name,glyph:'bolt',toggle:false,state:[today && `${T('dziś')} ${this.stateText(today)}`,power && this.stateText(power)].filter(Boolean).join(' · ')});
+      return this.entityTile(row,{name:d.name,glyph:'bolt',toggle:false,state:[today && `${T('today')} ${this.stateText(today)}`,power && this.stateText(power)].filter(Boolean).join(' · ')});
     }).join('');
     const spike = this.ampx()?.household?.spike;
-    this.$('#energy-intro').textContent = spike?.summary ? spike.summary : (energy && available(energy) ? T('Dom pobiera teraz {p}',{p:this.stateText(energy)}) : T('Zużycie i koszty z liczników'));
+    this.$('#energy-intro').textContent = spike?.summary ? spike.summary : (energy && available(energy) ? T('The house is drawing {p}',{p:this.stateText(energy)}) : T('Usage and costs from your meters'));
     const ax = this.ampxBlocks() + '<div id="ax-now-fallback"></div>';
-    const body = ax || (this.block('Liczniki','bolt',cards ? `<div class="cards">${cards}</div>` : '') + this.block('Urządzenia','device',devices ? `<div class="entity-grid">${devices}</div>` : ''));
-    this.setHTML('#energy-body',body || `<p class="empty">${T(this.config?.energy_page || this.config?.energy ? 'Nie znalazłem w Home Assistant encji wpisanych w „energy_page”.' : 'Dodaj sekcję „energy_page” w konfiguracji karty.')}</p>`);
+    const body = ax || (this.block('Meters','bolt',cards ? `<div class="cards">${cards}</div>` : '') + this.block('Devices','device',devices ? `<div class="entity-grid">${devices}</div>` : ''));
+    this.setHTML('#energy-body',body || `<p class="empty">${T(this.config?.energy_page || this.config?.energy ? 'None of the entities in “energy_page” were found in Home Assistant.' : 'Add an “energy_page” section to the card configuration.')}</p>`);
     this.placeNow();
   }
 
-  /* ---------- zakładka Ochrona ---------- */
+  /* ---------- Security tab ---------- */
   renderSecurity() {
     const cfg = this.securityConfig() || {};
     const groupOf = key => listOf(cfg[key]).map(item=>({item,row:this.row(item.entity)}));
@@ -3210,11 +3085,11 @@ class AmpxHome extends HTMLElement {
     const offline = [...windows,...motion,...leaks,...co,...(cfg.alarm ? [{item:{entity:cfg.alarm},row:panel}] : [])].filter(({row})=>!available(row));
     const bad = triggered || alerts.length > 0;
     const names = list => list.map(({item,row})=>item.name || this.labelFor(row)).join(', ');
-    const title = triggered ? `${T('Alarm!')} ${this.labelFor(panel)}${alerts.length ? ` · ${names(alerts)}` : ''}` : bad ? `${T('Uwaga')}: ${names(alerts)}`
-      : open.length ? `${T('Otwarte')}: ${names(open)}` : offline.length ? T('Niepełne dane') : T('Wszystko w porządku');
+    const title = triggered ? `${T('Alarm!')} ${this.labelFor(panel)}${alerts.length ? ` · ${names(alerts)}` : ''}` : bad ? `${T('Attention')}: ${names(alerts)}`
+      : open.length ? `${T('Open')}: ${names(open)}` : offline.length ? T('Incomplete data') : T('All good');
     const warn = !bad && (open.length > 0 || offline.length > 0);
-    const sub = [offline.length && T('{n} bez odczytu',{n:offline.length}),lowBattery.length && plN(lowBattery.length,'słaba bateria','słabe baterie','słabych baterii')].filter(Boolean).join(' · ')
-      || (bad || open.length ? '' : T('Czujniki działają, nie ma alarmów'));
+    const sub = [offline.length && T('{n} without a reading',{n:offline.length}),lowBattery.length && plN(lowBattery.length,'low battery','low batteries')].filter(Boolean).join(' · ')
+      || (bad || open.length ? '' : T('Sensors are working, no alarms'));
     let body = `<div class="status-banner" data-bad="${bad}" data-warn="${warn}">${icon('shield')}<div><b>${escapeHTML(title)}</b><span>${escapeHTML(sub)}</span></div></div>`;
     const guard = this.row(cfg.guard);
     if (guard) {
@@ -3223,29 +3098,29 @@ class AmpxHome extends HTMLElement {
         const meta = cfg.guard_options?.[option] || {};
         return `<button class="preset" data-act="select" data-id="${escapeHTML(guard.id)}" data-option="${escapeHTML(option)}" aria-pressed="${guard.state === option}" ${this.pending.has(guard.id) ? 'disabled' : ''}>${icon(option === 'Disarmed' ? 'power' : 'shield')}<span>${escapeHTML(meta.name || option)}${meta.desc ? `<small>${escapeHTML(meta.desc)}</small>` : ''}</span></button>`;
       }).join('');
-      body += this.block('Tryb ochrony','shield',`<div class="modes">${modes}</div>`);
+      body += this.block('Security mode','shield',`<div class="modes">${modes}</div>`);
     }
     const sensorGrid = list => this.grid(list,({item,row,type})=>this.entityTile(row,{...item,type}));
     const typed = (list,type) => list.map(x=>({...x,type}));
-    body += this.block('Okna','door',sensorGrid(typed(windows,'window')));
-    body += this.block('Wycieki i czad','water',sensorGrid([...typed(leaks,'leak'),...typed(co,'co')]));
-    body += this.block('Ruch i obecność','sensor',sensorGrid(typed(motion,'motion')));
+    body += this.block('Windows','door',sensorGrid(typed(windows,'window')));
+    body += this.block('Leaks and CO','water',sensorGrid([...typed(leaks,'leak'),...typed(co,'co')]));
+    body += this.block('Motion and presence','sensor',sensorGrid(typed(motion,'motion')));
     const cams = (cfg.cameras || []).map(cam=>{
-      const states = [['ring','Dzwonek'],['person','Osoba'],['motion','Ruch']].map(([key,label])=>{ const row = this.row(cam[key]); return row?.state === 'on' ? T(label) : null; }).filter(Boolean);
+      const states = [['ring','Doorbell'],['person','Person'],['motion','Motion']].map(([key,label])=>{ const row = this.row(cam[key]); return row?.state === 'on' ? T(label) : null; }).filter(Boolean);
       const enabled = this.row(cam.enabled);
-      const note = states.length ? `${T('Wykryto')}: ${states.join(', ')}` : enabled?.state === 'off' ? T('Kamera wyłączona') : '';
+      const note = states.length ? `${T('Detected')}: ${states.join(', ')}` : enabled?.state === 'off' ? T('Camera off') : '';
       if (this.row(cam.entity)) return this.cameraTile({entity:cam.entity,name:cam.name},note,states.length > 0);
       const row = this.row(cam.motion) || this.row(cam.person) || enabled;
       if (!row) return '';
-      return this.entityTile(row,{name:cam.name,glyph:'shield',toggle:false,state:states.length ? `${T('Wykryto')}: ${states.join(', ')}` : T(enabled?.state === 'off' ? 'Kamera wyłączona' : 'Spokój')});
+      return this.entityTile(row,{name:cam.name,glyph:'shield',toggle:false,state:states.length ? `${T('Detected')}: ${states.join(', ')}` : T(enabled?.state === 'off' ? 'Camera off' : 'Quiet')});
     }).join('');
-    body += this.block('Kamery','shield',cams ? `<div class="${(cfg.cameras || []).some(c=>this.row(c.entity)) ? 'cams' : 'entity-grid'}">${cams}</div>` : '');
-    body += this.block('Baterie czujników','bolt',this.grid(batteries.sort((a,b)=>Number(a.row?.state ?? 999) - Number(b.row?.state ?? 999)),({item,row})=>this.entityTile(row,{...item,type:'battery',warn:!available(row) || Number(row?.state) < (cfg.battery_low ?? 20)})));
-    if (!this.securityConfig()) body += `<p class="empty">${T('Dodaj sekcję „security_page” w konfiguracji karty.')}</p>`;
+    body += this.block('Cameras','shield',cams ? `<div class="${(cfg.cameras || []).some(c=>this.row(c.entity)) ? 'cams' : 'entity-grid'}">${cams}</div>` : '');
+    body += this.block('Sensor batteries','bolt',this.grid(batteries.sort((a,b)=>Number(a.row?.state ?? 999) - Number(b.row?.state ?? 999)),({item,row})=>this.entityTile(row,{...item,type:'battery',warn:!available(row) || Number(row?.state) < (cfg.battery_low ?? 20)})));
+    if (!this.securityConfig()) body += `<p class="empty">${T('Add a “security_page” section to the card configuration.')}</p>`;
     this.setHTML('#security-body',body);
   }
 
-  /* ---------- zakładka F1 (integracja F1 Sensor, jak w Home Pulse; tylko odczyt) ---------- */
+  /* ---------- F1 tab (F1 Sensor integration; read only) ---------- */
   f1E() { return {...F1_DEF,...(this.config?.f1 || {})}; }
   f1Sessions(A) {
     const now = Date.now();
@@ -3256,18 +3131,18 @@ class AmpxHome extends HTMLElement {
     return list;
   }
   f1Live() { const s = this.row(this.f1E().status), v = available(s) ? String(s.state).toLowerCase() : ''; return {live:['live','suspended','started'].includes(v),pre:v === 'pre'}; }
-  f1Track() { const s = this.row(this.f1E().track); if (!available(s)) return null; const tr = F1_TRACK[String(s.state).toUpperCase().replace(/\s+/g,'_')]; return tr ? [tr[0],T(tr[1]),T(tr[2])] : ['warn',s.state,T('stan toru')]; }
-  f1Until(ms) { if (ms <= 0) return ''; const d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5), m = Math.round(ms / 6e4); return d >= 1 ? T('za {x}',{x:plN(d,'dzień','dni','dni')}) : h >= 1 ? T('za {n} godz.',{n:h}) : T('za {n} min',{n:Math.max(1,m)}); }
+  f1Track() { const s = this.row(this.f1E().track); if (!available(s)) return null; const tr = F1_TRACK[String(s.state).toUpperCase().replace(/\s+/g,'_')]; return tr ? [tr[0],T(tr[1]),T(tr[2])] : ['warn',s.state,T('track status')]; }
+  f1Until(ms) { if (ms <= 0) return ''; const d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5), m = Math.round(ms / 6e4); return d >= 1 ? T('in {x}',{x:plN(d,'day','days')}) : h >= 1 ? T('in {n} h',{n:h}) : T('in {n} min',{n:Math.max(1,m)}); }
   f1Day(t,long = false) { return new Date(t).toLocaleDateString(loc(),long ? {weekday:'long',day:'numeric',month:'long',timeZone:this._hass?.config?.time_zone} : {weekday:'short',day:'numeric',month:'short',timeZone:this._hass?.config?.time_zone}).replace(/\./g,''); }
-  f1SessionName(s) { const k = F1_SNAME[String(s || '').toLowerCase()]; return k ? T(k) : s || T('Sesja'); }
-  // krótka informacja na ekran główny: w tygodniu wyścigowym i na żywo
+  f1SessionName(s) { const k = F1_SNAME[String(s || '').toLowerCase()]; return k ? T(k) : s || T('Session'); }
+  // short note for the home screen: in race week and live
   f1Chip() {
     if (!this.tabVisible('f1')) return null;
     const E = this.f1E(), nr = this.row(E.next), lv = this.f1Live(), wk = this.row(E.week);
     if (!nr || (!lv.live && !lv.pre && wk?.state !== 'on')) return null;
-    if (lv.live) return `${T('Na żywo')} · ${this.f1SessionName(this.row(E.session)?.state)}${this.f1Track() ? ` · ${this.f1Track()[1]}` : ''}`;
+    if (lv.live) return `${T('Live')} · ${this.f1SessionName(this.row(E.session)?.state)}${this.f1Track() ? ` · ${this.f1Track()[1]}` : ''}`;
     const nx = this.f1Sessions(nr.attrs).find(s=>s.next);
-    return `${String(nr.attrs.race_name || 'F1').replace(/ Grand Prix$/,' GP')}${nx ? ` · ${nx.st === 'now' ? T('{s} trwa',{s:nx.n}) : `${nx.n} ${this.f1Until(nx.t - Date.now())}`}` : ''}`;
+    return `${String(nr.attrs.race_name || 'F1').replace(/ Grand Prix$/,' GP')}${nx ? ` · ${nx.st === 'now' ? T('{s} is on',{s:nx.n}) : `${nx.n} ${this.f1Until(nx.t - Date.now())}`}` : ''}`;
   }
 
   renderF1() {
@@ -3275,60 +3150,60 @@ class AmpxHome extends HTMLElement {
     const num = x => { const v = parseFloat(x); return Number.isNaN(v) ? null : v; };
     const tile = (g,title,sub,body,cls = '') => `<article class="tile${cls ? ` ${cls}` : ''}"><span class="label">${icon(g)}${escapeHTML(T(title))}${sub ? `<small style="font-weight:400;color:var(--muted);margin-left:4px">${escapeHTML(T(sub))}</small>` : ''}</span><div class="card-body">${body}</div></article>`;
     const muted = x => `<p class="note-line">${escapeHTML(T(x))}</p>`;
-    // pigułki u góry
+    // pills at the top
     const season = this.row(E.season), wk = this.row(E.week), ds = this.row(E.drivers), L = ds?.attrs.driver_standings || [];
     const chip = (g,t) => `<span class="state-chip">${icon(g)}${escapeHTML(t)}</span>`;
     const pills = [];
-    if (A.round) pills.push(chip('flag',`${T('Runda')} ${A.round}${Array.isArray(season?.attrs.races) ? ` ${T('z')} ${season.attrs.races.length}` : ''}`));
-    if (lv.live) pills.push(chip('bolt',`${T('Na żywo')} · ${this.f1SessionName(this.row(E.session)?.state)}`));
-    else if (wk?.state === 'on') pills.push(chip('spark',T('Tydzień wyścigowy')));
-    else if (S[0]) { const d = Math.floor((S[0].t - Date.now()) / 864e5); pills.push(chip('clock',d <= 0 ? T('Pierwszy trening już blisko') : T('Pierwszy trening za {x}',{x:plN(d,'dzień','dni','dni')}))); }
-    if (!spoil && L.length > 1) pills.push(chip('trophy',T('Lider {n} +{p} pkt',{n:L[0].Driver?.familyName || L[0].Driver?.code || '',p:Math.round((num(L[0].points) || 0) - (num(L[1].points) || 0))})));
+    if (A.round) pills.push(chip('flag',`${T('Round')} ${A.round}${Array.isArray(season?.attrs.races) ? ` ${T('of')} ${season.attrs.races.length}` : ''}`));
+    if (lv.live) pills.push(chip('bolt',`${T('Live')} · ${this.f1SessionName(this.row(E.session)?.state)}`));
+    else if (wk?.state === 'on') pills.push(chip('spark',T('Race week')));
+    else if (S[0]) { const d = Math.floor((S[0].t - Date.now()) / 864e5); pills.push(chip('clock',d <= 0 ? T('First practice is close') : T('First practice in {x}',{x:plN(d,'day','days')}))); }
+    if (!spoil && L.length > 1) pills.push(chip('trophy',T('Leader {n} +{p} pts',{n:L[0].Driver?.familyName || L[0].Driver?.code || '',p:Math.round((num(L[0].points) || 0) - (num(L[1].points) || 0))})));
     this.setHTML('#f1-pills',pills.join(''));
-    if (!nr) { this.setHTML('#f1-body',`<p class="empty">${T('Nie widzę integracji F1 Sensor w Home Assistant.')}</p>`); return; }
+    if (!nr) { this.setHTML('#f1-body',`<p class="empty">${T('The F1 Sensor integration was not found in Home Assistant.')}</p>`); return; }
 
-    // góra: odliczanie albo stan na żywo
+    // top: countdown or live state
     let top;
     if (lv.live) {
-      const tk = this.f1Track() || ['ok',T('Brak danych'),T('czekam na stan toru')], col = {ok:'#3fcf7a',warn:'#ffae42',bad:'#ff5a4a'}[tk[0]];
+      const tk = this.f1Track() || ['ok',T('No data'),T('waiting for track status')], col = {ok:'#3fcf7a',warn:'#ffae42',bad:'#ff5a4a'}[tk[0]];
       const lap = this.row(E.laps), tot = lap?.attrs.total_laps, rem = this.row(E.remain);
       const remTxt = available(rem) ? (/^\d+(\.\d+)?$/.test(rem.state) ? (s=>`${Math.floor(s / 3600) ? `${Math.floor(s / 3600)}:` : ''}${String(Math.floor(s % 3600 / 60)).padStart(Math.floor(s / 3600) ? 2 : 1,'0')}:${String(s % 60).padStart(2,'0')}`)(Math.round(+rem.state)) : rem.state) : null;
       const tw = this.row(E.tw), twA = available(tw) ? tw.attrs : null, air = twA ? num(twA.air_temperature ?? twA.air_temp) : null, trk = twA ? num(twA.track_temperature ?? twA.track_temp) : null;
       const asList = x => Array.isArray(x) ? x : x && typeof x === 'object' ? Object.entries(x).map(([k,v])=>v && typeof v === 'object' ? {_k:k,...v} : null).filter(Boolean) : [];
       const D = new Map(asList(this.row(E.list)?.attrs.drivers).map(d=>[String(d.racing_number ?? d._k ?? '').trim(),d]));
       const rows = asList(this.row(E.positions)?.attrs.drivers).map(p=>{ const rn = String(p.racing_number ?? (String(p._k || '').match(/\d+/) || [''])[0]).trim(), d = D.get(rn) || {}; const pos = parseInt(p.current_position ?? p.position ?? d.position,10); const c = String(d.team_color || p.team_color || '').replace(/^#?/,'#');
-        return {pos:Number.isNaN(pos) ? null : pos,tla:p.tla || d.tla || rn,name:d.last_name || d.full_name || '',team:d.team || d.team_name || '',col:/^#[0-9a-f]{6}$/i.test(c) ? c : '',gap:pos === 1 ? T('lider') : String(p.gap_to_leader ?? p.interval ?? '').replace('.',LANG === 'en' ? '.' : ',')}; }).filter(r=>r.pos != null).sort((a,b)=>a.pos - b.pos);
+        return {pos:Number.isNaN(pos) ? null : pos,tla:p.tla || d.tla || rn,name:d.last_name || d.full_name || '',team:d.team || d.team_name || '',col:/^#[0-9a-f]{6}$/i.test(c) ? c : '',gap:pos === 1 ? T('leader') : String(p.gap_to_leader ?? p.interval ?? '').replace('.','.')}; }).filter(r=>r.pos != null).sort((a,b)=>a.pos - b.pos);
       const rc = this.row(E.rc), msgs = available(rc) ? (Array.isArray(rc.attrs.history) && rc.attrs.history.length ? rc.attrs.history.slice(-4).reverse() : [{message:rc.attrs.message || rc.state,utc:rc.attrs.utc}]) : [];
       const led = this.row(E.led), tvRoom = this.getModel().roomsCfg.find(r=>listOf(r.media).length);
       top = `<div class="f1-grid">
-        ${tile('flag','Stan na torze',A.race_name || '',`<div class="flag-ring" style="--fc:${col}"><svg viewBox="0 0 300 300"><circle class="r0" cx="150" cy="150" r="140"/><circle class="r1" cx="150" cy="150" r="118"/><circle class="r0" cx="150" cy="150" r="98"/></svg><div><small>${T('Stan toru')}</small><b>${escapeHTML(tk[1])}</b><small>${escapeHTML(tk[2])}</small></div></div>
-          <div class="device-rows">${available(lap) ? `<div><span>${T('Okrążenie')}</span><b>${escapeHTML(lap.state)}${tot ? ` / ${escapeHTML(tot)}` : ''}</b></div>` : ''}${remTxt ? `<div><span>${T('Do końca')}</span><b>${escapeHTML(remTxt)}</b></div>` : ''}${air != null ? `<div><span>${T('Na torze')}</span><b>${format(air,'°C')}${trk != null ? ` · ${T('tor')} ${format(trk,'°')}` : ''}</b></div>` : ''}</div>`,'active')}
-        ${tile('trophy','Pozycje','',rows.length ? `<div class="std">${rows.slice(0,10).map(r=>`<div class="std-row"><span class="p">${r.pos}</span><span class="cd" style="--tc:${r.col || 'var(--hot)'}">${escapeHTML(r.tla)}</span><span class="n">${escapeHTML(r.name)}${r.team ? `<small>${escapeHTML(r.team)}</small>` : ''}</span><span class="pt">${escapeHTML(r.gap)}</span></div>`).join('')}</div>` : muted('Pozycje pojawią się, gdy sesja ruszy.'))}
-        ${tile('bell','Dyrekcja wyścigu','',msgs.filter(m=>m?.message).length ? `<div class="rc">${msgs.filter(m=>m?.message).map(m=>`<div><time>${m.utc ? this.time(Date.parse(m.utc)) : ''}</time><span>${escapeHTML(m.message)}</span></div>`).join('')}</div>` : muted('Brak komunikatów.'))}
-        ${led || tvRoom ? tile('home','Dom w trakcie wyścigu','tylko podgląd',`${led ? `<div class="f1-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45"><path d="${glyphs.light}"/></svg><div><b>${escapeHTML(led.attrs.friendly_name || T('Automatyzacja F1'))}</b><small>${T(led.state === 'on' ? 'automatyzacja włączona' : 'automatyzacja wyłączona')}</small></div></div>` : ''}${tvRoom ? `<button class="f1-row" data-room="${escapeHTML(tvRoom.id)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45"><path d="${glyphs.film}"/></svg><div><b>${escapeHTML(tvRoom.name)}</b><small>${T('otwórz pokój z telewizorem')}</small></div></button>` : ''}`) : ''}</div>`;
+        ${tile('flag','On track',A.race_name || '',`<div class="flag-ring" style="--fc:${col}"><svg viewBox="0 0 300 300"><circle class="r0" cx="150" cy="150" r="140"/><circle class="r1" cx="150" cy="150" r="118"/><circle class="r0" cx="150" cy="150" r="98"/></svg><div><small>${T('Track status')}</small><b>${escapeHTML(tk[1])}</b><small>${escapeHTML(tk[2])}</small></div></div>
+          <div class="device-rows">${available(lap) ? `<div><span>${T('Lap')}</span><b>${escapeHTML(lap.state)}${tot ? ` / ${escapeHTML(tot)}` : ''}</b></div>` : ''}${remTxt ? `<div><span>${T('Remaining')}</span><b>${escapeHTML(remTxt)}</b></div>` : ''}${air != null ? `<div><span>${T('At the track')}</span><b>${format(air,'°C')}${trk != null ? ` · ${T('track')} ${format(trk,'°')}` : ''}</b></div>` : ''}</div>`,'active')}
+        ${tile('trophy','Positions','',rows.length ? `<div class="std">${rows.slice(0,10).map(r=>`<div class="std-row"><span class="p">${r.pos}</span><span class="cd" style="--tc:${r.col || 'var(--hot)'}">${escapeHTML(r.tla)}</span><span class="n">${escapeHTML(r.name)}${r.team ? `<small>${escapeHTML(r.team)}</small>` : ''}</span><span class="pt">${escapeHTML(r.gap)}</span></div>`).join('')}</div>` : muted('Positions appear once the session starts.'))}
+        ${tile('bell','Race control','',msgs.filter(m=>m?.message).length ? `<div class="rc">${msgs.filter(m=>m?.message).map(m=>`<div><time>${m.utc ? this.time(Date.parse(m.utc)) : ''}</time><span>${escapeHTML(m.message)}</span></div>`).join('')}</div>` : muted('No messages.'))}
+        ${led || tvRoom ? tile('home','Home during the race','view only',`${led ? `<div class="f1-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45"><path d="${glyphs.light}"/></svg><div><b>${escapeHTML(led.attrs.friendly_name || T('F1 automation'))}</b><small>${T(led.state === 'on' ? 'automation on' : 'automation off')}</small></div></div>` : ''}${tvRoom ? `<button class="f1-row" data-room="${escapeHTML(tvRoom.id)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45"><path d="${glyphs.film}"/></svg><div><b>${escapeHTML(tvRoom.name)}</b><small>${T('open the TV room')}</small></div></button>` : ''}`) : ''}</div>`;
     } else {
       const rs = Date.parse(A.race_start), left = rs - Date.now(), nx = S.find(s=>s.next);
-      const badge = lv.pre ? `${T('Sesja zaraz się zacznie')}${nx ? ` · ${nx.n}` : ''}` : wk?.state === 'on' && nx ? `${T('Tydzień wyścigowy')} · ${T(nx.st === 'now' ? 'trwa' : 'najbliżej')} ${nx.n}` : '';
-      const cd = left > 0 ? `<div class="f1-cd" aria-label="${T('Do wyścigu')}"><div><b>${Math.floor(left / 864e5)}</b><small>${T(Math.floor(left / 864e5) === 1 ? 'dzień' : 'dni')}</small></div><div><b>${Math.floor(left % 864e5 / 36e5)}</b><small>${LANG === 'en' && Math.floor(left % 864e5 / 36e5) === 1 ? 'hr' : T('godz.')}</small></div><div><b>${Math.floor(left % 36e5 / 6e4)}</b><small>min</small></div></div>` : '';
-      const sub = [Number.isNaN(rs) ? '' : T('Wyścig {d} o {h}',{d:this.f1Day(rs,true),h:this.time(rs)}),num(A.scheduled_laps) ? T('{n} okrążeń',{n:A.scheduled_laps}) : '',A.sprint_start ? T('weekend ze sprintem') : ''].filter(Boolean).join(' · ');
-      top = `<div class="f1-hero"><div class="f1-copy">${badge ? `<span class="f1-badge"><i></i>${escapeHTML(badge)}</span>` : ''}<span class="f1-eye">${A.country_flag_url ? `<img src="${escapeHTML(A.country_flag_url)}" alt="" onerror="this.remove()">` : ''}${T('Runda')} ${escapeHTML(A.round || '—')} · ${escapeHTML(A.circuit_name || '')}</span>
-        <span class="f1-name">${escapeHTML(A.race_name || T('Następny wyścig'))}</span><span class="f1-sub">${escapeHTML(sub)}</span>${cd}</div>${f1Scene()}</div>`;
+      const badge = lv.pre ? `${T('Session about to start')}${nx ? ` · ${nx.n}` : ''}` : wk?.state === 'on' && nx ? `${T('Race week')} · ${T(nx.st === 'now' ? 'now' : 'next')} ${nx.n}` : '';
+      const cd = left > 0 ? `<div class="f1-cd" aria-label="${T('Until the race')}"><div><b>${Math.floor(left / 864e5)}</b><small>${(Math.floor(left / 864e5) === 1 ? 'day' : 'days')}</small></div><div><b>${Math.floor(left % 864e5 / 36e5)}</b><small>${Math.floor(left % 864e5 / 36e5) === 1 ? 'hr' : 'hrs'}</small></div><div><b>${Math.floor(left % 36e5 / 6e4)}</b><small>min</small></div></div>` : '';
+      const sub = [Number.isNaN(rs) ? '' : T('Race {d} at {h}',{d:this.f1Day(rs,true),h:this.time(rs)}),num(A.scheduled_laps) ? T('{n} laps',{n:A.scheduled_laps}) : '',A.sprint_start ? T('sprint weekend') : ''].filter(Boolean).join(' · ');
+      top = `<div class="f1-hero"><div class="f1-copy">${badge ? `<span class="f1-badge"><i></i>${escapeHTML(badge)}</span>` : ''}<span class="f1-eye">${A.country_flag_url ? `<img src="${escapeHTML(A.country_flag_url)}" alt="" onerror="this.remove()">` : ''}${T('Round')} ${escapeHTML(A.round || '—')} · ${escapeHTML(A.circuit_name || '')}</span>
+        <span class="f1-name">${escapeHTML(A.race_name || T('Next race'))}</span><span class="f1-sub">${escapeHTML(sub)}</span>${cd}</div>${f1Scene()}</div>`;
     }
     // plan weekendu
-    const plan = tile('clock','Plan weekendu','Twój czas',S.length ? S.map(s=>{ const rel = s.st === 'now' ? T('trwa') : s.st === 'done' ? T('zakończona') : s.next ? this.f1Until(s.t - Date.now()) : '';
-      return `<div class="f1-row ${s.st}${s.next ? ' next' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="${glyphs[s.g]}"/></svg><div><b>${escapeHTML(s.n)}</b><small>${escapeHTML(this.f1Day(s.t))}</small></div><div class="t">${escapeHTML(this.time(s.t))}${rel ? `<small>${escapeHTML(rel)}</small>` : ''}</div></div>`; }).join('') : muted('Brak planu sesji.'));
-    // ostatni wyścig
+    const plan = tile('clock','Weekend schedule','your time',S.length ? S.map(s=>{ const rel = s.st === 'now' ? T('now') : s.st === 'done' ? T('finished') : s.next ? this.f1Until(s.t - Date.now()) : '';
+      return `<div class="f1-row ${s.st}${s.next ? ' next' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="${glyphs[s.g]}"/></svg><div><b>${escapeHTML(s.n)}</b><small>${escapeHTML(this.f1Day(s.t))}</small></div><div class="t">${escapeHTML(this.time(s.t))}${rel ? `<small>${escapeHTML(rel)}</small>` : ''}</div></div>`; }).join('') : muted('No session schedule.'));
+    // last race
     const last = this.row(E.last), LA = last?.attrs || {}, R = Array.isArray(LA.results) ? LA.results : [];
-    const where = `${(LA.circuit_country && country(LA.circuit_country)) || LA.race_name || ''}${LA.round ? ` · ${T('runda')} ${LA.round}` : ''}`;
-    const podium = !available(last) ? muted('Brak wyników.') : spoil ? muted('Wyniki ukryte, bo tryb bez spoilerów jest włączony.')
-      : `<div class="podium">${[[R[1],'p2'],[R[0],'p1'],[R[2],'p3']].map(([r,c])=>r ? `<div class="${c}"><b>${escapeHTML(r.driver?.code || '')}</b><small>${escapeHTML(r.constructor?.name || '')}</small><em>${escapeHTML(String(r.time || r.status || '').replace('.',LANG === 'en' ? '.' : ','))}</em><span class="step">${escapeHTML(r.position)}</span></div>` : '<div></div>').join('')}</div>`;
+    const where = `${(LA.circuit_country && country(LA.circuit_country)) || LA.race_name || ''}${LA.round ? ` · ${T('round')} ${LA.round}` : ''}`;
+    const podium = !available(last) ? muted('No results.') : spoil ? muted('Results hidden: no-spoiler mode is on.')
+      : `<div class="podium">${[[R[1],'p2'],[R[0],'p1'],[R[2],'p3']].map(([r,c])=>r ? `<div class="${c}"><b>${escapeHTML(r.driver?.code || '')}</b><small>${escapeHTML(r.constructor?.name || '')}</small><em>${escapeHTML(String(r.time || r.status || '').replace('.','.'))}</em><span class="step">${escapeHTML(r.position)}</span></div>` : '<div></div>').join('')}</div>`;
     // klasyfikacje
     const standings = kind => {
-      const s = this.row(kind === 'd' ? E.drivers : E.teams), title = kind === 'd' ? 'Kierowcy' : 'Zespoły';
-      if (!available(s)) return tile('trophy',title,'',muted('Brak klasyfikacji.'));
+      const s = this.row(kind === 'd' ? E.drivers : E.teams), title = kind === 'd' ? 'Drivers' : 'Teams';
+      if (!available(s)) return tile('trophy',title,'',muted('No standings.'));
       const list = (kind === 'd' ? s.attrs.driver_standings : s.attrs.constructor_standings) || [];
-      const sub = s.attrs.round ? T('po {x}',{x:plN(+s.attrs.round,'rundzie','rundach','rundach')}) : '';
-      if (spoil) return tile('trophy',title,sub,muted('Klasyfikacja ukryta, bo tryb bez spoilerów jest włączony.'));
+      const sub = s.attrs.round ? T('after {x}',{x:plN(+s.attrs.round,'round','rounds')}) : '';
+      if (spoil) return tile('trophy',title,sub,muted('Standings hidden: no-spoiler mode is on.'));
       const max = num(list[0]?.points) || 1;
       return tile('trophy',title,sub,`<div class="std">${list.slice(0,5).map(r=>{ const pts = num(r.points) || 0, team = kind === 'd' ? r.Constructors?.[0] : r.Constructor;
         const code = kind === 'd' ? r.Driver?.code : F1_TEAM[team?.constructorId] || (team?.name || '').slice(0,3).toUpperCase();
@@ -3336,22 +3211,22 @@ class AmpxHome extends HTMLElement {
     };
     // o torze
     const facts = [];
-    if (A.defending_winner?.driver_name) facts.push(`<div><small>${T('Broni zwycięstwa')}</small><b>${escapeHTML(A.defending_winner.driver_name)}</b> · ${escapeHTML(A.defending_winner.constructor_name || '')}${A.defending_winner.grid ? `, ${T('start z')} P${escapeHTML(A.defending_winner.grid)}` : ''}</div>`);
-    if (Array.isArray(A.last_5_winners) && A.last_5_winners.length) facts.push(`<div><small>${T('Ostatni zwycięzcy')}</small><span class="wins">${A.last_5_winners.map(w=>`<span>${escapeHTML(w.season)} ${escapeHTML(w.driver_code || '')}</span>`).join('')}</span></div>`);
-    if (num(A.pole_to_win_conversion_last_5) != null) facts.push(`<div><small>${T('Pole position → zwycięstwo')}</small><b>${format(A.pole_to_win_conversion_last_5)}%</b> ${T('w ostatnich wyścigach tutaj')}</div>`);
-    if (num(A.dnf_rate_last_5) != null) facts.push(`<div><small>${T('Nie dojeżdża do mety')}</small><b>${format(A.dnf_rate_last_5)}%</b> ${T('kierowców w ostatnich latach')}</div>`);
+    if (A.defending_winner?.driver_name) facts.push(`<div><small>${T('Defending winner')}</small><b>${escapeHTML(A.defending_winner.driver_name)}</b> · ${escapeHTML(A.defending_winner.constructor_name || '')}${A.defending_winner.grid ? `, ${T('started')} P${escapeHTML(A.defending_winner.grid)}` : ''}</div>`);
+    if (Array.isArray(A.last_5_winners) && A.last_5_winners.length) facts.push(`<div><small>${T('Recent winners')}</small><span class="wins">${A.last_5_winners.map(w=>`<span>${escapeHTML(w.season)} ${escapeHTML(w.driver_code || '')}</span>`).join('')}</span></div>`);
+    if (num(A.pole_to_win_conversion_last_5) != null) facts.push(`<div><small>${T('Pole position → win')}</small><b>${format(A.pole_to_win_conversion_last_5)}%</b> ${T('in recent races here')}</div>`);
+    if (num(A.dnf_rate_last_5) != null) facts.push(`<div><small>${T('Did not finish')}</small><b>${format(A.dnf_rate_last_5)}%</b> ${T('of drivers in recent years')}</div>`);
     const held = num(A.races_held_here);
-    const about = tile('flag','O torze',[A.circuit_locality,held ? plN(held,'wyścig','wyścigi','wyścigów') : ''].filter(Boolean).join(' · '),`<div class="track-about">${A.circuit_outline_url ? `<img src="${escapeHTML(A.circuit_outline_url)}" alt="${T('Obrys toru')} ${escapeHTML(A.circuit_name || '')}" onerror="this.remove()">` : ''}<div class="facts">${facts.join('') || muted('Brak danych o torze.')}</div></div>`,'wide');
-    // pogoda na wyścig
+    const about = tile('flag','About the circuit',[A.circuit_locality,held ? plN(held,'race','races') : ''].filter(Boolean).join(' · '),`<div class="track-about">${A.circuit_outline_url ? `<img src="${escapeHTML(A.circuit_outline_url)}" alt="${T('Track outline')} ${escapeHTML(A.circuit_name || '')}" onerror="this.remove()">` : ''}<div class="facts">${facts.join('') || muted('No circuit data.')}</div></div>`,'wide');
+    // race weather
     const fw = this.row(E.weather), FW = fw?.attrs || {}, rt = num(FW.race_temperature);
-    const wmo = k => { k = +k; return k === 0 ? 'bezchmurnie' : k <= 2 ? 'małe zachmurzenie' : k === 3 ? 'pochmurno' : k === 45 || k === 48 ? 'mgła' : k >= 51 && k <= 57 ? 'mżawka' : k >= 61 && k <= 67 ? 'deszcz' : k >= 71 && k <= 77 ? 'śnieg' : k >= 80 && k <= 82 ? 'przelotny deszcz' : k >= 95 ? 'burza' : ''; };
+    const wmo = k => { k = +k; return k === 0 ? 'clear' : k <= 2 ? 'mostly clear' : k === 3 ? 'cloudy' : k === 45 || k === 48 ? 'fog' : k >= 51 && k <= 57 ? 'drizzle' : k >= 61 && k <= 67 ? 'rain' : k >= 71 && k <= 77 ? 'snow' : k >= 80 && k <= 82 ? 'showers' : k >= 95 ? 'thunderstorm' : ''; };
     const fwGlyph = +FW.race_weather_code >= 51 ? 'rain' : +FW.race_weather_code >= 2 ? 'weather' : 'sun';
-    const wx = tile(fwGlyph,'Pogoda na wyścig',FW.circuit_locality || '',rt == null ? muted('Prognoza pojawi się bliżej wyścigu.') : `<span class="big-value">${format(rt,'°C')}</span><small>${escapeHTML([T(wmo(FW.race_weather_code)),FW.race_precipitation_probability != null ? `${T('deszcz')} ${format(FW.race_precipitation_probability)}%` : '',num(FW.race_wind_speed) != null ? `${T('wiatr')} ${format(toKmh(FW.race_wind_speed,'m/s'),'km/h')}` : ''].filter(Boolean).join(' · '))}</small>`);
-    const rest = `<div class="f1-grid">${lv.live ? plan : ''}${tile('trophy','Ostatni wyścig',where,podium)}${standings('d')}${standings('t')}${wx}${about}</div>`;
-    this.setHTML('#f1-body',`${top}<div class="block">${lv.live ? '' : `<div class="f1-grid">${plan}${tile('flag','Szybko',`${A.circuit_country ? country(A.circuit_country) : ''}`,`<div class="device-rows"><div><span>${T('Kwalifikacje')}</span><b>${A.qualifying_start ? `${escapeHTML(this.f1Day(Date.parse(A.qualifying_start)))} ${escapeHTML(this.time(Date.parse(A.qualifying_start)))}` : '—'}</b></div><div><span>${T('Wyścig')}</span><b>${A.race_start ? `${escapeHTML(this.f1Day(Date.parse(A.race_start)))} ${escapeHTML(this.time(Date.parse(A.race_start)))}` : '—'}</b></div><div><span>${T('Okrążenia')}</span><b>${escapeHTML(A.scheduled_laps || '—')}</b></div><div><span>${T('Tryb bez spoilerów')}</span><b>${T(spoil ? 'włączony' : 'wyłączony')}</b></div></div>`)}</div>`}</div><div class="block">${rest}</div>`);
+    const wx = tile(fwGlyph,'Race weather',FW.circuit_locality || '',rt == null ? muted('The forecast appears closer to the race.') : `<span class="big-value">${format(rt,'°C')}</span><small>${escapeHTML([T(wmo(FW.race_weather_code)),FW.race_precipitation_probability != null ? `${T('rain')} ${format(FW.race_precipitation_probability)}%` : '',num(FW.race_wind_speed) != null ? `${T('wind')} ${format(toKmh(FW.race_wind_speed,'m/s'),'km/h')}` : ''].filter(Boolean).join(' · '))}</small>`);
+    const rest = `<div class="f1-grid">${lv.live ? plan : ''}${tile('trophy','Last race',where,podium)}${standings('d')}${standings('t')}${wx}${about}</div>`;
+    this.setHTML('#f1-body',`${top}<div class="block">${lv.live ? '' : `<div class="f1-grid">${plan}${tile('flag','At a glance',`${A.circuit_country ? country(A.circuit_country) : ''}`,`<div class="device-rows"><div><span>${T('Qualifying')}</span><b>${A.qualifying_start ? `${escapeHTML(this.f1Day(Date.parse(A.qualifying_start)))} ${escapeHTML(this.time(Date.parse(A.qualifying_start)))}` : '—'}</b></div><div><span>${T('Race')}</span><b>${A.race_start ? `${escapeHTML(this.f1Day(Date.parse(A.race_start)))} ${escapeHTML(this.time(Date.parse(A.race_start)))}` : '—'}</b></div><div><span>${T('Laps')}</span><b>${escapeHTML(A.scheduled_laps || '—')}</b></div><div><span>${T('No-spoiler mode')}</span><b>${T(spoil ? 'on' : 'off')}</b></div></div>`)}</div>`}</div><div class="block">${rest}</div>`);
   }
 
-  /* ---------- zakładka Kosze (Waste Collection Schedule, jak w Home Pulse) ---------- */
+  /* ---------- Bins tab (Waste Collection Schedule) ---------- */
   binSource() {
     const B = this.config?.bins || {}, S = this._hass?.states || {}, R = this._hass?.entities || {};
     const wcs = id => R[id]?.platform === 'waste_collection_schedule' || /waste_collection_schedule/.test(id);
@@ -3364,7 +3239,7 @@ class AmpxHome extends HTMLElement {
     const txt = String(text || '').trim(), src = this.binSource();
     const types = this.config?.bins?.types || BIN_PRESETS.find(([re])=>re.test(src?.calendar || ''))?.[1] || {};
     const k = BIN_KIND.find(([re])=>re.test(txt));
-    if (k) return {key:k[1],adj:T(k[1]),name:T('{c} kosz',{c:cap(T(k[1]))}),col:k[2],type:T(types[k[1]] || '')};
+    if (k) return {key:k[1],adj:T(k[1]),name:T('{c} bin',{c:cap(T(k[1]))}),col:k[2],type:T(types[k[1]] || '')};
     const w = BIN_BY_NAME.find(([re])=>re.test(txt));
     return {key:txt.toLowerCase(),adj:txt,name:txt,col:w ? w[2] : '#8a8a8a',type:w ? T(w[1]) : ''};
   }
@@ -3400,7 +3275,7 @@ class AmpxHome extends HTMLElement {
     const s = this.row(src.sensor);
     if (s) Object.entries(s.attrs).forEach(([k,v])=>add(k,v));
     if (Array.isArray(this.binCal) && this.binCalFor === src.calendar) this.binCal.forEach(ev=>{ const st = ev.start?.date || ev.start?.dateTime; if (st) add(String(st).slice(0,10),ev.summary || ''); });
-    // własny harmonogram (bins.schedule): kolor, rodzaj, pierwszy odbiór i co ile dni, albo lista dat
+    // own schedule (bins.schedule): colour, kind, first collection and every N days, or a list of dates
     src.manual.forEach((item,i)=>{
       const b = this.binManual(item,i), days = [];
       const ymd = v => { const m = String(v ?? '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? Date.UTC(+m[1],+m[2] - 1,+m[3]) : null; };
@@ -3416,7 +3291,7 @@ class AmpxHome extends HTMLElement {
     });
     return Object.keys(by).filter(k=>this.dayDiff(k) >= 0).sort().map(k=>({k,n:this.dayDiff(k),bins:Object.values(by[k])}));
   }
-  binRel(n) { return n === 0 ? T('dziś') : n === 1 ? T('jutro') : T('za {n} dni',{n}); }
+  binRel(n) { return n === 0 ? T('today') : n === 1 ? T('tomorrow') : T('in {n} days',{n}); }
   binDate(k,opts) { const [y,m,d] = k.split('-').map(Number); return new Date(Date.UTC(y,m - 1,d,12)).toLocaleDateString(loc(),{...opts,timeZone:'UTC'}); }
   binWhat(bins) { return bins.length > 1 ? cap(andList(bins.map(b=>b.adj))) : bins[0].name; }
   binDots(bins) { return `<span class="bin-dots">${bins.map(b=>`<span class="bin-dot" style="--bin:${b.col}">${icon('bin')}</span>`).join('')}</span>`; }
@@ -3435,26 +3310,26 @@ class AmpxHome extends HTMLElement {
   }
   renderBins() {
     const src = this.binSource(), list = this.binCollections(), x = list[0];
-    const sourceName = !src?.calendar && !src?.sensor ? T('Własny harmonogram') : String(this.row(src?.calendar)?.attrs.friendly_name || 'Waste Collection Schedule').replace(/^Waste Collection Schedule\s*/i,'') || 'Waste Collection Schedule';
-    this.$('#bins-intro').textContent = x ? `${T('Najbliższy odbiór {r}',{r:this.binRel(x.n)})} · ${sourceName}` : sourceName;
-    if (!x) { this.setHTML('#bins-body',`<p class="empty">${T(src?.calendar && (this.binBusy || !this.binCalAt) ? 'Wczytuję harmonogram odbiorów…' : 'Kalendarz nie ma żadnych przyszłych odbiorów.')}</p>`); return; }
+    const sourceName = !src?.calendar && !src?.sensor ? T('Your own schedule') : String(this.row(src?.calendar)?.attrs.friendly_name || 'Waste Collection Schedule').replace(/^Waste Collection Schedule\s*/i,'') || 'Waste Collection Schedule';
+    this.$('#bins-intro').textContent = x ? `${T('Next collection {r}',{r:this.binRel(x.n)})} · ${sourceName}` : sourceName;
+    if (!x) { this.setHTML('#bins-body',`<p class="empty">${T(src?.calendar && (this.binBusy || !this.binCalAt) ? 'Loading the collection schedule…' : 'The calendar has no upcoming collections.')}</p>`); return; }
     const types = bins => cap(andList(bins.map(b=>b.type).filter(Boolean)));
     const [y,m,d] = x.k.split('-').map(Number);
     const eve = new Date(Date.UTC(y,m - 1,d - 1,12)).toLocaleDateString(loc(),{weekday:'long',timeZone:'UTC'});
-    const tip = x.n === 0 ? T('Odbiór jest dziś. Kosze powinny już stać przy drodze.') : x.n === 1 ? T('Wystaw dziś wieczorem.') : LANG === 'en' ? `Put them out on ${eve} evening.` : `Wystaw ${W_ACC[eve] || 'dzień wcześniej'} wieczorem.`;
+    const tip = x.n === 0 ? T('Collection is today. The bins should already be out.') : x.n === 1 ? T('Put them out this evening.') : `Put them out on ${eve} evening.`;
     const next = `<article class="tile bins-next${x.n <= 1 ? ' active' : ''}"><div class="bin-art">${x.bins.map((b,i)=>binArt(b,i)).join('')}</div><div class="card-body">
-      <span class="label">${icon('bin')}${T('Co wystawić jako następne')} · ${escapeHTML(this.binRel(x.n))}</span>
+      <span class="label">${icon('bin')}${T('What goes out next')} · ${escapeHTML(this.binRel(x.n))}</span>
       <span class="big-value">${escapeHTML(this.binWhat(x.bins))}</span>${types(x.bins) ? `<span class="bin-type">${escapeHTML(types(x.bins))}</span>` : ''}
       <small>${escapeHTML(cap(this.binDate(x.k,{weekday:'long',day:'numeric',month:'long'})))}</small><span class="bin-tip">${icon('clock')}${escapeHTML(tip)}</span></div></article>`;
     const kinds = {};
     list.forEach(d=>d.bins.forEach(b=>{ if (!kinds[b.key]) kinds[b.key] = {b,d}; }));
     const per = `<div class="bin-rows">${Object.values(kinds).map(({b,d})=>`<div class="bin-row${d.n <= 1 ? ' soon' : ''}">${this.binDots([b])}<div><b>${escapeHTML(b.name)}</b><small>${escapeHTML([b.type ? cap(b.type) : '',cap(this.binDate(d.k,{weekday:'long',day:'numeric',month:'long'}))].filter(Boolean).join(' · '))}</small></div><span class="when">${escapeHTML(this.binRel(d.n))}</span></div>`).join('')}</div>`;
     const later = list.slice(1,9);
-    const upcoming = later.length ? `<div class="bin-rows">${later.map(d=>`<div class="bin-row"><span class="bin-date"><b>${escapeHTML(this.binDate(d.k,{day:'numeric'}))}</b><small>${escapeHTML(this.binDate(d.k,{month:'short'}).replace('.',''))}</small></span>${this.binDots(d.bins)}<div><b>${escapeHTML(this.binWhat(d.bins))}</b><small>${escapeHTML([types(d.bins),cap(this.binDate(d.k,{weekday:'long'})),this.binRel(d.n)].filter(Boolean).join(' · '))}</small></div></div>`).join('')}</div>` : `<p class="empty">${T('Kolejne terminy pojawią się, gdy rada je opublikuje.')}</p>`;
-    this.setHTML('#bins-body',`${next}${this.block('Najbliższe terminy dla każdego kosza','bin',per.replace(/<\/div>$/, this.binsNote() + '</div>'))}${this.block('Nadchodzące odbiory','clock',upcoming)}<p class="note-line">${T('Źródło')}: ${escapeHTML(sourceName)}</p>`);
+    const upcoming = later.length ? `<div class="bin-rows">${later.map(d=>`<div class="bin-row"><span class="bin-date"><b>${escapeHTML(this.binDate(d.k,{day:'numeric'}))}</b><small>${escapeHTML(this.binDate(d.k,{month:'short'}).replace('.',''))}</small></span>${this.binDots(d.bins)}<div><b>${escapeHTML(this.binWhat(d.bins))}</b><small>${escapeHTML([types(d.bins),cap(this.binDate(d.k,{weekday:'long'})),this.binRel(d.n)].filter(Boolean).join(' · '))}</small></div></div>`).join('')}</div>` : `<p class="empty">${T('More dates will appear once the council publishes them.')}</p>`;
+    this.setHTML('#bins-body',`${next}${this.block('Next date for each bin','bin',per.replace(/<\/div>$/, this.binsNote() + '</div>'))}${this.block('Upcoming collections','clock',upcoming)}<p class="note-line">${T('Source')}: ${escapeHTML(sourceName)}</p>`);
   }
 
-  /* ---------- zakładka Pogoda ---------- */
+  /* ---------- Weather tab ---------- */
   weatherRow() {
     const r = this.row(this.config?.weather_entity);
     return r?.domain === 'weather' ? r : this.getModel().rows.find(x=>x.domain === 'weather' && available(x));
@@ -3483,13 +3358,13 @@ class AmpxHome extends HTMLElement {
 
   renderWeather() {
     const w = this.weatherRow();
-    if (!w) { this.setHTML('#weather-body',`<p class="empty">${T('Brak encji pogody w Home Assistant.')}</p>`); return; }
+    if (!w) { this.setHTML('#weather-body',`<p class="empty">${T('No weather entity in Home Assistant.')}</p>`); return; }
     this.subscribeForecast(w);
     const a = w.attrs, unit = a.temperature_unit || this.tempUnit(), night = this.isNight();
     const tz = this._hass?.config?.time_zone;
     const now = Date.now();
     const daily = this.forecast?.daily || [], hourly = (this.forecast?.hourly || []).filter(h=>Date.parse(h.datetime) + 3600e3 > now).slice(0,24);
-    // met.no wylicza stan główny inaczej niż prognozę godzinową; gdy ta godzina ma opady, a stan ich nie ma, scena pokazuje opady z prognozy
+    // met.no works out the main state differently from the hourly forecast; when this hour has rain and the state doesn't, the scene shows the forecast rain
     const wet = new Set(['rainy','pouring','snowy','snowy-rainy','hail','lightning','lightning-rainy']);
     const hourNow = hourly.find(h=>Date.parse(h.datetime) <= now);
     const fromHour = Boolean(hourNow && wet.has(hourNow.condition) && !wet.has(w.state));
@@ -3498,11 +3373,11 @@ class AmpxHome extends HTMLElement {
     const label = weatherLabels[cond] ? T(weatherLabels[cond]) : stl(cond);
     const today = daily[0];
     const deg = v => { const c = toC(v, a.temperature_unit); return c == null ? '—' : `${format(c)}°`; };
-    const dir = Number.isFinite(Number(a.wind_bearing)) ? (LANG === 'en' ? windDirsEn : windDirs)[Math.round(Number(a.wind_bearing) / 45) % 8] : '';
+    const dir = Number.isFinite(Number(a.wind_bearing)) ? windDirs[Math.round(Number(a.wind_bearing) / 45) % 8] : '';
     const chip = (g,t) => `<span class="state-chip">${icon(g)}${escapeHTML(t)}</span>`;
     const date = new Intl.DateTimeFormat(loc(),{weekday:'long',day:'numeric',month:'long',timeZone:tz}).format(new Date());
-    this.$('#weather-intro').textContent = `${label}, ${format(toC(a.temperature,a.temperature_unit),tempU())}${a.wind_speed != null ? ` · ${T('wiatr')} ${format(toKmh(a.wind_speed,a.wind_speed_unit),windU())}${dir ? ` ${T('z kierunku {d}',{d:dir})}` : ''}` : ''}`;
-    const hero = `<div class="weather-hero" data-night="${night}"><div class="wx-copy"><span class="date">${escapeHTML(date)}</span><span class="wx-temp">${deg(a.temperature)}</span><span class="wx-cond">${escapeHTML(label)}</span>${fromHour ? `<small class="note-line">${escapeHTML(`${T('wg prognozy na tę godzinę')}${Number(hourNow.precipitation) > 0 ? ` · ${format(hourNow.precipitation,'mm')}` : ''}`)}</small>` : ''}
+    this.$('#weather-intro').textContent = `${label}, ${format(toC(a.temperature,a.temperature_unit),tempU())}${a.wind_speed != null ? ` · ${T('wind')} ${format(toKmh(a.wind_speed,a.wind_speed_unit),windU())}${dir ? ` ${T('from {d}',{d:dir})}` : ''}` : ''}`;
+    const hero = `<div class="weather-hero" data-night="${night}"><div class="wx-copy"><span class="date">${escapeHTML(date)}</span><span class="wx-temp">${deg(a.temperature)}</span><span class="wx-cond">${escapeHTML(label)}</span>${fromHour ? `<small class="note-line">${escapeHTML(`${T('from the forecast for this hour')}${Number(hourNow.precipitation) > 0 ? ` · ${format(hourNow.precipitation,'mm')}` : ''}`)}</small>` : ''}
       <div class="chips">${today ? chip('thermo',`${deg(today.temperature)} / ${deg(today.templow)}`) : ''}${a.humidity != null ? chip('water',`${format(a.humidity)}%`) : ''}${a.wind_speed != null ? chip('wind',`${format(toKmh(a.wind_speed,a.wind_speed_unit),windU())}`) : ''}</div></div>
       ${weatherScene(cond,night,Number(a.temperature))}</div>`;
     const row = (k,v) => `<div><span>${escapeHTML(k)}</span><b>${escapeHTML(v)}</b></div>`;
@@ -3510,10 +3385,10 @@ class AmpxHome extends HTMLElement {
     const sun = this.row('sun.sun'), at = v => v && !Number.isNaN(Date.parse(v)) ? this.time(Date.parse(v)) : '—';
     const compass = Number.isFinite(Number(a.wind_bearing)) ? `<svg class="compass" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="22" fill="none" stroke="currentColor" stroke-width="1"/><path d="M26 6v4M26 42v4M6 26h4M42 26h4" stroke="currentColor" stroke-width="1"/><path class="needle" style="transform:rotate(${(Number(a.wind_bearing) + 180).toFixed(0)}deg)" d="M26 10l5 16h-10z"/></svg>` : '';
     const stats = `<div class="wx-stats">
-      ${tile('wind','Wiatr',a.wind_speed != null ? format(toKmh(a.wind_speed,a.wind_speed_unit),windU()) : '—',dir ? row(T('Kierunek'),`${T('z kierunku {d}',{d:dir})} (${format(a.wind_bearing)}°)`) : '',compass)}
-      ${tile('water','Wilgotność',a.humidity != null ? `${format(a.humidity)}%` : '—',a.dew_point != null ? row(T('Punkt rosy'),deg(a.dew_point)) : '')}
-      ${tile('sensor','Ciśnienie',a.pressure != null ? format(a.pressure,a.pressure_unit || 'hPa') : '—',[a.cloud_coverage != null && row(T('Zachmurzenie'),`${format(a.cloud_coverage)}%`),a.uv_index != null && row(T('Indeks UV'),format(a.uv_index)),a.visibility != null && row(T('Widoczność'),format(a.visibility,a.visibility_unit || 'km'))].filter(Boolean).join(''))}
-      ${tile(night ? 'moon' : 'sun','Słońce',sun ? (night ? `${T('wschód')} ${at(sun.attrs.next_rising)}` : `${T('zachód')} ${at(sun.attrs.next_setting)}`) : '—',sun ? row(T('Wschód'),at(sun.attrs.next_rising)) + row(T('Zachód'),at(sun.attrs.next_setting)) : '')}</div>`;
+      ${tile('wind','Wind',a.wind_speed != null ? format(toKmh(a.wind_speed,a.wind_speed_unit),windU()) : '—',dir ? row(T('Direction'),`${T('from {d}',{d:dir})} (${format(a.wind_bearing)}°)`) : '',compass)}
+      ${tile('water','Humidity',a.humidity != null ? `${format(a.humidity)}%` : '—',a.dew_point != null ? row(T('Dew point'),deg(a.dew_point)) : '')}
+      ${tile('sensor','Pressure',a.pressure != null ? format(a.pressure,a.pressure_unit || 'hPa') : '—',[a.cloud_coverage != null && row(T('Cloud cover'),`${format(a.cloud_coverage)}%`),a.uv_index != null && row(T('UV index'),format(a.uv_index)),a.visibility != null && row(T('Visibility'),format(a.visibility,a.visibility_unit || 'km'))].filter(Boolean).join(''))}
+      ${tile(night ? 'moon' : 'sun','Sun',sun ? (night ? `${T('sunrise')} ${at(sun.attrs.next_rising)}` : `${T('sunset')} ${at(sun.attrs.next_setting)}`) : '—',sun ? row(T('Sunrise'),at(sun.attrs.next_rising)) + row(T('Sunset'),at(sun.attrs.next_setting)) : '')}</div>`;
     let hours = '';
     if (hourly.length) {
       const temps = hourly.map(h=>Number(h.temperature)), min = Math.min(...temps), span = (Math.max(...temps) - min) || 1, step = 84;
@@ -3521,20 +3396,20 @@ class AmpxHome extends HTMLElement {
       const d = pts.map(([x,y],i)=>`${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('');
       const fmt = new Intl.DateTimeFormat(loc(),{hour:'2-digit',minute:'2-digit',timeZone:tz});
       hours = `<div class="hours"><div class="hours-track" style="width:${hourly.length * step - 10}px"><svg class="temp-curve" width="${hourly.length * step - 10}" viewBox="0 0 ${hourly.length * step - 10} 64"><path class="line" d="${d}"/>${pts.map(([x,y])=>`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6"/>`).join('')}</svg>
-        <div class="hour-row">${hourly.map((h,i)=>`<div class="hour${i === 0 ? ' now' : ''}"><time>${i === 0 ? T('Teraz') : fmt.format(new Date(h.datetime))}</time>${icon(weatherGlyph[h.condition] || 'weather')}<b>${deg(h.temperature)}</b><small>${Number(h.precipitation) > 0 ? format(h.precipitation,'mm') : Number(h.precipitation_probability) > 0 ? `${format(h.precipitation_probability)}%` : ''}</small></div>`).join('')}</div></div></div>`;
+        <div class="hour-row">${hourly.map((h,i)=>`<div class="hour${i === 0 ? ' now' : ''}"><time>${i === 0 ? T('Now') : fmt.format(new Date(h.datetime))}</time>${icon(weatherGlyph[h.condition] || 'weather')}<b>${deg(h.temperature)}</b><small>${Number(h.precipitation) > 0 ? format(h.precipitation,'mm') : Number(h.precipitation_probability) > 0 ? `${format(h.precipitation_probability)}%` : ''}</small></div>`).join('')}</div></div></div>`;
     }
     let days = '';
     if (daily.length) {
       const list = daily.slice(0,7), lo = Math.min(...list.map(d=>Number(d.templow ?? d.temperature))), hi = Math.max(...list.map(d=>Number(d.temperature))), span = (hi - lo) || 1;
-      const name = (d,i) => i === 0 ? T('Dziś') : i === 1 ? T('Jutro') : new Intl.DateTimeFormat(loc(),{weekday:'long',timeZone:tz}).format(new Date(d.datetime)).replace(/^./,ch=>ch.toUpperCase());
+      const name = (d,i) => i === 0 ? T('Today') : i === 1 ? T('Tomorrow') : new Intl.DateTimeFormat(loc(),{weekday:'long',timeZone:tz}).format(new Date(d.datetime)).replace(/^./,ch=>ch.toUpperCase());
       days = `<div class="days">${list.map((d,i)=>{ const l = Number(d.templow ?? d.temperature), h = Number(d.temperature);
         return `<div class="day"><b>${escapeHTML(name(d,i))}</b>${icon(weatherGlyph[d.condition] || 'weather')}<span class="muted label-col">${escapeHTML(weatherLabels[d.condition] ? T(weatherLabels[d.condition]) : d.condition || '')}</span><span class="rain">${Number(d.precipitation) > 0 ? format(d.precipitation,'mm') : ''}</span><span class="lo">${deg(d.templow)}</span><span class="range"><i style="left:${((l - lo) / span * 100).toFixed(1)}%;right:${(100 - (h - lo) / span * 100).toFixed(1)}%"></i></span><b>${deg(d.temperature)}</b></div>`; }).join('')}</div>`;
     }
-    const wait = `<p class="empty">${T('Czekam na prognozę z Home Assistant…')}</p>`;
-    this.setHTML('#weather-body',`${hero}<div class="block">${stats}</div>${this.block('Najbliższe godziny','clock',hours || wait)}${this.block('Kolejne dni','weather',days || wait)}<p class="note-line">${escapeHTML(a.attribution || '')}</p>`);
+    const wait = `<p class="empty">${T('Waiting for the forecast from Home Assistant…')}</p>`;
+    this.setHTML('#weather-body',`${hero}<div class="block">${stats}</div>${this.block('Next hours','clock',hours || wait)}${this.block('Next days','weather',days || wait)}<p class="note-line">${escapeHTML(a.attribution || '')}</p>`);
   }
 
-  /* ---------- zakładka Ogrzewanie (jak w Home Pulse: kocioł, obiegi, tryby, czas pracy) ---------- */
+  /* ---------- Heating tab (boiler, circuits, modes, run time) ---------- */
   heatCfg() { const p = this.config?.heating_page || (this.getModel() && this.auto?.heating_page); return p && p.source ? p : null; }
   heatRooms() { return Array.isArray(this.heatCfg()?.rooms) ? this.heatCfg().rooms : []; }
   heatBoilerId() { const p = this.heatCfg(); return p.boiler && this.row(p.boiler) ? p.boiler : p.source; }
@@ -3551,15 +3426,15 @@ class AmpxHome extends HTMLElement {
     const valve = a.valve_open_percent != null ? Number(a.valve_open_percent) : null;
     const wants = Boolean(row) && row.state !== 'off' && (main ? a.hvac_action === 'heating' : a.hvac_action === 'heating' || valve > 0);
     const boiler = this.heatOn(), flow = boiler && (main || wants), v = valve != null ? `${valve}% ` : '';
-    const note = !available(row) ? T('brak połączenia') : row.state === 'off' ? T('wyłączone') : main ? T(boiler ? 'grzeje – kocioł pracuje' : 'temperatura osiągnięta')
-      : wants && boiler ? T('zawór {v}otwarty – grzeje',{v}) : wants ? T('zawór {v}otwarty – czeka na kocioł',{v}) : T('zawór zamknięty');
+    const note = !available(row) ? T('offline') : row.state === 'off' ? T('off') : main ? T(boiler ? 'heating – boiler on' : 'temperature reached')
+      : wants && boiler ? T('valve {v}open – heating',{v}) : wants ? T('valve {v}open – waiting for the boiler',{v}) : T('valve closed');
     return {row,main,wants,flow,note};
   }
   heatModesCfg() { const p = this.heatCfg(); return {comfort:{main:22,rooms:21,...p.comfort},eco:{main:18,rooms:18,...p.eco},boost:Number(p.boost) || 1}; }
   heatPresets(id) { return this.row(id)?.attrs.preset_modes || []; }
   heatModes() {
     const pr = this.heatPresets(this.heatCfg().source);
-    return [['auto','Auto','clock'],['comfort','Komfort','sun'],['eco','Eco','moon'],['boost','Boost','fire']].filter(([k])=>k !== 'auto' || (pr.includes('none') && pr.includes('eco')));
+    return [['auto','Auto','clock'],['comfort','Comfort','sun'],['eco','Eco','moon'],['boost','Boost','fire']].filter(([k])=>k !== 'auto' || (pr.includes('none') && pr.includes('eco')));
   }
   heatCurrent() {
     const p = this.heatCfg(), M = this.heatModesCfg(), n = this.row(p.source);
@@ -3575,16 +3450,16 @@ class AmpxHome extends HTMLElement {
     return null;
   }
   heatPlan(k) {
-    const p = this.heatCfg(), M = this.heatModesCfg(), src = p.source, srcN = p.source_name || T('termostat główny');
+    const p = this.heatCfg(), M = this.heatModesCfg(), src = p.source, srcN = p.source_name || T('main thermostat');
     const others = this.heatRooms().filter(r=>r.climate !== src), pr = this.heatPresets(src);
     const none = pr.includes('none') ? [['set_preset_mode',{entity_id:src,preset_mode:'none'}]] : [];
     const set = (id,t) => ['set_temperature',{entity_id:id,temperature:t}];
-    if (k === 'auto') return [T('Auto: {s} wraca do swojego harmonogramu. Pokoje bez zmian.',{s:srcN}),none];
-    if (k === 'comfort') return [T('Komfort: {s} {a}°, pozostałe pokoje {b}°.',{s:srcN,a:M.comfort.main,b:M.comfort.rooms}),[...none,set(src,M.comfort.main),...others.map(r=>set(r.climate,M.comfort.rooms))]];
-    if (k === 'eco') return [T('Eco: {s} oszczędnie, pozostałe pokoje {b}°.',{s:srcN,b:M.eco.rooms}),[pr.includes('eco') ? ['set_preset_mode',{entity_id:src,preset_mode:'eco'}] : set(src,M.eco.main),...others.map(r=>set(r.climate,M.eco.rooms))]];
-    return [T('Boost: wszystkie pokoje +{b}° od obecnej zadanej, bez automatycznego powrotu.',{b:M.boost}),[...none,...this.heatRooms().map(r=>{ const t = this.row(r.climate)?.attrs.temperature; return t != null ? set(r.climate,Math.round((Number(t) + M.boost) * 2) / 2) : null; }).filter(Boolean)]];
+    if (k === 'auto') return [T('Auto: {s} returns to its own schedule. Rooms unchanged.',{s:srcN}),none];
+    if (k === 'comfort') return [T('Comfort: {s} {a}°, other rooms {b}°.',{s:srcN,a:M.comfort.main,b:M.comfort.rooms}),[...none,set(src,M.comfort.main),...others.map(r=>set(r.climate,M.comfort.rooms))]];
+    if (k === 'eco') return [T('Eco: {s} economy, other rooms {b}°.',{s:srcN,b:M.eco.rooms}),[pr.includes('eco') ? ['set_preset_mode',{entity_id:src,preset_mode:'eco'}] : set(src,M.eco.main),...others.map(r=>set(r.climate,M.eco.rooms))]];
+    return [T('Boost: all rooms +{b}° above their current target, no automatic return.',{b:M.boost}),[...none,...this.heatRooms().map(r=>{ const t = this.row(r.climate)?.attrs.temperature; return t != null ? set(r.climate,Math.round((Number(t) + M.boost) * 2) / 2) : null; }).filter(Boolean)]];
   }
-  // tryb zmienia termostaty dopiero po drugim stuknięciu (jak w Home Pulse)
+  // a mode changes the thermostats only on the second tap
   async heatMode(k) {
     if (this.heatArm !== k) {
       this.heatArm = k;
@@ -3596,8 +3471,8 @@ class AmpxHome extends HTMLElement {
     clearTimeout(this.heatArmTimer);
     const [text,calls] = this.heatPlan(k);
     let ok = true;
-    for (const [service,data] of calls) ok = await this.call(`heat:${k}`,'climate',service,data,'Termostat nie przyjął zmiany.') && ok;
-    if (ok) this.toast(T('{m} ustawiony',{m:text.split(':')[0]}));
+    for (const [service,data] of calls) ok = await this.call(`heat:${k}`,'climate',service,data,'The thermostat rejected the change.') && ok;
+    if (ok) this.toast(T('{m} set',{m:text.split(':')[0]}));
   }
   async heatHistory() {
     if (!this._hass?.callWS || Date.now() - (this.heatHistAt || 0) < 300000) return;
@@ -3619,43 +3494,43 @@ class AmpxHome extends HTMLElement {
 
   renderHeating() {
     const unk = this.heatUnknown();
-    const p = this.heatCfg(), on = this.heatOn(), src = this.row(p.source), sa = src?.attrs || {}, srcN = p.source_name || src?.name || T('Termostat');
+    const p = this.heatCfg(), on = this.heatOn(), src = this.row(p.source), sa = src?.attrs || {}, srcN = p.source_name || src?.name || T('Thermostat');
     void this.heatHistory();
     const unit = this.tempUnit();
     const weather = this.getModel().rows.find(row=>row.domain === 'weather' && available(row) && (!this.config?.weather_entity || row.id === this.config.weather_entity));
     const out = p.outdoor ? this.reading(p.outdoor) : weather ? Number(weather.attrs.temperature) : null;
-    const mode = !src ? '—' : T(src.state === 'off' ? 'Wyłączone' : sa.preset_mode === 'eco' ? 'Eco' : 'Ogrzewanie');
+    const mode = !src ? '—' : T(src.state === 'off' ? 'Off' : sa.preset_mode === 'eco' ? 'Eco' : 'Heating');
     const chip = (g,t) => `<span class="state-chip">${icon(g)}${escapeHTML(t)}</span>`;
-    this.$('#heating-intro').textContent = [p.boiler_name,srcN].filter(Boolean).join(' · ') + ` · ${T('instalacja na żywo')}`;
+    this.$('#heating-intro').textContent = [p.boiler_name,srcN].filter(Boolean).join(' · ') + ` · ${T('live system')}`;
     const rooms = this.heatRooms(), states = rooms.map(r=>this.heatRoomState(r)), open = states.filter(x=>x.flow).length;
     const row = (k,v) => `<div><span>${escapeHTML(k)}</span><b>${escapeHTML(v)}</b></div>`;
-    const boiler = `<article class="tile boiler${on ? ' heating active' : ''}"><span class="label">${icon('fire')}${escapeHTML(p.boiler_name || T('Kocioł'))}</span><div class="card-body">
-      ${boilerArt}<span class="big-value">${T(unk ? 'Brak odczytu' : on ? 'Grzeje' : 'Czuwa')}</span>${p.boiler && this.row(p.boiler) ? '' : `<small>${escapeHTML(T('stan wg: {s}',{s:srcN}))}</small>`}
-      <div class="device-rows">${row(srcN,`${src ? format(sa.current_temperature,'°') : '—'} → ${src && sa.temperature != null ? format(sa.temperature,'°') : '—'}`)}${row(T('Żądanie ciepła'),unk ? '—' : T(on ? 'TAK – grzeje' : 'Nie – czuwa'))}${row(T('Aktywne obiegi'),`${open} / ${rooms.length}`)}${row(T('Pokoje proszą o ciepło'),`${states.filter(x=>x.wants).length} / ${rooms.length}`)}${(()=>{ const pump = this.row(p.pump); return pump ? row(T('Pompa obiegowa'),available(pump) ? T(this.heatOnState(pump.domain,pump.state,pump.attrs) ? 'pracuje' : 'stop') : '—') : row(T('Pompa obiegowa'),T(on ? 'pracuje' : 'stop')); })()}</div></div></article>`;
+    const boiler = `<article class="tile boiler${on ? ' heating active' : ''}"><span class="label">${icon('fire')}${escapeHTML(p.boiler_name || T('Boiler'))}</span><div class="card-body">
+      ${boilerArt}<span class="big-value">${T(unk ? 'No reading' : on ? 'Heating' : 'Standby')}</span>${p.boiler && this.row(p.boiler) ? '' : `<small>${escapeHTML(T('status from: {s}',{s:srcN}))}</small>`}
+      <div class="device-rows">${row(srcN,`${src ? format(sa.current_temperature,'°') : '—'} → ${src && sa.temperature != null ? format(sa.temperature,'°') : '—'}`)}${row(T('Heat demand'),unk ? '—' : T(on ? 'YES – heating' : 'No – standby'))}${row(T('Active circuits'),`${open} / ${rooms.length}`)}${row(T('Rooms calling for heat'),`${states.filter(x=>x.wants).length} / ${rooms.length}`)}${(()=>{ const pump = this.row(p.pump); return pump ? row(T('Circulation pump'),available(pump) ? T(this.heatOnState(pump.domain,pump.state,pump.attrs) ? 'running' : 'stopped') : '—') : row(T('Circulation pump'),T(on ? 'running' : 'stopped')); })()}</div></div></article>`;
     const roomTiles = rooms.map((r,i)=>{
       const x = states[i], fl = this.row(r.floor_climate), flOn = Boolean(fl) && available(fl) && fl.state !== 'off';
       const ft = r.floor ? this.reading(r.floor) : fl?.attrs.current_temperature != null ? Number(fl.attrs.current_temperature) : null;
       const hum = this.reading(r.humidity) ?? (x.row?.attrs.current_humidity != null ? Number(x.row.attrs.current_humidity) : null);
-      const sub = r.sub ?? (x.main ? p.source_name || T('termostat główny') : T('grzejnik'));
+      const sub = r.sub ?? (x.main ? p.source_name || T('main thermostat') : T('radiator'));
       return `<article class="tile heat-room${x.flow ? ' flow active' : ''}${x.wants && !x.flow ? ' wait' : ''}"><span class="label">${icon(roomIcon(r.name))}${escapeHTML(r.name)}<small>${escapeHTML(sub)}</small></span><div class="card-body">
         ${available(x.row) ? this.climateBody(x.row) : '<span class="value">—</span>'}
-        <span class="heat-note">${escapeHTML(x.note)}${hum != null ? ` · ${T('wilgotność')} ${format(hum)}%` : ''}</span>
-        ${ft != null || fl ? `<span class="floor${flOn ? ' on' : ''}">${icon('thermo')}${T('Podłogówka')}${ft != null ? ` ${escapeHTML(format(ft,unit))}` : ''} · ${T(flOn ? 'włączona' : 'wył.')}</span>` : ''}</div></article>`;
-    }).join('') || `<p class="empty">${T('Dodaj pokoje w „heating_page → rooms”.')}</p>`;
+        <span class="heat-note">${escapeHTML(x.note)}${hum != null ? ` · ${T('humidity')} ${format(hum)}%` : ''}</span>
+        ${ft != null || fl ? `<span class="floor${flOn ? ' on' : ''}">${icon('thermo')}${T('Floor heating')}${ft != null ? ` ${escapeHTML(format(ft,unit))}` : ''} · ${T(flOn ? 'on' : 'off')}</span>` : ''}</div></article>`;
+    }).join('') || `<p class="empty">${T('Add rooms under “heating_page → rooms”.')}</p>`;
     const gasKwh = this.row(p.gas_kwh || this.config?.energy_page?.gas_today_kwh), gasCost = this.row(p.gas_cost || this.config?.energy_page?.gas_cost);
     const cur = this.heatCurrent();
     const modes = this.heatModes().map(([k,n,g])=>`<button class="preset${this.heatArm === k ? ' arm' : ''}" data-act="heat-mode" data-mode="${k}" aria-pressed="${cur === k}" ${this.pending.has(`heat:${k}`) ? 'disabled' : ''}>${icon(g)}${T(n)}</button>`).join('');
-    const note = this.heatArm ? `${this.heatPlan(this.heatArm)[0]} ${T('Stuknij ponownie, aby ustawić.')}` : T('Tryb zmienia termostaty dopiero po drugim stuknięciu.');
+    const note = this.heatArm ? `${this.heatPlan(this.heatArm)[0]} ${T('Tap again to apply.')}` : T('A mode changes the thermostats only on the second tap.');
     const m = this.heatRunMs != null ? Math.round(this.heatRunMs / 60000) : null;
     const foot = `<div class="heat-foot">
-      <article class="tile"><span class="label">${icon('fire')}${T('Gaz dziś')}</span><div class="card-body"><span class="big-value">${gasKwh ? escapeHTML(this.stateText(gasKwh)) : '—'}</span>${gasCost ? `<small>${T('koszt')} ${escapeHTML(money(gasCost))}</small>` : ''}</div></article>
-      <article class="tile"><span class="label">${icon('thermo')}${T('Tryb ogrzewania')}</span><div class="card-body"><div class="modes">${modes}</div><p class="note-line">${escapeHTML(note)}</p></div></article>
-      <article class="tile"><span class="label">${icon('clock')}${T('Praca kotła dziś')}</span><div class="card-body"><span class="big-value">${m == null ? '—' : `${Math.floor(m / 60)} h ${m % 60} min`}</span><small>${T(p.boiler && this.row(p.boiler) ? 'według kotła' : 'według żądań termostatu')}</small></div></article></div>`;
-    const top = `<div class="heat-top">${chip('weather',`${T('Na zewnątrz')} ${out != null && Number.isFinite(out) ? format(out,unit) : '—'}`)}${chip('thermo',`${T('Tryb systemu')}: ${mode}`)}${chip('fire',`${T('Kocioł')}: ${T(unk ? 'brak odczytu' : on ? 'grzeje' : 'czuwa')}`)}</div>`;
+      <article class="tile"><span class="label">${icon('fire')}${T('Gas today')}</span><div class="card-body"><span class="big-value">${gasKwh ? escapeHTML(this.stateText(gasKwh)) : '—'}</span>${gasCost ? `<small>${T('cost')} ${escapeHTML(money(gasCost))}</small>` : ''}</div></article>
+      <article class="tile"><span class="label">${icon('thermo')}${T('Heating mode')}</span><div class="card-body"><div class="modes">${modes}</div><p class="note-line">${escapeHTML(note)}</p></div></article>
+      <article class="tile"><span class="label">${icon('clock')}${T('Boiler runtime today')}</span><div class="card-body"><span class="big-value">${m == null ? '—' : `${Math.floor(m / 60)} h ${m % 60} min`}</span><small>${T(p.boiler && this.row(p.boiler) ? 'from the boiler' : 'from thermostat demand')}</small></div></article></div>`;
+    const top = `<div class="heat-top">${chip('weather',`${T('Outside')} ${out != null && Number.isFinite(out) ? format(out,unit) : '—'}`)}${chip('thermo',`${T('System mode')}: ${mode}`)}${chip('fire',`${T('Boiler')}: ${T(unk ? 'no reading' : on ? 'heating' : 'standby')}`)}</div>`;
     this.setHTML('#heating-body',`${top}<div class="heat-grid">${boiler}<div class="heat-rooms">${roomTiles}</div></div>${foot}`);
   }
 
-  /* ---------- zakładka Ustawienia (jak w Home Pulse: wyjście do HA tylko stąd) ---------- */
+  /* ---------- Settings tab (the only way out to HA) ---------- */
   renderSettings(rooms,rows) {
     const user = this._hass?.user;
     const admin = Boolean(user?.is_admin);
@@ -3666,49 +3541,49 @@ class AmpxHome extends HTMLElement {
     const mode = (key,label,glyph) => `<button class="preset" data-act="theme-mode" data-mode="${key}" aria-pressed="${this.themeMode === key}">${icon(glyph)}${T(label)}</button>`;
     const row = (k,v) => `<div><span>${escapeHTML(T(k))}</span><b>${escapeHTML(v)}</b></div>`;
     const tile = (glyph,title,body) => `<article class="tile"><span class="label">${icon(glyph)}${escapeHTML(T(title))}</span><div class="card-body">${body}</div></article>`;
-    const screen = tile('sun','Ten ekran',`<p class="note-line">Theme is remembered on this device. Other screens keep their own choice.</p><div class="modes">${mode('light','Jasny','sun')}${mode('dark','Ciemny','moon')}${mode('auto','Jak w systemie','spark')}</div>`);
-    const dash = tile('rooms','Pulpit',`<div class="device-rows">${row('Pokoje',String(rooms.length))}${row('Światła',String(lights))}${row('Urządzenia',String(devices))}</div>
-      <p class="note-line">${T(admin ? 'Pokoje i urządzenia zmieniasz w konfiguracji karty (lista „rooms”).' : 'Pulpit może zmieniać tylko administrator.')}</p>
-      <div class="device-actions">${admin ? `<button class="mini" data-act="ha-nav" data-to="${escapeHTML(here)}?disable_km&edit=1">${icon('arrow')}${T('Edytuj pulpit')}</button>` : ''}<button class="mini" data-act="ha-nav" data-to="${escapeHTML(here)}?disable_km">${icon('arrow')}${T('Pokaż menu HA')}</button></div>`);
-    const ha = tile('settings','Home Assistant',`<div class="device-rows">${row('Konto',`${user?.name || '—'} · ${T(admin ? 'administrator' : 'użytkownik')}`)}${row('Połączenie',T(online ? 'Połączono' : 'Brak połączenia'))}${row('Wersja HA',this._hass?.config?.version || '—')}</div>
-      <p class="note-line">${T('Urządzenia, integracje, użytkownicy i pozostałe pulpity ustawia się w Home Assistant.')}</p>
-      <div class="device-actions"><button class="mini" data-act="ha-nav" data-to="/config/dashboard">${icon('settings')}${T('Otwórz ustawienia Home Assistant')}</button></div>`);
+    const screen = tile('sun','This screen',`<p class="note-line">Theme is remembered on this device. Other screens keep their own choice.</p><div class="modes">${mode('light','Light','sun')}${mode('dark','Dark','moon')}${mode('auto','System','spark')}</div>`);
+    const dash = tile('rooms','Dashboard',`<div class="device-rows">${row('Rooms',String(rooms.length))}${row('Lights',String(lights))}${row('Devices',String(devices))}</div>
+      <p class="note-line">${T(admin ? 'Rooms and devices are set in the card configuration (the “rooms” list).' : 'Only an administrator can change the dashboard.')}</p>
+      <div class="device-actions">${admin ? `<button class="mini" data-act="ha-nav" data-to="${escapeHTML(here)}?disable_km&edit=1">${icon('arrow')}${T('Edit dashboard')}</button>` : ''}<button class="mini" data-act="ha-nav" data-to="${escapeHTML(here)}?disable_km">${icon('arrow')}${T('Show HA menu')}</button></div>`);
+    const ha = tile('settings','Home Assistant',`<div class="device-rows">${row('Account',`${user?.name || '—'} · ${T(admin ? 'administrator' : 'user')}`)}${row('Connection',T(online ? 'Connected' : 'Offline'))}${row('HA version',this._hass?.config?.version || '—')}</div>
+      <p class="note-line">${T('Devices, integrations, users and other dashboards are managed in Home Assistant.')}</p>
+      <div class="device-actions"><button class="mini" data-act="ha-nav" data-to="/config/dashboard">${icon('settings')}${T('Open Home Assistant settings')}</button></div>`);
     const hidden = this.hiddenTabs();
     const toggles = Object.entries(tabNames).map(([key,name])=>{
       const avail = this.tabAvailable(key), on = avail && !hidden.includes(key);
-      return `<div class="f1-row${on ? '' : ' done'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="${glyphs[{rooms:'rooms',climate:'thermo',heating:'fire',weather:'weather',energy:'bolt',security:'shield',bins:'bin',f1:'flag'}[key]]}"/></svg><div><b>${escapeHTML(T(name))}</b><small>${T(avail ? (on ? 'widoczna w menu' : 'ukryta') : 'brak danych w Home Assistant')}</small></div>
-        <button class="toggle" data-act="tab-toggle" data-tab="${key}" aria-pressed="${on}" aria-label="${T(on ? 'Ukryj zakładkę {n}' : 'Pokaż zakładkę {n}',{n:escapeHTML(T(name))})}" ${!avail ? 'disabled' : ''}>${icon('power')}</button></div>`;
+      return `<div class="f1-row${on ? '' : ' done'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="${glyphs[{rooms:'rooms',climate:'thermo',heating:'fire',weather:'weather',energy:'bolt',security:'shield',bins:'bin',f1:'flag'}[key]]}"/></svg><div><b>${escapeHTML(T(name))}</b><small>${T(avail ? (on ? 'shown in the menu' : 'hidden') : 'no data in Home Assistant')}</small></div>
+        <button class="toggle" data-act="tab-toggle" data-tab="${key}" aria-pressed="${on}" aria-label="${T(on ? 'Hide the {n} tab' : 'Show the {n} tab',{n:escapeHTML(T(name))})}" ${!avail ? 'disabled' : ''}>${icon('power')}</button></div>`;
     }).join('');
-    const tabs = `<article class="tile wide-tile"><span class="label">${icon('rooms')}${T('Zakładki w menu')}</span><div class="card-body"><p class="note-line">${T('Wybierz, które zakładki mają być widoczne na tym urządzeniu. Wybór zapamiętuje przeglądarka, jak motyw. Dla wszystkich urządzeń ustawisz to w konfiguracji karty (<code>hidden_tabs</code>). Dom i Ustawienia są zawsze widoczne.')}</p><div class="tab-toggles">${toggles}</div></div></article>`;
-    // gotowa konfiguracja: to, co karta teraz pokazuje, jako YAML do skopiowania (karta nie zapisuje pulpitu sama)
+    const tabs = `<article class="tile wide-tile"><span class="label">${icon('rooms')}${T('Menu tabs')}</span><div class="card-body"><p class="note-line">${T('Choose which tabs are shown on this device. The browser remembers the choice, like the theme. To set it for every device, use <code>hidden_tabs</code> in the card configuration. Home and Settings are always shown.')}</p><div class="tab-toggles">${toggles}</div></div></article>`;
+    // ready config: what the card shows now, as YAML to copy (the card never saves the dashboard itself)
     const eff = this.effective(), m = this.getModel();
-    const yaml = `type: custom:aura-domu\n${toYaml(eff)}`;
-    const autoParts = [m.autoRooms && T('pokoje'), !this.config?.security_page && !this.config?.security && eff.security_page && T('ochrona'), !this.config?.heating_page && eff.heating_page && T('ogrzewanie')].filter(Boolean);
+    const yaml = `type: custom:ampx-home\n${toYaml(eff)}`;
+    const autoParts = [m.autoRooms && T('rooms'), !this.config?.security_page && !this.config?.security && eff.security_page && T('security'), !this.config?.heating_page && eff.heating_page && T('heating')].filter(Boolean);
     const count = eff.rooms.reduce((n,r)=>n + ['lights','climate','media','sensors','cameras'].reduce((k,key)=>k + listOf(r[key]).length,0),0);
-    const gen = `<article class="tile wide-tile"><span class="label">${icon('spark')}${T('Gotowa konfiguracja')}</span><div class="card-body">
-      <p class="note-line">${autoParts.length ? T('Karta sama dobrała z obszarów Home Assistanta: {parts} ({rooms}, {ents}). Skopiuj YAML, wklej go w edytorze pulpitu (⋮ → Edytuj pulpit → ⋮ → Edytor kodu) w miejsce tej karty, popraw nazwy i dopisz urządzenia.',{parts:escapeHTML(andList(autoParts)),rooms:plN(eff.rooms.length,'pokój','pokoje','pokoi'),ents:plN(count,'encja','encje','encji')}) : T('Pulpit używa Twojej konfiguracji. Poniżej to, co karta z niej odczytała.')}</p>
-      <div class="device-actions"><button class="mini" data-act="gen-toggle" aria-pressed="${Boolean(this.showGen)}">${icon('arrow')}${T(this.showGen ? 'Ukryj YAML' : 'Pokaż YAML')}</button><button class="mini" data-act="gen-copy">${icon('spark')}${T('Kopiuj')}</button></div>
+    const gen = `<article class="tile wide-tile"><span class="label">${icon('spark')}${T('Ready-made configuration')}</span><div class="card-body">
+      <p class="note-line">${autoParts.length ? T('The card picked these from your Home Assistant areas: {parts} ({rooms}, {ents}). Copy the YAML and paste it in the dashboard editor (⋮ → Edit dashboard → ⋮ → Raw configuration editor) in place of this card, then rename things and add devices.',{parts:escapeHTML(andList(autoParts)),rooms:plN(eff.rooms.length,'room','rooms'),ents:plN(count,'entity','entities')}) : T('The dashboard uses your configuration. Below is what the card read from it.')}</p>
+      <div class="device-actions"><button class="mini" data-act="gen-toggle" aria-pressed="${Boolean(this.showGen)}">${icon('arrow')}${T(this.showGen ? 'Hide YAML' : 'Show YAML')}</button><button class="mini" data-act="gen-copy">${icon('spark')}${T('Copy')}</button></div>
       ${this.showGen ? `<pre class="gen-yaml">${escapeHTML(yaml)}</pre>` : ''}</div></article>`;
     this.genYaml = yaml;
     this.setHTML('#settings-body',`<div class="cards">${screen}${dash}${ha}${tabs}${gen}</div>`);
   }
 
   async copyText(text) {
-    try { await navigator.clipboard.writeText(text); this.toast(T('Skopiowano YAML do schowka')); }
+    try { await navigator.clipboard.writeText(text); this.toast(T('YAML copied to the clipboard')); }
     catch {
-      // http bez HTTPS: schowek bywa zablokowany, wtedy pokazujemy YAML do zaznaczenia
+      // plain http: the clipboard may be blocked, so show the YAML to select
       this.showGen = true; this.queue();
-      this.toast(T('Przeglądarka nie pozwala na schowek. Zaznacz YAML poniżej i skopiuj ręcznie.'));
+      this.toast(T('The browser blocks the clipboard. Select the YAML below and copy it manually.'));
     }
   }
 
-  // pełne przejście: kiosk-mode zostawia ukryte menu HA po nawigacji bez przeładowania,
-  // a po przeładowaniu ustawienia HA otwierają się już z normalnym menu bocznym
+  // full navigation: kiosk-mode leaves HA's menu hidden after a navigation without reload,
+  // and after a reload HA settings open with the normal sidebar
   haNav(path) {
     if (path) location.assign(path);
   }
 
-  /* ---------- nawigacja ---------- */
+  /* ---------- navigation ---------- */
   fromHash(initial = false) {
     const hash = decodeURIComponent(location.hash.replace(/^#/,''));
     const [head,sub] = hash.split('/');
@@ -3727,14 +3602,14 @@ class AmpxHome extends HTMLElement {
     this.playEnter = true;
     Object.assign(this.ui,{page,area,event:null});
     clearTimeout(this.eventTimer);
-    const hash = page === 'room' ? `#pokoje/${encodeURIComponent(area)}` : pages[page] ? `#${pages[page]}` : '';
+    const hash = page === 'room' ? `#rooms/${encodeURIComponent(area)}` : pages[page] ? `#${pages[page]}` : '';
     if (location.hash !== hash) history.pushState(null,'',hash || location.pathname + location.search);
     this.render();
     this.scrollToCard();
   }
 
-  // po zmianie zakładki pokaż początek karty, ale nie wsuwaj go pod pasek Home Assistanta
-  // (bez kiosk-mode pasek HA ma 56 px i zasłaniał menu karty, więc nie dało się wybrać kolejnej zakładki)
+  // after a tab change show the top of the card, but not under Home Assistant's bar
+  // (without kiosk-mode HA's bar is 56 px and covered the card menu, so the next tab couldn't be picked)
   scrollToCard() {
     const head = parseFloat(getComputedStyle(this).getPropertyValue('--header-height')) || 0;
     if (this.getBoundingClientRect().top >= head) return;
@@ -3759,7 +3634,7 @@ class AmpxHome extends HTMLElement {
     if (index != null && this.events[index]) this.showEvent(this.events[index]);
     if (button.hasAttribute('data-approve-plan')) { void this.approvePlan(button); return; }
     if (act === 'evt-pick') { const p = this._evPick || (this._evPick = {minutes:60,target:80}); p[button.dataset.k] = Number(button.dataset.v); this.renderCar(); return; }
-    if (act === 'evt-start' || act === 'evt-stop') { void this.evTimer(act === 'evt-start' ? 'start' : 'stop'); return; }
+    if (act === 'evt-start' || act === 'evt-stop') { void this.evTimer(act === 'evt-start' ? 'start' : 'stopped'); return; }
     if (button.hasAttribute('data-setup')) { this.openHub(button.dataset.first || 'power'); return; }
     if (act === 'hub') { this.openHub(); return; }
     if (act === 'reload') { this._reloaded = true; try { location.reload(true); } catch (e) { location.reload(); } return; }
@@ -3782,12 +3657,12 @@ class AmpxHome extends HTMLElement {
       const fresh0 = this.events[0] && Date.now() - (this.events[0].at || this.events[0].time || 0) < 15 * 60000;
       if (!fresh0 && this.ampx()) { this.openDomu(); return; }
       const vb = this.vibe(), fresh = this.events[0] && Date.now() - (this.events[0].at || this.events[0].time || 0) < 15 * 60000 ? this.events[0] : null;
-      if (fresh || !vb) { this.showEvent(fresh || this.events[0] || {title:T('Stan domu'),text:this.snapshot.brief,kind:'status'}); return; }
+      if (fresh || !vb) { this.showEvent(fresh || this.events[0] || {title:T('Home status'),text:this.snapshot.brief,kind:'status'}); return; }
       const parts = vb.parts.map(p => `${p.k} ${Math.round(p.v * 100)}`).join(' · ');
       const note = vb.worst.v < .6 ? `Holding it back: ${vb.worst.k.toLowerCase()} — ${vb.worst.t}.` : `Best: ${vb.best.k.toLowerCase()} — ${vb.best.t}.`;
       this.showEvent({title:`${vb.label} · ${vb.score}/100`, text:`${parts}. ${note}`, kind:'status'});
     }
-    if (act === 'power' && this.snapshot.power) this.showEvent({text:this.hoenxLine() || T('Chwilowy pobór mocy domu'),kind:'energy',livePower:true});
+    if (act === 'power' && this.snapshot.power) this.showEvent({text:this.hoenxLine() || T('Current power draw of the house'),kind:'energy',livePower:true});
     if (act === 'close-event') this.showEvent(null);
     if (act === 'details') this.details(id);
     if (act === 'toggle') void this.toggle(id);
@@ -3795,12 +3670,12 @@ class AmpxHome extends HTMLElement {
     if (act === 'all-off') void this.allOff();
     if (act === 'temp') this.stepTemp(id,Number(step));
     if (act === 'scene') void this.activateScene(id);
-    if (act === 'press') void this.call(id,'button','press',{entity_id:id},'Urządzenie nie przyjęło polecenia.');
-    if (act === 'media') void this.call(`${id}:${button.dataset.cmd}`,'media_player',button.dataset.cmd,{entity_id:id},'Odtwarzacz nie przyjął polecenia.');
-    if (act === 'select') void this.call(id,'select','select_option',{entity_id:id,option:button.dataset.option},'Nie udało się zmienić trybu.');
+    if (act === 'press') void this.call(id,'button','press',{entity_id:id},'The device rejected the command.');
+    if (act === 'media') void this.call(`${id}:${button.dataset.cmd}`,'media_player',button.dataset.cmd,{entity_id:id},'The player rejected the command.');
+    if (act === 'select') void this.call(id,'select','select_option',{entity_id:id,option:button.dataset.option},'Could not change the mode.');
   }
 
-  // w trakcie animacji kafelek jest przycięty (clip-path), więc kliknięcie trafia w tło: szukamy przycisku pod kursorem
+  // during the animation the tile is clipped (clip-path), so a click hits the background: find the button under the pointer
   hitDuringEnter(ev) {
     const section = ev.target.closest?.('.enter') || (ev.target.querySelector?.('.enter') ? ev.target : null);
     if (!section) return null;
@@ -3839,12 +3714,12 @@ class AmpxHome extends HTMLElement {
     const entity = this._hass?.states?.[id];
     const domain = id.split('.')[0];
     if (!toggleDomains.has(domain) || !['on','off'].includes(entity?.state) || this.pending.has(id)) return;
-    await this.call(id,domain,entity.state === 'on' ? 'turn_off' : 'turn_on',{entity_id:id},'Home Assistant nie przyjął polecenia.');
+    await this.call(id,domain,entity.state === 'on' ? 'turn_off' : 'turn_on',{entity_id:id},'Home Assistant rejected the command.');
   }
 
   async dim(id,pct) {
     if (!id || !Number.isFinite(pct)) return;
-    await this.call(id,'light','turn_on',{entity_id:id,brightness_pct:Math.max(1,Math.min(100,Math.round(pct)))},'Nie udało się zmienić jasności.');
+    await this.call(id,'light','turn_on',{entity_id:id,brightness_pct:Math.max(1,Math.min(100,Math.round(pct)))},'Could not change the brightness.');
   }
 
   async toggleRoom(id,ev) {
@@ -3861,13 +3736,13 @@ class AmpxHome extends HTMLElement {
       this.igniteAt = {id,x:Math.round(ev.clientX - box.left),y:Math.round(ev.clientY - box.top)};
       setTimeout(()=>{ if (this.igniteAt?.id === id) this.igniteAt = null; },4000);
     }
-    await this.call(key,'homeassistant',turnOn ? 'turn_on' : 'turn_off',{entity_id:ids},`${T(turnOn ? 'Nie udało się zapalić świateł' : 'Nie udało się zgasić świateł')}: ${room.name}.`);
+    await this.call(key,'homeassistant',turnOn ? 'turn_on' : 'turn_off',{entity_id:ids},`${T(turnOn ? 'Could not turn on the lights' : 'Could not turn off the lights')}: ${room.name}.`);
   }
 
   async allOff() {
     const ids = this.getModel().rows.filter(row=>this.isLight(row) && row.state === 'on').map(row=>row.id);
     if (!ids.length || this.pending.has('all-off')) return;
-    if (await this.call('all-off','homeassistant','turn_off',{entity_id:ids},'Nie udało się zgasić świateł.')) this.toast(T('Zgaszono {n}',{n:plN(ids.length,'światło','światła','świateł')}));
+    if (await this.call('all-off','homeassistant','turn_off',{entity_id:ids},'Could not turn off the lights.')) this.toast(T('Turned off {n}',{n:plN(ids.length,'light','lights')}));
   }
 
   stepTemp(id,dir) {
@@ -3880,12 +3755,12 @@ class AmpxHome extends HTMLElement {
     const value = Math.min(a.max_temp ?? 35,Math.max(a.min_temp ?? 7,Math.round((Number(current) + dir * step) / step) * step));
     this.targets.set(id,{value,at:Date.now()});
     this.queue();
-    // każdy termostat ma własne odliczanie: szybkie klikanie dwóch termostatów nie gubi pierwszej nastawy
+    // each thermostat has its own countdown: tapping two quickly doesn't lose the first setting
     this.tempTimers ||= new Map();
     clearTimeout(this.tempTimers.get(id));
     this.tempTimers.set(id,setTimeout(async ()=>{
       this.tempTimers.delete(id);
-      if (!await this.call(`temp:${id}`,'climate','set_temperature',{entity_id:id,temperature:value},'Termostat nie przyjął temperatury.')) { this.targets.delete(id); this.queue(); }
+      if (!await this.call(`temp:${id}`,'climate','set_temperature',{entity_id:id,temperature:value},'The thermostat rejected the temperature.')) { this.targets.delete(id); this.queue(); }
     },650));
   }
 
@@ -3893,7 +3768,7 @@ class AmpxHome extends HTMLElement {
     if (this.pending.has(id)) return;
     this.lastPreset = {id,at:Date.now()};
     this.queue();
-    await this.call(id,'scene','turn_on',{entity_id:id},'Nie udało się włączyć sceny.');
+    await this.call(id,'scene','turn_on',{entity_id:id},'Could not activate the scene.');
   }
 
   toast(message) {
@@ -3926,9 +3801,9 @@ class AmpxHome extends HTMLElement {
       const laundry = domain === 'sensor' && /pralka|washer|suszarka|dryer/.test(fold(`${id} ${name}`)) && /(?:^|[_. ])(?:status|state|stan|phase|faza|job_state)(?:[_. ]|$)/.test(fold(`${id} ${name}`)) && /^(finished|complete|completed|program_finished|end|ended|zakonczono|koniec)$/.test(fold(state.state));
       if ((!available(before) && !priority && !(domain === 'event' && doorbell)) || (!priority && !doorbell && !matched && !laundry)) continue;
       const at = Date.parse(state.last_changed) || Date.now();
-      const laundryTitle = T(/dryer|suszarka/.test(fold(`${id} ${name}`)) ? 'Suszenie zakończone' : 'Pranie zakończone');
-      const title = custom?.title || (doorbell ? T('Dzwonek do drzwi') : laundry ? laundryTitle : name);
-      const details = priority ? T('Czujnik wykrył zdarzenie alarmowe') : doorbell ? T('Zarejestrowano naciśnięcie dzwonka') : laundry ? T('Program dobiegł końca') : `${name} · ${stl(state.state)}`;
+      const laundryTitle = T(/dryer|suszarka/.test(fold(`${id} ${name}`)) ? 'Drying finished' : 'Washing finished');
+      const title = custom?.title || (doorbell ? T('Doorbell') : laundry ? laundryTitle : name);
+      const details = priority ? T('A sensor detected an alarm event') : doorbell ? T('The doorbell was pressed') : laundry ? T('The program has finished') : `${name} · ${stl(state.state)}`;
       const kind = priority ? 'alert' : doorbell ? 'bell' : laundry || custom?.kind === 'laundry' ? 'laundry' : custom?.kind === 'energy' ? 'energy' : 'status';
       next.push({title,text:custom?.text || details,at,priority,kind});
     }
@@ -3943,5 +3818,5 @@ console.info('%c AMPX-HOME %c aura 0.12.3 ','background:#e68768;color:#fff;borde
 if (!customElements.get('ampx-home')) {
   customElements.define('ampx-home',AmpxHome);
   window.customCards = window.customCards || [];
-  window.customCards.push({type:'ampx-home',name:'AmpX Home',description:'Full-screen dashboard: rooms, climate, heating, weather, energy, security, bins and F1 (English / Polski).'});
+  window.customCards.push({type:'ampx-home',name:'AmpX Home',description:'Full-screen dashboard: rooms, climate, heating, weather, energy, security, bins and EV.'});
 }

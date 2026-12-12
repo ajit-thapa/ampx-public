@@ -1,4 +1,4 @@
-# AmpX / Aura Domu — UI reference
+# AmpX — UI reference
 
 How the dashboard is put together: the two frontend elements, the design system, every tab, and the shared components. Companion to `CLAUDE.md` (architecture) and `CHANGELOG.md`.
 
@@ -37,7 +37,7 @@ Both read live state from `hass`; the panel also pulls a consolidated snapshot v
 - Semantic light/dark via tokens; status never conveyed by colour alone (paired with text/icon)
 - `aria-current=page` on the active tab; aria-labels on icon-only controls and gauges
 
-**Units / locale:** forced **en-AU metric** — numbers use dot decimal (`en-AU` formatter), temperature always °C, wind always km/h (m/s and mph converted). English-only (Polish retired; the dictionary keys in source are Polish but render English via `T()`).
+**Units / locale:** units follow Home Assistant's unit system; dates and numbers follow the browser's English locale. All text is English in source; `T()` only fills `{name}` placeholders. F1 tab is off by default (Settings → Menu tabs).
 
 ---
 

@@ -1,4 +1,12 @@
-# AmpX / Aura Domu — changelog
+# AmpX — changelog
+
+## 0.56.0
+
+- All text is now English in the code. The Polish dictionary and Polish code paths are gone, which makes the home panel about 24 KB smaller.
+- Page links use English names (#climate, #weather, #energy, #bins, #settings). Old bookmarks still work.
+- F1 tab is off by default. You can turn it on in Settings → Menu tabs.
+- The YAML copy in Settings now uses the AmpX card type (custom:ampx-home).
+- Bin colours and kinds match English calendar names only.
 
 ## 0.55.0
 
