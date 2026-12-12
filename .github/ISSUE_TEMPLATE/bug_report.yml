@@ -1,0 +1,42 @@
+name: Bug report
+description: Something in AmpX doesn't work as it should
+labels: [bug]
+body:
+  - type: input
+    id: ampx
+    attributes:
+      label: AmpX version
+      placeholder: "0.60.0"
+    validations:
+      required: true
+  - type: input
+    id: ha
+    attributes:
+      label: Home Assistant version
+      placeholder: "2026.12.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [Battery and plan, Autopilot, Live price rules, Grid and storm guard, EV charging, Setup and settings, Panel, Voice and memory, House and cameras, Other]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: journal
+    attributes:
+      label: Decision journal lines (if it's about the battery or EV)
+      description: Copy the lines from the Battery or EV page around the time it happened.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Lines from the Home Assistant log that mention ampx. Remove anything private.
+      render: text

@@ -67,9 +67,9 @@ From the EnergyWizard review. In `safety.py`, applied in `energy.py`:
 - **Observe mode**: the single write gate `_set` sends nothing. Default on for new installs; the schema 3
   upgrade turns it off for existing installs so they keep controlling the battery.
 
-## 7. Sealion 7 — built
+## 7. EV charging — built
 
-Standalone pure module (`sealion7.py`) plus HA feature (`sealion7_feature.py`), every 60 s. Order:
+Standalone pure module (`sealion7.py`, named after the first car it ran on) plus HA feature (`sealion7_feature.py`), every 60 s. Order:
 unplugged, no reading, at target, peak pause, below minimum, cheap window, wait. Cheap and peak windows
 follow the tariff (and its peak days) unless set for the car. Observe by default; control mode presses
 start/stop with a 5 min cooldown, and nothing while Hermes is the engine or AmpX is in observe mode.
@@ -103,7 +103,7 @@ rule and shows Hermes's decisions). Shown and switchable in the panel.
 
 Panel `ampx-app.js` hosts three tabs: Home (`ampx-home.js`, the Aura domu panel), Energy Studio and Analysis.
 Energy Studio `ampx-studio.js`: Now (live flow), Energy (today, tariff, bill, history), Devices (Battery, EV,
-Sealion 7, Charger, All), House, Assistant. Battery view adds the Observe-only toggle and the Decision
+EV, Charger, All), House, Assistant. Battery view adds the Observe-only toggle and the Decision
 journal. Every control saves through `ampx/set_options`, validated in `websocket.CONTROL_OPTIONS`.
 
 ## 10. Notifications — built / owner

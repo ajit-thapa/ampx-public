@@ -1,5 +1,14 @@
 # AmpX — changelog
 
+## 0.60.0
+
+- First public release.
+- New guides: getting started (install, setup, the order to turn things on), FAQ and troubleshooting, and privacy.
+- Diagnostics download for bug reports. It leaves out keys, addresses, names, photos, prompts and household memory.
+- README updated for the setup wizard, the one AmpX screen and every settings page.
+- Contributing guide, security policy, and issue and pull request templates.
+- Docs use generic EV names throughout.
+
 ## 0.59.0
 
 - EV charging modes: cheapest tariff, solar only, prefer solar, and ready by a time. Solar modes set the charge current from spare solar (needs a charge-current entity).

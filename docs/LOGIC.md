@@ -36,7 +36,7 @@ start(...)      run once per poll (compute, act)
 snapshot()      dict merged into the overview
 ```
 
-Register a new feature in `runtime.features` and in `__init__`. Current features include Solar, SeaLion7, and the other domain modules below.
+Register a new feature in `runtime.features` and in `__init__`. Current features include Solar, the EV feature (`sealion7_feature.py`), and the other domain modules below.
 
 ---
 
@@ -53,7 +53,7 @@ Register a new feature in `runtime.features` and in `__init__`. Current features
 **Car (SL7)**
 - `car.py` — EV stats: efficiency (kWh/100km), cost/100km, cumulative vs petrol, drain
 - `ev_plan.py` (pure) — `cheapest_window(...)`: pick the cheapest whole hours before a ready-by deadline
-- `sealion7.py` / `sealion7_feature.py` — SL7 charge state, target/min SoC, ready-by plan
+- `sealion7.py` / `sealion7_feature.py` — EV charge state, target/min SoC, ready-by plan, solar modes
 
 **AI**
 - `gateway.py`, `gateway_entity.py`, `gateway_llm.py`, `llm_api.py` — the AI gateway (OpenRouter free models; HTTP-Referer; cheap `/key` health probe)
@@ -122,3 +122,11 @@ Pure modules are TDD'd in `tests/` (e.g. `test_appliances.py`, `test_ev_plan.py`
 - Ladder: `price_rule` is a dispatch source. Reserve, the house rule and peak grid charging still stop it; the low-feed-in export cap does not, because the rule exports on the live price.
 - WS: `ampx/price_rules` (state), `ampx/price_rules_save` (admin; cleans and stores the rules), `ampx/price_rules_replay` (recorded prices from the recorder, 1–60 days).
 - Options: `price_rules_mode`, `price_spike_c`, `price_negative_charge`, `price_curtail_negative`, `price_charge_to`, `export_limit_entity`, `price_rules`.
+
+## Grid and storm guard, EV modes (0.59.0)
+
+- `powerguard.py` (pure): `grid_down(state, unit, device_class)` (None when unknown), `storm(weather, warning)`, `spare_kw`, `ev_amps(mode, spare, Charger)`, `import_cap(limit, grid, ...)` returns a `Trim` (EV first, then the battery top-up), `Hysteresis` holds a condition before it counts.
+- `powerguard_feature.py`: runs every 30 s and on grid status changes. Modes off, shadow, auto (off in face mode). Outage (held 20 s) alerts always; in auto with `outage_pause` it stops exports, AmpX charges and the EV. Storm hold tops up with source `storm`; the owner's hold uses source `hold_soc` at 1 kW to the current level. `blocks(source, export)` is asked by `energy.start_topup` / `start_export`: exports wait during an outage, other sources wait during a storm or hold dispatch, manual always goes.
+- EV (`sealion7_feature.py`): `ev_mode` tariff, solar, prefer_solar, ready_by. Solar modes set amps through the current route once a minute, after spare solar holds 3 min. Ready by charges in the hours `ev_plan.cheapest_window` picks. An outage or an import cap of 0 turns a start into a hold.
+- WS: `ampx/guard` (state), `ampx/guard_set` (admin: hold, minutes, mode, ev_mode). Service `ampx.hold_battery`.
+- Options: `guard_mode`, `grid_status`, `outage_pause`, `storm_hold`, `storm_target`, `storm_warning`, `import_limit_kw`, `ev_mode`, `ev_volts`, `ev_phases`, `ev_min_amps`, `ev_max_amps`.
