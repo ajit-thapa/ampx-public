@@ -1,13 +1,21 @@
-"""Time-of-use tariff engine (cheap window, peak, off-peak, two feed-in windows). Pure Python, no Home Assistant imports.
+"""Tariff engine. Pure Python, no Home Assistant imports.
 
-Rates are in cents per kWh. All windows are configurable through ``Plan``.
+Three kinds of plan:
+
+* ``tou``: time of use (cheap window, peak, off-peak, two feed-in windows), all set in ``Plan``.
+* ``flat``: one import rate and one feed-in rate all day.
+* ``dynamic``: live prices from a price sensor and its forecast (Amber and similar), see ``Dynamic``.
+  Hours with no price fall back to the time-of-use plan.
+
+Rates are in cents per kWh.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
+from typing import Any
 
 PEAK = "peak"
 SHOULDER = "shoulder"
@@ -17,6 +25,10 @@ OFF_PEAK = "off_peak"
 @dataclass(frozen=True)
 class Plan:
     """Tariff rates and windows."""
+
+    kind: str = "tou"  # tou | flat | dynamic (dynamic prices live in ``Dynamic``; this plan is its fallback)
+    flat_rate: float = 30.0
+    flat_fit: float = 5.0
 
     high_season_peak: float = 41.91
     low_season_peak: float = 42.416
@@ -95,7 +107,9 @@ def is_high_season(day: date, plan: Plan) -> bool:
 
 
 def period(now: datetime, plan: Plan, is_holiday: bool = False) -> str:
-    """Return the import period active at ``now``."""
+    """Return the import period active at ``now``. A flat plan is one period all day."""
+    if plan.kind == "flat":
+        return SHOULDER
     hour = now.hour
     if _in(hour, plan.shoulder_window):
         return SHOULDER
@@ -105,6 +119,8 @@ def period(now: datetime, plan: Plan, is_holiday: bool = False) -> str:
 
 
 def import_rate(now: datetime, plan: Plan, is_holiday: bool = False) -> float:
+    if plan.kind == "flat":
+        return plan.flat_rate
     current = period(now, plan, is_holiday)
     if current == SHOULDER:
         return plan.shoulder
@@ -114,6 +130,8 @@ def import_rate(now: datetime, plan: Plan, is_holiday: bool = False) -> float:
 
 
 def feed_in_rate(now: datetime, plan: Plan) -> float:
+    if plan.kind == "flat":
+        return plan.flat_fit
     if _in(now.hour, plan.fit_evening_window):
         return plan.fit_evening
     if _in(now.hour, plan.fit_morning_window):
@@ -123,6 +141,8 @@ def feed_in_rate(now: datetime, plan: Plan) -> float:
 
 def export_pays(now: datetime, plan: Plan) -> bool:
     """True while the feed-in rate is at the plan's best. A flat feed-in always pays."""
+    if plan.kind == "flat":
+        return True
     return feed_in_rate(now, plan) >= max(plan.fit_evening, plan.fit_morning, plan.fit_off_peak)
 
 
@@ -161,10 +181,11 @@ def schedule(
 
 
 def export_kwh_to_cover(plan: Plan) -> float:
-    """kWh to export at the evening FiT to cover the daily supply charge."""
-    if plan.fit_evening <= 0:
+    """kWh to export at the best feed-in rate to cover the daily supply charge."""
+    fit = plan.flat_fit if plan.kind == "flat" else plan.fit_evening
+    if fit <= 0:
         return 0.0
-    return round(plan.supply_charge / plan.fit_evening, 2)
+    return round(plan.supply_charge / fit, 2)
 
 
 def solar_day(forecast_kwh: float | None, threshold_kwh: float) -> str:
@@ -318,3 +339,183 @@ class FixedTOU:
         first = start.replace(minute=(start.minute // minutes) * minutes, second=0, microsecond=0)
         n = hours * 60 // minutes
         return [(t, *self.rate(t)) for t in (first + timedelta(minutes=minutes * i) for i in range(n))]
+
+    # What the rest of AmpX asks of a tariff: the period, rates and windows at a moment.
+    def period(self, ts: datetime) -> str:
+        return period(ts, self.plan, self.holiday(ts.date()))
+
+    def import_rate(self, ts: datetime) -> float:
+        return import_rate(ts, self.plan, self.holiday(ts.date()))
+
+    def feed_in_rate(self, ts: datetime) -> float:
+        return feed_in_rate(ts, self.plan)
+
+    def export_pays(self, ts: datetime) -> bool:
+        return export_pays(ts, self.plan)
+
+    def next_change(self, ts: datetime) -> tuple[datetime, str]:
+        return next_change(ts, self.plan, self.holiday)
+
+    def schedule(self, day: date) -> list[tuple[int, float, float]]:
+        return schedule(day, self.plan, self.holiday(day))
+
+
+# ---- dynamic (live) prices ---------------------------------------------------------------
+
+Interval = tuple[datetime, datetime, float]  # start, end, cents per kWh
+
+
+def to_cents(value: Any, unit: str | None = None) -> float | None:
+    """A price in cents per kWh. Units with a $ (or a bare number under 3, which can only be
+    dollars for a household price) are dollars; c/kWh and ¢ are cents."""
+    try:
+        v = float(value)
+    except (TypeError, ValueError):
+        return None
+    u = (unit or "").lower()
+    if "$" in u or "aud" in u or "eur" in u or "gbp" in u or "usd" in u:
+        return v * 100
+    if "c" in u or "¢" in u:
+        return v
+    return v * 100 if abs(v) < 3 else v
+
+
+def _stamp(value: Any) -> datetime | None:
+    if isinstance(value, datetime):
+        return value
+    try:
+        return datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def parse_prices(state: Any, attributes: dict[str, Any] | None, unit: str | None, now: datetime,
+                 negate: bool = False) -> list[Interval]:
+    """Price intervals from a price sensor: its ``forecasts`` (Amber) or ``forecast`` / ``prices``
+    list, plus the current state for the slot that is running now. Each item needs a start, and an
+    end or a duration in minutes; the price is ``per_kwh``, ``price`` or ``value``. ``negate``
+    flips the sign, for a feed-in sensor that shows negative when you are paid."""
+    sign = -1.0 if negate else 1.0
+    out: list[Interval] = []
+    attrs = attributes or {}
+    items = attrs.get("forecasts") or attrs.get("forecast") or attrs.get("prices") or []
+    for item in items if isinstance(items, list) else []:
+        if not isinstance(item, dict):
+            continue
+        start = _stamp(item.get("start_time") or item.get("start") or item.get("period_start"))
+        end = _stamp(item.get("end_time") or item.get("end") or item.get("period_end"))
+        if start and end is None and item.get("duration"):
+            end = start + timedelta(minutes=float(item["duration"]))
+        raw = next((item[k] for k in ("per_kwh", "price", "value") if item.get(k) is not None), None)
+        cents = to_cents(raw, unit)
+        if start and end and end > start and cents is not None:
+            out.append((start, end, sign * cents))
+    current = to_cents(state, unit)
+    if current is not None:
+        # the running slot: from the start of this half hour to the first forecast, or 30 minutes
+        first = now.replace(minute=(now.minute // 30) * 30, second=0, microsecond=0)
+        if first.tzinfo is None and out and out[0][0].tzinfo is not None:
+            first = first.replace(tzinfo=out[0][0].tzinfo)
+        end = min((s for s, _e, _c in out if s > first), default=first + timedelta(minutes=30))
+        out = [(s, e, c) for s, e, c in out if e > end or s >= end]
+        out.insert(0, (first, end, sign * current))
+    return sorted(out)
+
+
+def _lookup(intervals: list[Interval], ts: datetime) -> float | None:
+    for start, end, cents in intervals:
+        try:
+            if start <= ts < end:
+                return cents
+        except TypeError:  # naive and aware times: compare wall clock
+            if start.replace(tzinfo=None) <= ts.replace(tzinfo=None) < end.replace(tzinfo=None):
+                return cents
+    return None
+
+
+class Dynamic(FixedTOU):
+    """Live prices. A slot is the cheap window (``shoulder``) at or under ``cheap_c``, and
+    ``peak`` at or over ``peak_c``. Hours the price sensor doesn't reach use the time-of-use plan.
+
+    ``plan`` is the fallback plan with its evening feed-in window moved onto the best export
+    prices of the next day, so the rules planner exports when exporting pays most."""
+
+    deterministic = False
+
+    def __init__(self, fallback: Plan, buy: list[Interval], sell: list[Interval] | None = None,
+                 cheap_c: float = 15.0, peak_c: float = 40.0,
+                 holiday: Callable[[date], bool] | None = None, now: datetime | None = None) -> None:
+        super().__init__(fallback, holiday)
+        self.fallback = fallback
+        self.buy, self.sell = buy, sell or []
+        self.cheap_c, self.peak_c = cheap_c, peak_c
+        if self.sell and now is not None:
+            window = best_window(self.sell, now, hours=(fallback.fit_evening_window[1] - fallback.fit_evening_window[0]) % 24 or 4)
+            if window:
+                self.plan = replace(fallback, fit_evening_window=window)
+
+    def live(self, ts: datetime) -> bool:
+        return _lookup(self.buy, ts) is not None
+
+    def import_rate(self, ts: datetime) -> float:
+        cents = _lookup(self.buy, ts)
+        return cents if cents is not None else import_rate(ts, self.fallback, self.holiday(ts.date()))
+
+    def feed_in_rate(self, ts: datetime) -> float:
+        cents = _lookup(self.sell, ts)
+        return cents if cents is not None else feed_in_rate(ts, self.fallback)
+
+    def period(self, ts: datetime) -> str:
+        cents = _lookup(self.buy, ts)
+        if cents is None:
+            return period(ts, self.fallback, self.holiday(ts.date()))
+        if cents <= self.cheap_c:
+            return SHOULDER
+        if cents >= self.peak_c:
+            return PEAK
+        return OFF_PEAK
+
+    def rate(self, ts: datetime) -> tuple[float, float, str]:
+        return self.import_rate(ts), self.feed_in_rate(ts), self.period(ts)
+
+    def export_pays(self, ts: datetime) -> bool:
+        """Feed-in now is within 10% of the best price in the next 12 hours, and positive."""
+        now = self.feed_in_rate(ts)
+        ahead = [self.feed_in_rate(ts + timedelta(minutes=30 * i)) for i in range(24)]
+        return now > 0 and now >= 0.9 * max(ahead)
+
+    def next_change(self, ts: datetime) -> tuple[datetime, str]:
+        current = self.period(ts)
+        probe = ts.replace(minute=(ts.minute // 30) * 30, second=0, microsecond=0)
+        for _ in range(48 * 4):
+            probe += timedelta(minutes=30)
+            found = self.period(probe)
+            if found != current:
+                return probe, found
+        return probe, current
+
+    def schedule(self, day: date) -> list[tuple[int, float, float]]:
+        tz = self.buy[0][0].tzinfo if self.buy else None
+        stamps = [datetime(day.year, day.month, day.day, h, tzinfo=tz) for h in range(24)]
+        return [(t.hour, self.import_rate(t), self.feed_in_rate(t)) for t in stamps]
+
+
+def best_window(sell: list[Interval], now: datetime, hours: int = 4) -> tuple[int, int] | None:
+    """The run of ``hours`` whole hours in the next 24 with the highest average feed-in price."""
+    def at(h: int) -> float | None:
+        ts = now.replace(minute=0, second=0, microsecond=0) + timedelta(hours=h)
+        return _lookup(sell, ts)
+
+    prices = [at(h) for h in range(24)]
+    best, best_start = None, None
+    for i in range(24 - hours + 1):
+        run = prices[i:i + hours]
+        if any(p is None for p in run):
+            continue
+        avg = sum(run) / hours
+        if best is None or avg > best:
+            best, best_start = avg, i
+    if best_start is None:
+        return None
+    first = (now.hour + best_start) % 24
+    return first, (first + hours) % 24

@@ -1,5 +1,14 @@
 # AmpX / Aura Domu — changelog
 
+## 0.55.0
+
+- Setup wizard: a new install walks through battery, solar and tariff. Every page can be skipped, and AmpX still starts in observe mode.
+- Three tariff types: time of use, flat rate, and live prices from a price sensor (Amber or any sensor with a forecast list).
+- Retailer presets: AGL, GloBird, Amber, Origin, EnergyAustralia, Red Energy, Alinta, or your own. Amber switches to live prices.
+- With live prices, cheap and peak follow the price, and the export window moves to the best feed-in hours of the day.
+- EV start and stop for any car: a charger switch, start/stop buttons, charge current (0 A to pause), a smart plug on the charger, or a timer-only mode that reminds you when to unplug. Auto picks the first one wired.
+- Charge timer on the car page: a clock that counts down, with charge time and target %, a Charge now button and a Stop button.
+
 ## 0.54.0
 
 - Built-in optimiser plans the battery over the next 48 hours, with no outside solver. In tests it costs about 3% less than the rules and never more.

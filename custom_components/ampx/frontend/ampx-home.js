@@ -129,6 +129,7 @@ svg.ic{width:var(--ic,16px);height:var(--ic,16px);flex:none}
 .cv-hero-t h2{margin:8px 0 2px;font-size:clamp(26px,3.4vw,38px);font-weight:600;letter-spacing:-.03em}.cv-hero-t p{margin:0;color:var(--muted);font-size:12.5px}.cv-ready{margin-top:6px!important;display:flex;gap:6px;align-items:center;color:var(--symbol)!important;font-size:12.5px}.cv-ready svg{width:14px;height:14px}
 .cv-chip{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:99px;font-size:11.5px;font-weight:500;background:color-mix(in srgb,var(--c) 14%,transparent);color:var(--c)}.cv-chip i{width:7px;height:7px;border-radius:50%;background:currentColor}.cv-chip.live i{animation:cvpulse 1.4s infinite}@keyframes cvpulse{50%{opacity:.25}}
 .cv-ring{border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--p)*1%),color-mix(in srgb,var(--muted) 18%,transparent) 0);box-shadow:var(--raised-sm);flex:none}.cv-ring.dn{background:conic-gradient(var(--c) calc(var(--p)*1%),var(--c2) 0)}.cv-ring>div{width:78%;height:78%;border-radius:50%;background:var(--convex);box-shadow:var(--sunken-sm);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}.cv-ring b{font-size:34px;font-weight:600;letter-spacing:-.04em;line-height:1}.cv-ring.dn b{font-size:24px}.cv-ring b small{font-size:.45em;font-weight:500;margin-left:1px;color:var(--muted)}.cv-ring span{font-size:11.5px;font-weight:500;margin-top:3px}.cv-ring em{font-style:normal;font-size:10.5px;color:var(--muted)}
+.evt{display:flex;flex-direction:column;gap:12px}.evt-top{display:flex;align-items:center;gap:18px}.evt-dial{width:132px;height:132px;flex:none}.evt-track{fill:none;stroke:color-mix(in srgb,var(--muted) 18%,transparent);stroke-width:8}.evt-prog{fill:none;stroke:var(--ev,#2BB673);stroke-width:8;stroke-linecap:round;transition:stroke-dashoffset 1s ease}.evt-ticks line{stroke:var(--muted);stroke-width:1.5;opacity:.5}.evt-hand{stroke:var(--text,currentColor);stroke-width:3;stroke-linecap:round;transition:transform 1s ease}.evt-hub{fill:var(--ev,#2BB673)}.evt-dial.run .evt-prog{animation:evtglow 2s ease-in-out infinite}@keyframes evtglow{50%{stroke-opacity:.55}}.evt-dial:not(.run) .evt-hand{animation:evtsweep 6s linear infinite;transform-origin:60px 60px}@keyframes evtsweep{to{transform:rotate(360deg)}}.evt-info{display:flex;flex-direction:column;gap:4px;min-width:0}.evt-info>b{font-size:32px;font-weight:400;letter-spacing:-.04em;font-variant-numeric:tabular-nums}.evt-info>span{font-size:12px;color:var(--muted)}.evt-info p{margin:4px 0;font-size:15px}.evt-row{display:flex;gap:8px;flex-wrap:wrap}.evt-chip{padding:7px 13px;border-radius:99px;border:0;background:var(--convex);box-shadow:var(--raised-sm);color:inherit;font:inherit;font-size:13px;cursor:pointer}.evt-chip[aria-pressed=true]{box-shadow:var(--sunken-sm);color:var(--ev,#2BB673);font-weight:600}.evt-go{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;border-radius:16px;border:0;background:var(--ev,#2BB673);color:#fff;font:inherit;font-weight:600;cursor:pointer}.evt-go svg{width:18px;height:18px}.evt-go.stop{background:#E5484D}.evt-go:disabled{opacity:.5}.evt-note{margin:0;font-size:12px;color:var(--muted)}@media(prefers-reduced-motion:reduce){.evt-dial *{animation:none!important;transition:none!important}}
 .cv-ladder{grid-column:1/-1}.cv-track{position:relative;height:10px;border-radius:99px;background:var(--concave);box-shadow:var(--sunken-sm)}.cv-track i{position:absolute;inset:0 auto 0 0;border-radius:99px;background:linear-gradient(90deg,#EE8A2E,#E9B23B 30%,#1FA67A 60%)}.cv-track b{position:absolute;top:-3px;width:2px;height:16px;background:var(--ink);opacity:.45;border-radius:2px}.cv-lmarks{position:relative;height:16px;font-size:10.5px;color:var(--muted);margin-top:7px}.cv-lmarks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
 .cv-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}@media(max-width:820px){.cv-kpis{grid-template-columns:1fr 1fr}}.cv-kpi{padding:14px 16px 0;display:flex;flex-direction:column;overflow:hidden}.cv-kpi span{font-size:11.5px;color:var(--muted)}.cv-kpi b{font-size:24px;font-weight:600;letter-spacing:-.03em;color:var(--c);margin-top:2px}.cv-kpi small{font-size:11px;color:var(--muted);padding-bottom:12px}.cv-spark{display:block;width:calc(100% + 32px);margin:-6px -16px 0;height:38px}
 .cv-h{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.cv-key{display:flex;gap:12px;font-size:11px;color:var(--muted);flex-wrap:wrap}.cv-key span{display:flex;align-items:center;gap:5px}.cv-key i{width:9px;height:9px;border-radius:3px}
@@ -1866,6 +1867,53 @@ class AmpxHome extends HTMLElement {
     this.root.appendChild(sheet);
   }
   /* ---- Car: efficiency, running cost vs petrol (AmpX ampx/car) ---- */
+  /* Charge timer: works for cars that can't take start/stop by themselves. */
+  evTimerCard() {
+    const ev = (this._ampxData || {}).sealion7 || {};
+    if (!ev || ev.enabled === false) return '';
+    const t = ev.timer || null, run = !!(t && t.end);
+    const pick = this._evPick || (this._evPick = {minutes: 60, target: 80});
+    const route = {switch:'Charger switch', buttons:'Start and stop buttons', current:'Charge current', plug:'Smart plug', timer:'Timer only'}[ev.method] || 'Not set';
+    let pct = 0, left = pick.minutes, soc = ev.soc, tgt = pick.target;
+    if (run) {
+      const end = Date.parse(t.end), start = Date.parse(t.start), now = Date.now();
+      left = Math.max(0, Math.round((end - now) / 60000));
+      pct = Math.min(100, Math.max(0, (now - start) / Math.max(1, end - start) * 100));
+      soc = t.soc_now ?? t.soc_start ?? soc; tgt = t.target ?? tgt;
+    }
+    const hm = m => m >= 60 ? `${Math.floor(m/60)}h ${String(m%60).padStart(2,'0')}m` : `${m}m`;
+    const R = 52, Cc = 2 * Math.PI * R, ang = pct * 3.6;
+    const ticks = Array.from({length:12},(_,i) => { const a = i*30*Math.PI/180; return `<line x1="${60+46*Math.sin(a)}" y1="${60-46*Math.cos(a)}" x2="${60+42*Math.sin(a)}" y2="${60-42*Math.cos(a)}"/>`; }).join('');
+    const dial = `<svg class="evt-dial${run ? ' run' : ''}" viewBox="0 0 120 120" role="img" aria-label="${run ? `${hm(left)} left` : 'Charge timer'}">
+      <circle class="evt-track" cx="60" cy="60" r="${R}"/>
+      <circle class="evt-prog" cx="60" cy="60" r="${R}" stroke-dasharray="${Cc}" stroke-dashoffset="${Cc*(1-pct/100)}" transform="rotate(-90 60 60)"/>
+      <g class="evt-ticks">${ticks}</g>
+      <line class="evt-hand" x1="60" y1="60" x2="60" y2="22" transform="rotate(${ang} 60 60)"/>
+      <circle class="evt-hub" cx="60" cy="60" r="4"/></svg>`;
+    const chips = (list, key, fmt) => `<div class="evt-row">${list.map(v => `<button class="evt-chip" data-act="evt-pick" data-k="${key}" data-v="${v}" aria-pressed="${pick[key]===v}" ${run?'disabled':''}>${fmt(v)}</button>`).join('')}</div>`;
+    const info = `<div class="evt-info"><b>${hm(left)}</b><span>${run ? 'left' : 'charge time'}</span>
+      <p>${soc != null ? `${Math.round(soc)}%` : '–'} → <b>${tgt}%</b></p>
+      <span class="cv-chip${run ? ' live' : ''}" style="--c:var(--ev,#2BB673)"><i></i>${run ? 'Charging' : route}</span></div>`;
+    const ctl = run
+      ? `<button class="evt-go stop" data-act="evt-stop">${icon('power')}Stop</button>`
+      : `${chips([30,60,120,180],'minutes',v=>hm(v))}${chips([60,80,100],'target',v=>`${v}%`)}<button class="evt-go" data-act="evt-start" ${this._evBusy?'disabled':''}>${icon('clock')}Charge now</button>`;
+    if (run && !this._evTick) this._evTick = setInterval(() => { if (this.ui.page === 'car') this.renderCar(); else { clearInterval(this._evTick); this._evTick = null; } }, 30000);
+    if (!run && this._evTick) { clearInterval(this._evTick); this._evTick = null; }
+    return `<div class="cv-card cv-wide evt"><div class="evt-top">${dial}${info}</div>${ctl}${ev.method === 'timer' ? '<p class="evt-note">Your car has no remote control here, so AmpX will remind you when to unplug.</p>' : ''}</div>`;
+  }
+
+  async evTimer(action) {
+    if (this._evBusy || !this._hass) return;
+    this._evBusy = true;
+    try {
+      const p = this._evPick || {minutes:60,target:80};
+      const r = await this._hass.callWS(action === 'start' ? {type:'ampx/ev_timer',action,minutes:p.minutes,target:p.target} : {type:'ampx/ev_timer',action});
+      if (r && r.message) this.toast(r.message);
+      const d = await this._hass.callWS({type:'ampx/overview'}); this._ampxData = d;
+    } catch (e) { this.toast(e.message || String(e)); }
+    finally { this._evBusy = false; if (this.ui.page === 'car') this.renderCar(); }
+  }
+
   renderCar() {
     const h = this._hass, S = h?.states || {}, c = this.tcfg('car'), name = this.tcfg('charge').name || 'Car';
     this.$('#car-title').innerHTML = `${escapeHTML(name)} ${this.gear('car')}`;
@@ -1965,7 +2013,8 @@ class AmpxHome extends HTMLElement {
     if (!pub) notes.push(['power', 'var(--muted)', 'Public charging not counted. Add it under the gear.']);
     const ins = notes.length ? `<div class="cv-card cv-wide cv-ins">${notes.map(([g,col,t]) => `<div style="--c:${col}"><span class="cv-ic">${icon(g)}</span><p>${escapeHTML(t)}</p></div>`).join('')}</div>` : '';
     const show = k => this.shown('car', k);
-    this.setHTML('#car-body', `<div class="cv">${hero}${show('Costs') ? kpis : ''}${ins}
+    const timer = this.evTimerCard();
+    this.setHTML('#car-body', `<div class="cv">${hero}${timer}${show('Costs') ? kpis : ''}${ins}
       ${show('Monthly') && buckets.length ? drive : ''}
       <div class="cv-grid3">${show('Costs') ? costs : ''}${show('Costs') ? donut : ''}${show('Efficiency') ? gauge : ''}</div>
       ${show('Costs') ? cum : ''}</div>`);
@@ -3709,6 +3758,8 @@ class AmpxHome extends HTMLElement {
     if (group) this.openGroup(group);
     if (index != null && this.events[index]) this.showEvent(this.events[index]);
     if (button.hasAttribute('data-approve-plan')) { void this.approvePlan(button); return; }
+    if (act === 'evt-pick') { const p = this._evPick || (this._evPick = {minutes:60,target:80}); p[button.dataset.k] = Number(button.dataset.v); this.renderCar(); return; }
+    if (act === 'evt-start' || act === 'evt-stop') { void this.evTimer(act === 'evt-start' ? 'start' : 'stop'); return; }
     if (button.hasAttribute('data-setup')) { this.openHub(button.dataset.first || 'power'); return; }
     if (act === 'hub') { this.openHub(); return; }
     if (act === 'reload') { this._reloaded = true; try { location.reload(true); } catch (e) { location.reload(); } return; }

@@ -138,7 +138,11 @@ SECTIONS: dict[str, dict[str, Any]] = {
         CONF_EV_PLUG: _entity("binary_sensor"),
         CONF_EV_TARGET: _entity("input_number", "number"),
         CONF_SL7_READY: _num(0, 23, 1, "h"),
-        CONF_EV_START: _entity("button"),
+        CONF_EV_START: _entity("button", "switch"),
+        CONF_EV_METHOD: sel.SelectSelector(sel.SelectSelectorConfig(options=EV_METHODS, mode=sel.SelectSelectorMode.DROPDOWN, translation_key="ev_method")),
+        CONF_EV_AMPS_ENTITY: _entity("number", "input_number"),
+        CONF_EV_AMPS: _num(1, 80, 1, "A"),
+        CONF_EV_PLUG_SWITCH: _entity("switch"),
         CONF_HOLIDAYS: _entity("calendar"),
         CONF_BATTERY_KWH: _num(1, 500, 0.1, "kWh"),
         CONF_EV_KWH: _num(1, 300, 0.1, "kWh"),
@@ -185,8 +189,90 @@ SECTIONS: dict[str, dict[str, Any]] = {
         CONF_FIT_EVENING_END: sel.TimeSelector(),
         CONF_FIT_MORNING_START: sel.TimeSelector(),
         CONF_FIT_MORNING_END: sel.TimeSelector(),
+        CONF_FLAT_RATE: _num(0, 200, 0.001, "c/kWh"),
+        CONF_FLAT_FIT: _num(0, 200, 0.001, "c/kWh"),
+        CONF_PRICE_BUY: _entity("sensor"),
+        CONF_PRICE_SELL: _entity("sensor"),
+        CONF_PRICE_SELL_NEGATIVE: sel.BooleanSelector(),
+        CONF_PRICE_CHEAP: _num(-100, 200, 0.1, "c/kWh"),
+        CONF_PRICE_PEAK: _num(0, 500, 0.1, "c/kWh"),
+    },
+    "tariff_type": {
+        CONF_RETAILER: sel.SelectSelector(
+            sel.SelectSelectorConfig(options=list(RETAILERS), mode=sel.SelectSelectorMode.DROPDOWN, translation_key="retailer")
+        ),
+        CONF_TARIFF_TYPE: sel.SelectSelector(
+            sel.SelectSelectorConfig(options=TARIFF_TYPES, mode=sel.SelectSelectorMode.LIST, translation_key="tariff_type")
+        ),
+        CONF_PLAN_NAME: sel.TextSelector(),
     },
 }
+# Setup wizard pages: just what AmpX needs to plan, the rest waits in the options.
+WIZARD: dict[str, tuple[str, ...]] = {
+    "battery": (CONF_SOC, CONF_BATTERY_KWH, CONF_RESERVE, CONF_BATT_MAX_KW),
+    "solar": (CONF_PV_TODAY, CONF_PV_TOMORROW),
+}
+# Forecast sensors of the common solar forecast integrations, offered when they exist.
+PV_GUESSES = {
+    CONF_PV_TODAY: ("sensor.solcast_pv_forecast_forecast_today", "sensor.energy_production_today"),
+    CONF_PV_TOMORROW: ("sensor.solcast_pv_forecast_forecast_tomorrow", "sensor.energy_production_tomorrow"),
+}
+TARIFF_COMMON = (CONF_SUPPLY, CONF_BILL_BUDGET)
+TARIFF_FIELDS: dict[str, tuple[str, ...]] = {
+    "flat": (CONF_FLAT_RATE, CONF_FLAT_FIT),
+    "dynamic": (CONF_PRICE_BUY, CONF_PRICE_SELL, CONF_PRICE_SELL_NEGATIVE, CONF_PRICE_CHEAP, CONF_PRICE_PEAK),
+}
+
+
+def tariff_keys(kind: str | None) -> tuple[str, ...]:
+    """Rate fields for a kind of plan. Time of use keeps every window and rate it always had."""
+    if kind in TARIFF_FIELDS:
+        return TARIFF_FIELDS[kind] + TARIFF_COMMON
+    return tuple(k for k in SECTIONS["tariff"] if not any(k in f for f in TARIFF_FIELDS.values()))
+
+
+def apply_retailer(data: dict[str, Any]) -> dict[str, Any]:
+    """A retailer names the plan and, for live-price retailers, sets the kind. Rates are never filled in."""
+    out = dict(data)
+    name, kind = RETAILERS.get(str(out.get(CONF_RETAILER) or "other"), ("", ""))
+    if kind == "dynamic":
+        out[CONF_TARIFF_TYPE] = "dynamic"
+    known = {n for n, _k in RETAILERS.values() if n} | {"", str(DEFAULTS[CONF_PLAN_NAME])}
+    if name and str(out.get(CONF_PLAN_NAME) or "") in known:
+        out[CONF_PLAN_NAME] = name
+    return out
+
+
+def guesses(hass, current: dict[str, Any]) -> dict[str, Any]:
+    """Suggested values for empty entity fields: solar forecast and live price sensors found in this home."""
+    out: dict[str, Any] = {}
+    if hass is None:
+        return out
+    for key, ids in PV_GUESSES.items():
+        if not current.get(key):
+            found = next((i for i in ids if hass.states.get(i) is not None), None)
+            if found:
+                out[key] = found
+    ids = sorted(st.entity_id for st in hass.states.async_all("sensor"))
+    for key, tail in ((CONF_PRICE_BUY, "_general_price"), (CONF_PRICE_SELL, "_feed_in_price")):
+        if not current.get(key):
+            found = next((i for i in ids if i.endswith(tail)), None)
+            if found:
+                out[key] = found
+    return out
+
+
+def fields_schema(keys, current: dict[str, Any], hass=None) -> vol.Schema:
+    """A form of the given option keys, with their selectors from SECTIONS."""
+    selectors = {k: v for section in SECTIONS.values() for k, v in section.items()}
+    hint = guesses(hass, current)
+    fields: dict[Any, Any] = {}
+    for key in keys:
+        value = current.get(key) or hint.get(key) or current.get(key, DEFAULTS.get(key))
+        if current.get(key) in (0, 0.0, False) and key not in hint:
+            value = current.get(key)
+        fields[vol.Optional(key, description={"suggested_value": value})] = selectors[key]
+    return vol.Schema(fields)
 CLEARABLE = {
     CONF_TTS_ENGINE, CONF_NOTIFY, CONF_AGENT, CONF_MODE, CONF_POWER, CONF_DURATION,
     CONF_CHARGE_TARGET, CONF_DISCHARGE_TARGET, CONF_STOP, CONF_PV_TODAY, CONF_PV_TOMORROW,
@@ -195,7 +281,8 @@ CLEARABLE = {
     CONF_AI_TASK, CONF_DOORBELL_CAMERA, CONF_ST_PV, CONF_ST_GRID, CONF_ST_BATT, CONF_ST_EV,
     CONF_ST_DAY_PV, CONF_ST_DAY_LOAD, CONF_ST_DAY_EXPORT, CONF_ST_DAY_IMPORT, CONF_EV_ENERGY,
     CONF_ST_DAY_CHARGE, CONF_ST_DAY_DISCHARGE, CONF_ST_LOAD, CONF_PV_NOW, CONF_SUMMARY, CONF_BEST_TIME,
-    CONF_PHOTO_EV, CONF_PHOTO_BATTERY, CONF_PHOTO_BG,
+    CONF_PHOTO_EV, CONF_PHOTO_BATTERY, CONF_PHOTO_BG, CONF_PRICE_BUY, CONF_PRICE_SELL,
+    CONF_EV_AMPS_ENTITY, CONF_EV_PLUG_SWITCH,
 }
 
 
@@ -207,7 +294,7 @@ FACE_HIDDEN = frozenset({
     CONF_EXPORT_MIN_SOC, CONF_HOUSE_RULE, CONF_EV_PRIORITY, CONF_EV_TRICKLE_KW, CONF_EXPORT_FLOOR,
     CONF_AUTO_TOPUP, CONF_AUTO_EXPORT, CONF_EV_GATE,
 })
-MENU = ["profile", "general", "gateway", "briefing", "house", "autopilot", "studio", "energy", "tariff",
+MENU = ["profile", "general", "gateway", "briefing", "house", "autopilot", "studio", "energy", "tariff_type", "tariff",
         "dash_alerts", "dash_car", "dash_tiles"]
 
 
@@ -223,8 +310,11 @@ def menu(current: dict[str, Any]) -> list[str]:
 def section_schema(section: str, current: dict[str, Any]) -> vol.Schema:
     fields: dict[Any, Any] = {}
     face = is_face(current)
+    keep = tariff_keys(current.get(CONF_TARIFF_TYPE)) if section == "tariff" else None
     for key, selector in SECTIONS[section].items():
         if face and key in FACE_HIDDEN:
+            continue
+        if keep is not None and key not in keep:
             continue
         value = current.get(key, DEFAULTS.get(key))
         marker = vol.Optional(key, description={"suggested_value": value})
@@ -280,14 +370,47 @@ def gateway_schema(hass, current: dict[str, Any], models: list[str]) -> vol.Sche
 class AmpXConfigFlow(ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
+    def __init__(self) -> None:
+        self._title = "AmpX"
+        self._opts: dict[str, Any] = dict(DEFAULTS)
+
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Setup wizard: name, battery, solar, tariff kind, rates. Every page can be skipped and
+        changed later in the options; AmpX starts in observe mode, so nothing is written yet."""
         if self._async_current_entries():
             return self.async_abort(reason="single_instance_allowed")
         if user_input is not None:
-            return self.async_create_entry(title=user_input[CONF_NAME], data={"schema": SCHEMA}, options=DEFAULTS)
+            self._title = user_input[CONF_NAME]
+            return await self.async_step_battery()
         return self.async_show_form(
             step_id="user",
             data_schema=vol.Schema({vol.Required(CONF_NAME, default="AmpX"): str}),
+        )
+
+    async def _page(self, step: str, keys, next_step, user_input) -> ConfigFlowResult:
+        if user_input is not None:
+            self._opts.update(clean(user_input))
+            return await next_step()
+        return self.async_show_form(step_id=step, data_schema=fields_schema(keys, self._opts, self.hass))
+
+    async def async_step_battery(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return await self._page("battery", WIZARD["battery"], self.async_step_solar, user_input)
+
+    async def async_step_solar(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return await self._page("solar", WIZARD["solar"], self.async_step_tariff_type, user_input)
+
+    async def async_step_tariff_type(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if user_input is not None:
+            self._opts = apply_retailer({**self._opts, **user_input})
+            return await self.async_step_tariff()
+        return self.async_show_form(step_id="tariff_type", data_schema=section_schema("tariff_type", self._opts))
+
+    async def async_step_tariff(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if user_input is not None:
+            self._opts.update(clean(user_input))
+            return self.async_create_entry(title=self._title, data={"schema": SCHEMA}, options=self._opts)
+        return self.async_show_form(
+            step_id="tariff", data_schema=fields_schema(tariff_keys(self._opts.get(CONF_TARIFF_TYPE)), self._opts, self.hass)
         )
 
     @staticmethod
@@ -375,8 +498,20 @@ class AmpXOptionsFlow(OptionsFlow):
     async def async_step_energy(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         return await self._section("energy", user_input)
 
+    async def async_step_tariff_type(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Kind of plan and retailer, then straight on to the rates that kind needs."""
+        if user_input is not None:
+            self._pending = apply_retailer({**self._current(), **user_input})
+            return await self.async_step_tariff()
+        return self.async_show_form(step_id="tariff_type", data_schema=section_schema("tariff_type", self._current()))
+
     async def async_step_tariff(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        return await self._section("tariff", user_input)
+        current = getattr(self, "_pending", None) or self._current()
+        if user_input is not None:
+            return self.async_create_entry(data={**current, **clean(user_input)})
+        return self.async_show_form(
+            step_id="tariff", data_schema=fields_schema(tariff_keys(current.get(CONF_TARIFF_TYPE)), current, self.hass)
+        )
 
     # Aura (dashboard) settings: stored with the panel's own, so both screens show one set.
     def _brain(self):

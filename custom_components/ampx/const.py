@@ -156,6 +156,12 @@ CONF_SL7_SCHEDULE = "sl7_schedule"
 CONF_SL7_READY = "sl7_ready_hour"
 CONF_BILL_BUDGET = "bill_budget"    # monthly bill budget in $; 0 = off (alert if projection exceeds it)
 CONF_SL7_STOP = "sl7_stop"            # button or switch that stops charging
+# How AmpX starts and stops charging when the car has no start/stop of its own (see ev_control.py)
+CONF_EV_METHOD = "ev_method"          # auto | switch | buttons | current | plug | timer
+EV_METHODS = ["auto", "switch", "buttons", "current", "plug", "timer"]
+CONF_EV_AMPS_ENTITY = "ev_amps_entity"  # number: charge current; 0 A stops, the set amps start
+CONF_EV_AMPS = "ev_amps"              # amps to start at
+CONF_EV_PLUG_SWITCH = "ev_plug_switch"  # smart plug or contactor on the charger supply
 CONF_EFFICIENCY = "battery_efficiency"
 CONF_ST_DAY_CHARGE = "studio_day_charge"
 CONF_ST_DAY_DISCHARGE = "studio_day_discharge"
@@ -196,6 +202,28 @@ CONF_FIT_MORNING = "fit_morning"
 CONF_FIT_OTHER = "fit_other"
 CONF_DEMAND_HIGH = "demand_rate_high"  # c/kW/day, high season; 0 = no demand charge
 CONF_DEMAND_LOW = "demand_rate_low"  # c/kW/day, other months
+# Kind of plan, and the retailer it came from. A retailer only fills the plan name and kind:
+# rates and windows always come from the person's own bill.
+CONF_TARIFF_TYPE = "tariff_type"
+TARIFF_TYPES = ["tou", "flat", "dynamic"]
+CONF_RETAILER = "retailer"
+RETAILERS: dict[str, tuple[str, str]] = {  # key -> (plan name, kind)
+    "agl": ("AGL", "tou"),
+    "globird": ("GloBird", "tou"),
+    "amber": ("Amber", "dynamic"),
+    "origin": ("Origin", "tou"),
+    "energyaustralia": ("EnergyAustralia", "tou"),
+    "red": ("Red Energy", "tou"),
+    "alinta": ("Alinta", "tou"),
+    "other": ("", ""),
+}
+CONF_FLAT_RATE = "rate_flat"
+CONF_FLAT_FIT = "fit_flat"
+CONF_PRICE_BUY = "price_buy_entity"  # live import price sensor (dynamic plans)
+CONF_PRICE_SELL = "price_sell_entity"  # live feed-in price sensor
+CONF_PRICE_SELL_NEGATIVE = "price_sell_negative"  # the feed-in sensor shows negative when you are paid
+CONF_PRICE_CHEAP = "price_cheap"  # c/kWh at or under which a slot counts as the cheap window
+CONF_PRICE_PEAK = "price_peak"  # c/kWh at or over which a slot counts as peak
 
 DEFAULTS: dict[str, object] = {
     # Every entity id is blank: pick yours under Configure. Rates and windows are an example
@@ -277,6 +305,10 @@ DEFAULTS: dict[str, object] = {
     CONF_EV_KWH: 60.0,
     CONF_EV_CHARGER_KW: 7.0,
     CONF_SL7_ENABLED: False,
+    CONF_EV_METHOD: "auto",
+    CONF_EV_AMPS_ENTITY: "",
+    CONF_EV_AMPS: 16.0,
+    CONF_EV_PLUG_SWITCH: "",
     CONF_SL7_TARGET: 80.0,
     CONF_SL7_MIN: 20.0,
     CONF_SL7_KWH: 60.0,
@@ -336,6 +368,15 @@ DEFAULTS: dict[str, object] = {
     CONF_FIT_OTHER: 5.0,
     CONF_DEMAND_HIGH: 0.0,
     CONF_DEMAND_LOW: 0.0,
+    CONF_TARIFF_TYPE: "tou",
+    CONF_RETAILER: "other",
+    CONF_FLAT_RATE: 30.0,
+    CONF_FLAT_FIT: 5.0,
+    CONF_PRICE_BUY: "",
+    CONF_PRICE_SELL: "",
+    CONF_PRICE_SELL_NEGATIVE: False,
+    CONF_PRICE_CHEAP: 15.0,
+    CONF_PRICE_PEAK: 40.0,
     CONF_SHOULDER_START: "10:00:00",
     CONF_SHOULDER_END: "14:00:00",
     CONF_PEAK_START: "16:00:00",

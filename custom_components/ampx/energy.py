@@ -12,6 +12,14 @@ from homeassistant.util import dt as dt_util
 
 from . import ladder, planner, safety, tariff
 from .const import (
+    CONF_FLAT_FIT,
+    CONF_FLAT_RATE,
+    CONF_PRICE_BUY,
+    CONF_PRICE_CHEAP,
+    CONF_PRICE_PEAK,
+    CONF_PRICE_SELL,
+    CONF_PRICE_SELL_NEGATIVE,
+    CONF_TARIFF_TYPE,
     CONF_ENGINE,
     ENGINE_AMPX,
     ENGINE_LABELS,
@@ -133,7 +141,11 @@ class EnergyBrain:
     # ---- inputs ---------------------------------------------------------
     def plan(self) -> tariff.Plan:
         o = self.brain.opts
+        kind = str(o.get(CONF_TARIFF_TYPE) or "tou")
         return tariff.Plan(
+            kind="flat" if kind == "flat" else "tou",
+            flat_rate=float(o.get(CONF_FLAT_RATE) or 0),
+            flat_fit=float(o.get(CONF_FLAT_FIT) or 0),
             high_season_peak=float(o[CONF_RATE_HIGH_PEAK]),
             low_season_peak=float(o[CONF_RATE_LOW_PEAK]),
             shoulder=float(o[CONF_RATE_SHOULDER]),
@@ -151,6 +163,29 @@ class EnergyBrain:
             demand_rate_high=float(o.get(CONF_DEMAND_HIGH) or 0),
             demand_rate_low=float(o.get(CONF_DEMAND_LOW) or 0),
         )
+
+    def _prices(self, key: str, now: datetime, negate: bool = False) -> list[tariff.Interval]:
+        entity_id = self.brain.opts.get(key)
+        state = self.hass.states.get(entity_id) if entity_id else None
+        if state is None:
+            return []
+        value = None if state.state in UNKNOWN else state.state
+        return tariff.parse_prices(value, dict(state.attributes), state.attributes.get("unit_of_measurement"),
+                                   now, negate=negate)
+
+    def tariff_now(self, now: datetime | None = None) -> tariff.FixedTOU:
+        """The tariff as it stands now. A dynamic plan reads its price sensors; without prices it
+        is the time-of-use plan, so a missing sensor never leaves AmpX without rates."""
+        o = self.brain.opts
+        plan = self.plan()
+        if o.get(CONF_TARIFF_TYPE) == "dynamic":
+            now = now or dt_util.now()
+            buy = self._prices(CONF_PRICE_BUY, now)
+            if buy:
+                sell = self._prices(CONF_PRICE_SELL, now, negate=bool(o.get(CONF_PRICE_SELL_NEGATIVE)))
+                return tariff.Dynamic(plan, buy, sell, float(o.get(CONF_PRICE_CHEAP) or 15),
+                                      float(o.get(CONF_PRICE_PEAK) or 40), self.is_holiday, now)
+        return tariff.FixedTOU(plan, self.is_holiday)
 
     def _num(self, key: str) -> float | None:
         entity_id = self.brain.opts.get(key)
@@ -196,8 +231,9 @@ class EnergyBrain:
         plan = self.plan()
         now = dt_util.now()
         holiday = self.is_holiday(now.date())
-        cur = tariff.period(now, plan, holiday)
-        change_at, change_to = tariff.next_change(now, plan, self.is_holiday)
+        tar = self.tariff_now(now)
+        cur = tar.period(now)
+        change_at, change_to = tar.next_change(now)
         bat_kwh = float(o[CONF_BATTERY_KWH])
         ev_kwh = float(o[CONF_EV_KWH])
         reserve = float(o[CONF_RESERVE])
@@ -217,9 +253,12 @@ class EnergyBrain:
         export_cover = tariff.export_kwh_to_cover(plan)
         data: dict[str, Any] = {
             "period": cur,
-            "import_rate": tariff.import_rate(now, plan, holiday),
-            "feed_in_rate": tariff.feed_in_rate(now, plan),
-            "fit_high": tariff.feed_in_rate(now, plan) >= plan.fit_evening > max(plan.fit_morning, plan.fit_off_peak),
+            "import_rate": round(tar.import_rate(now), 3),
+            "feed_in_rate": round(tar.feed_in_rate(now), 3),
+            "fit_high": tar.export_pays(now) if plan.kind != "tou" or not tar.deterministic
+            else tar.feed_in_rate(now) >= plan.fit_evening > max(plan.fit_morning, plan.fit_off_peak),
+            "tariff_type": "dynamic" if not tar.deterministic else plan.kind,
+            "prices_live": not tar.deterministic,
             "shoulder_window": f"{plan.shoulder_window[0]:02d}:00 to {plan.shoulder_window[1]:02d}:00",
             "next_period": change_to,
             "next_change": change_at,
@@ -406,7 +445,7 @@ class EnergyBrain:
         if tomorrow is None:
             tomorrow = self._tomorrow_estimate(self.hass.states.get(o.get(CONF_PV_TOMORROW) or ""))
         profile = self.profile or [self.house_kwh_day / 24] * 24
-        tar = tariff.FixedTOU(self.plan(), self.is_holiday)
+        tar = self.tariff_now(now)
         result = planner.current_plan((now, tar, soc, self.spec(), profile, left, tomorrow if tomorrow is not None else (fc_today or 0.0)),
                                       mpc_enabled=bool(o.get(CONF_MPC)))
         result["follow"] = bool(o.get(CONF_AP_PLANNER))
@@ -427,7 +466,7 @@ class EnergyBrain:
         if kwh is not None:
             last = e["last"]
             if last is not None and 0 <= kwh - last < 5:
-                e["cents"] += (kwh - last) * tariff.feed_in_rate(now, self.plan())
+                e["cents"] += (kwh - last) * self.tariff_now(now).feed_in_rate(now)
             e["last"] = kwh
         return e["cents"]
 
@@ -493,7 +532,7 @@ class EnergyBrain:
                                        self.plan(), self.house_kwh_day, self.supply_left(), self.profile)
         short = budget is not None and budget["house"] > budget["usable"]  # the house alone needs all that's left
         covered = self.supply_left() <= 0.004 or short
-        pays = tariff.export_pays(now, self.plan())
+        pays = self.tariff_now(now).export_pays(now)
         trickle = covered or not pays  # nothing worth exporting: just cover the EV and the house
         extra = float(o.get(CONF_EV_TRICKLE_KW) or 0.0) if trickle else float(o[CONF_EXPORT_KW])
         want = round(min(float(o.get(CONF_BATT_MAX_KW) or 10.0), ev + home + extra), 1)
@@ -572,10 +611,10 @@ class EnergyBrain:
         usable = None if soc is None else max(soc - res, 0.0) / 100 * cap
         live = self.brain.live_flows()
         held = (now - self._house_only_at).total_seconds() if self._house_only_at else float("inf")
-        period, pays = tariff.period(now, plan, self.is_holiday(now.date())), tariff.export_pays(now, plan)
+        tar = self.tariff_now(now)
+        period, pays = tar.period(now), tar.export_pays(now)
         before = now - timedelta(seconds=EDGE_S)
-        edge = (period != tariff.period(before, plan, self.is_holiday(before.date()))
-                or pays != tariff.export_pays(before, plan))
+        edge = (period != tar.period(before) or pays != tar.export_pays(before))
         inputs = ladder.Inputs(
             stale=self.stale_reason(now, forced or self.house_only),
             period=period,
@@ -757,7 +796,7 @@ class EnergyBrain:
         )
         if ok:
             await self.brain.speaker.push(
-                f"Evening export started at {plan.fit_evening:g}c/kWh.", title="AmpX energy"
+                f"Export started at {self.tariff_now().feed_in_rate(dt_util.now()):g}c/kWh.", title="AmpX energy"
             )
         if ok:
             self.dispatch_source, self._source_at = source, dt_util.now()

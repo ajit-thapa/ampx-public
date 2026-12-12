@@ -106,3 +106,11 @@ Pure modules are TDD'd in `tests/` (e.g. `test_appliances.py`, `test_ev_plan.py`
 - `backtest.py` replays each stored day (house kWh from the nightly record, actual and forecast solar from `solar.days`) over 48 h from a fixed 50% charge. Strategies: self-use, rules (today's planner deciding from forecast, scored on the actuals), oracle (hindsight best of the plans searched), and the built-in optimiser (`optimizer.backtest_strategy`), deciding from forecast and scored on the actuals. Figures compare strategies; they are not a bill.
 - `readiness.py` is the gate: 90 days of telemetry, load error ≤ 15%, 8 backtest weeks, MPC beating rules by ≥ 10%, zero SoC-floor breaches. A missing number is a blocker. States: `not_ready`, `ready`, `soaking`, `promoted` (the last two arrive with P2.5).
 - `Readiness` feature re-runs the backtest nightly at 03:30; `sensor.ampx_mpc_readiness` and `ampx/readiness` expose the result. Nothing here controls the battery.
+
+## Tariffs and EV control (0.55.0)
+
+- `tariff.Plan.kind` is `tou` or `flat`. A flat plan has one import and one feed-in rate, and every hour is the cheap period, so no hour is penalised.
+- `tariff.Dynamic` reads live price intervals (`parse_prices`, Amber `forecasts` or a `forecast`/`prices` list). A slot at or under `price_cheap` is the cheap period, at or over `price_peak` is peak. Hours with no price use the time-of-use plan. Its `plan.fit_evening_window` moves to the best feed-in window (`best_window`), so the rules planner exports when it pays most.
+- `EnergyManager.tariff_now()` returns the dynamic tariff when the type is `dynamic` and prices are live, otherwise the fixed plan. Readiness replays and `house_needs` still use the fixed plan.
+- `ev_control.pick_method` chooses how to start and stop charging: switch, buttons, current, plug or timer. `calls()` builds the service calls. `Session` is a charge timer: it stops at the end time or at the target %, and the automatic EV plan waits while it runs. Observe mode blocks writes; timer-only mode only notifies.
+- WS `ampx/ev_timer` (start, stop, status) drives the clock card on the car page.

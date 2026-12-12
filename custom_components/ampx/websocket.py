@@ -94,6 +94,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_bills)
     websocket_api.async_register_command(hass, ws_ui_get)
     websocket_api.async_register_command(hass, ws_car)
+    websocket_api.async_register_command(hass, ws_ev_timer)
     websocket_api.async_register_command(hass, ws_ui_set)
     websocket_api.async_register_command(hass, ws_orb)
     websocket_api.async_register_command(hass, ws_orb_ask)
@@ -141,6 +142,10 @@ def _profile(brain: AmpX) -> dict[str, Any]:
             "fitE": p.fit_evening, "fitM": p.fit_morning, "fitO": p.fit_off_peak, "supply": p.supply_charge,
             "sw": list(p.shoulder_window), "pw": list(p.peak_window), "few": list(p.fit_evening_window),
             "fmw": list(p.fit_morning_window), "months": list(p.high_months), "peak_days": p.peak_days,
+            "kind": o.get(CONF_TARIFF_TYPE) or "tou", "retailer": o.get(CONF_RETAILER) or "other",
+            "flat": p.flat_rate, "flatFit": p.flat_fit,
+            "buy": o.get(CONF_PRICE_BUY) or "", "sell": o.get(CONF_PRICE_SELL) or "",
+            "cheap": float(o.get(CONF_PRICE_CHEAP) or 15), "peak": float(o.get(CONF_PRICE_PEAK) or 40),
         },
     }
 
@@ -161,7 +166,7 @@ async def ws_overview(hass: HomeAssistant, connection, msg) -> None:
             "energy": _json_snapshot(brain.snapshot),
             "schedule": [
                 {"hour": h, "import": i, "feed_in": f}
-                for h, i, f in tariff.schedule(now.date(), brain.energy.plan(), brain.energy.is_holiday(now.date()))
+                for h, i, f in brain.energy.tariff_now(now).schedule(now.date())
             ],
             "hour": now.hour,
             "memories": [vars(m) for m in brain.book.items],
@@ -350,7 +355,10 @@ CONTROL_OPTIONS = {
     CONF_SL7_PEAK: vol.Any("", vol.Match(r"^\s*\d{1,2}\s*-\s*\d{1,2}\s*$")),
     **{k: vol.All(str, vol.Length(max=120)) for k in (
         CONF_SL7_POWER, CONF_SL7_VOLTAGE, CONF_SL7_CURRENT, CONF_SL7_CHARGING, CONF_SL7_PURE_RANGE,
-        CONF_SL7_TOTAL_RANGE, CONF_SL7_FUEL, CONF_SL7_SCHEDULE, CONF_SL7_STOP, CONF_EV_SOC, CONF_EV_PLUG, CONF_EV_START)},
+        CONF_SL7_TOTAL_RANGE, CONF_SL7_FUEL, CONF_SL7_SCHEDULE, CONF_SL7_STOP, CONF_EV_SOC, CONF_EV_PLUG, CONF_EV_START,
+        CONF_EV_AMPS_ENTITY, CONF_EV_PLUG_SWITCH)},
+    CONF_EV_METHOD: vol.In(EV_METHODS),
+    CONF_EV_AMPS: vol.All(vol.Coerce(float), vol.Range(min=1, max=80)),
 }
 
 
@@ -405,6 +413,11 @@ CONTROL_OPTIONS.update({
     **{key: _hour_opt for key in WINDOW_KEYS},
     CONF_PEAK_DAYS: vol.In(PEAK_DAYS),
     CONF_HIGH_MONTHS: _months_opt,
+    CONF_TARIFF_TYPE: vol.In(TARIFF_TYPES),
+    CONF_RETAILER: vol.In(list(RETAILERS)),
+    CONF_FLAT_RATE: _RATE, CONF_FLAT_FIT: _RATE,
+    CONF_PRICE_CHEAP: _RATE, CONF_PRICE_PEAK: _RATE,
+    CONF_PRICE_SELL_NEGATIVE: bool,
 })
 
 # Every entity AmpX reads, so one settings screen can wire the whole system (the config flow still works).
@@ -418,7 +431,7 @@ WIRING_OPTIONS = {
         CONF_SOC, CONF_MODE, CONF_PV_NOW, CONF_PV_TODAY, CONF_PV_TOMORROW,
         CONF_EV_ENERGY, CONF_EV_TARGET, CONF_WEATHER, CONF_NOTIFY,
         CONF_SUMMARY, CONF_BEST_TIME, CONF_HOLIDAYS,
-        CONF_PV_TODAY_ALT, CONF_PV_TOMORROW_ALT)},
+        CONF_PV_TODAY_ALT, CONF_PV_TOMORROW_ALT, CONF_PRICE_BUY, CONF_PRICE_SELL)},
     CONF_PV_SOURCE: vol.In(("primary", "alt", "blend")),
     CONF_PV_AUTO_SCALE: bool,
     CONF_PV_SCALE: vol.All(vol.Coerce(float), vol.Range(min=0, max=3)),
@@ -557,6 +570,29 @@ async def ws_plans_save(hass: HomeAssistant, connection, msg) -> None:
     brain.plans = plans
     brain.save()
     connection.send_result(msg["id"], {"plans": plans})
+
+
+# ---- EV charge timer -------------------------------------------------------------
+@websocket_api.websocket_command(
+    {vol.Required("type"): "ampx/ev_timer", vol.Required("action"): vol.In(("start", "stop", "status")),
+     vol.Optional("minutes"): vol.All(vol.Coerce(int), vol.Range(min=1, max=24 * 60)),
+     vol.Optional("target"): vol.All(vol.Coerce(float), vol.Range(min=1, max=100))}
+)
+@websocket_api.async_response
+async def ws_ev_timer(hass: HomeAssistant, connection, msg) -> None:
+    """Charge now and stop after a time or at a target charge, by whatever route the home has."""
+    brain = _brain(hass)
+    if brain is None:
+        connection.send_error(msg["id"], "not_loaded", "AmpX is not set up")
+        return
+    ev = brain.sealion7
+    if msg["action"] == "start":
+        out = await ev.start_timer(msg.get("minutes"), msg.get("target"))
+    elif msg["action"] == "stop":
+        out = await ev.stop_timer("stopped by you")
+    else:
+        out = {"ok": True}
+    connection.send_result(msg["id"], {**out, "timer": ev.timer_status(), "method": ev.method()})
 
 
 # ---- EV running costs ------------------------------------------------------------

@@ -16,8 +16,14 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.util import dt as dt_util
 
+from . import ev_control
 from .const import (
+    CONF_EV_AMPS,
+    CONF_EV_AMPS_ENTITY,
+    CONF_EV_CHARGER_KW,
+    CONF_EV_METHOD,
     CONF_EV_PLUG,
+    CONF_EV_PLUG_SWITCH,
     CONF_EV_SOC,
     CONF_EV_START,
     CONF_SL7_CHARGING,
@@ -56,6 +62,7 @@ from .sealion7 import (
 ENTITY_KEYS = (
     CONF_EV_SOC, CONF_EV_PLUG, CONF_SL7_POWER, CONF_SL7_VOLTAGE, CONF_SL7_CURRENT, CONF_SL7_CHARGING,
     CONF_SL7_PURE_RANGE, CONF_SL7_TOTAL_RANGE, CONF_SL7_FUEL, CONF_SL7_SCHEDULE, CONF_EV_START, CONF_SL7_STOP,
+    CONF_EV_AMPS_ENTITY, CONF_EV_PLUG_SWITCH,
 )
 COOLDOWN = timedelta(minutes=5)  # after a start/stop, leave the car alone this long
 ON_STATES = {"on", "home", "true", "connected", "charging"}
@@ -89,14 +96,19 @@ class Sealion7Feature(Feature):
         self.slow_alert: str | None = None
         self.last_action: dict[str, Any] | None = None
         self._cool_until: datetime | None = None
+        self.session: ev_control.Session | None = None  # the charge timer, when one runs
 
     # persistence -----------------------------------------------------------
     def load(self, data) -> None:
         data = data or {}
         self.last_action = data.get("last_action")
+        try:
+            self.session = ev_control.Session(**data["timer"]) if data.get("timer") else None
+        except TypeError:
+            self.session = None
 
     def dump(self) -> dict[str, Any]:
-        return {"last_action": self.last_action}
+        return {"last_action": self.last_action, "timer": self.session.as_dict() if self.session else None}
 
     # lifecycle -------------------------------------------------------------
     async def start(self) -> None:
@@ -185,13 +197,102 @@ class Sealion7Feature(Feature):
     def missing(self) -> list[str]:
         """Names of the core entities still unset."""
         o = self.opts
-        need = {"battery level": CONF_EV_SOC, "plug": CONF_EV_PLUG, "charging power": CONF_SL7_POWER,
-                "start": CONF_EV_START, "stop": CONF_SL7_STOP}
-        return [label for label, key in need.items() if not o.get(key)]
+        need = {"battery level": CONF_EV_SOC, "plug": CONF_EV_PLUG, "charging power": CONF_SL7_POWER}
+        out = [label for label, key in need.items() if not o.get(key)]
+        if self.method() == ev_control.TIMER:
+            out.append("a way to start and stop")
+        return out
+
+    # starting and stopping ------------------------------------------------
+    def method(self) -> str:
+        o = self.opts
+        return ev_control.pick_method(o.get(CONF_EV_METHOD), o.get(CONF_EV_START), o.get(CONF_SL7_STOP),
+                                      o.get(CONF_EV_AMPS_ENTITY), o.get(CONF_EV_PLUG_SWITCH))
+
+    def _calls(self, action: str) -> list[ev_control.Call]:
+        o = self.opts
+        amps_entity = o.get(CONF_EV_AMPS_ENTITY)
+        st = self._st(amps_entity)
+        amps_min = float(st.attributes.get("min") or 0) if st is not None else 0.0
+        return ev_control.calls(self.method(), action, start=o.get(CONF_EV_START), stop=o.get(CONF_SL7_STOP),
+                                amps_entity=amps_entity, amps=float(o.get(CONF_EV_AMPS) or 16), amps_min=amps_min,
+                                plug_switch=o.get(CONF_EV_PLUG_SWITCH))
+
+    async def _send(self, action: str) -> str | None:
+        """Start or stop charging by the route in use. None when there is nothing to press."""
+        sent = self._calls(action)
+        if not sent:
+            return None
+        try:
+            for domain, service, data in sent:
+                await self.hass.services.async_call(domain, service, data, blocking=True)
+        except HomeAssistantError as err:
+            return f"failed: {err}"
+        return "sent"
+
+    def _charger_kw(self) -> float:
+        o = self.opts
+        try:
+            return float(o.get(CONF_EV_CHARGER_KW) or 7.0)
+        except (TypeError, ValueError):
+            return 7.0
+
+    async def start_timer(self, minutes: int | None = None, target: float | None = None) -> dict[str, Any]:
+        """Charge now, then stop after ``minutes`` or at ``target`` %. Charges whatever the window,
+        because the person asked for it. Without a route AmpX can press, it only reminds them."""
+        now = dt_util.now()
+        method = self.method()
+        if method != ev_control.TIMER and self.blocked():
+            reason = "the inverter's own schedule decides" if self.blocked() == "external" else "AmpX is in observe mode"
+            return {"ok": False, "message": f"Not started: {reason}. Turn that off to let AmpX switch the charger."}
+        car = self.read_car()
+        try:
+            session = ev_control.Session.plan(now, method, soc=car.soc, kwh=self.config(now).kwh,
+                                              charger_kw=self._charger_kw(), minutes=minutes, target=target)
+        except ValueError as err:
+            return {"ok": False, "message": str(err).capitalize()}
+        result = await self._send(ev_control.START)
+        if result and result.startswith("failed"):
+            return {"ok": False, "message": f"Could not start charging: {result[8:]}"}
+        self.session = session
+        end = dt_util.parse_datetime(session.end)
+        name = self.opts.get("ev_name") or "EV"
+        if method == ev_control.TIMER:
+            await self.brain.speaker.push(f"Plug in {name} now. I'll tell you when to unplug at {end:%H:%M}.", title="AmpX EV")
+        self.last_action = {"action": "timer", "at": now.isoformat(), "reason": f"charge until {end:%H:%M}", "result": result or "reminder"}
+        self.brain.log("ev", f"{name} charge timer: {session.minutes} min, until {end:%H:%M}")
+        self.brain.save()
+        return {"ok": True, "message": f"Charging until {end:%H:%M}", "timer": session.progress(now, car.soc)}
+
+    async def stop_timer(self, why: str = "stopped") -> dict[str, Any]:
+        if self.session is None:
+            return {"ok": True, "message": "No charge timer running"}
+        method, self.session = self.session.method, None
+        result = None if self.blocked() and method != ev_control.TIMER else await self._send(ev_control.STOP)
+        name = self.opts.get("ev_name") or "EV"
+        if method == ev_control.TIMER or result is None:
+            await self.brain.speaker.push(f"Charge timer done ({why}). Unplug {name} now.", title="AmpX EV")
+        self.last_action = {"action": "timer_stop", "at": dt_util.now().isoformat(), "reason": why, "result": result or "reminder"}
+        self.brain.log("ev", f"{name} charge timer ended: {why}")
+        self.brain.save()
+        ok = not (result or "").startswith("failed")
+        return {"ok": ok, "message": f"Stopped: {why}" if ok else f"Could not stop charging: {result[8:]}"}
+
+    def timer_status(self, now: datetime | None = None) -> dict[str, Any] | None:
+        if self.session is None:
+            return None
+        car = self.car or self.read_car()
+        return self.session.progress(now or dt_util.now(), car.soc)
 
     # tick ------------------------------------------------------------------
     async def _tick(self, now: datetime) -> None:
         now = dt_util.as_local(now)
+        if self.session is not None:
+            # a charge timer the person started runs on its own; the automatic plan waits
+            why = self.session.done(now, self.read_car().soc)
+            if why:
+                await self.stop_timer(why)
+            return
         if not self.opts.get(CONF_EV_SOC):
             self.decision, self.car = None, None
             return
@@ -216,26 +317,12 @@ class Sealion7Feature(Feature):
         self.brain.save()
 
     async def _apply(self, action: str) -> str | None:
-        entity = self.opts.get(CONF_EV_START) if action == ACTION_START else self.opts.get(CONF_SL7_STOP)
-        if not entity:
-            return None
-        domain = entity.split(".")[0]
-        if domain == "switch":
-            service = "turn_on" if action == ACTION_START else "turn_off"
-        else:
-            service = "press"
-            domain = "button"
-        try:
-            await self.hass.services.async_call(domain, service, {"entity_id": entity}, blocking=True)
-        except HomeAssistantError as err:
-            return f"failed: {err}"
-        return "sent"
+        return await self._send(action)
 
     # panel -----------------------------------------------------------------
     def _ready_plan(self, soc, cfg):
         """Cheapest hours to reach the target by the configured 'ready by' time, when plugged in."""
         from .const import CONF_SL7_READY
-        from . import tariff
         from homeassistant.util import dt as dt_util
         ready = self.opts.get(CONF_SL7_READY)
         if ready in (None, "") or not self.brain.energy:
@@ -247,9 +334,8 @@ class Sealion7Feature(Feature):
         needed = energy_needed_kwh(soc, cfg)
         if not needed:
             return None
-        plan = self.brain.energy.plan()
         now = dt_util.now()
-        rates = [(h, imp) for h, imp, _ in tariff.schedule(now.date(), plan)]
+        rates = [(h, imp) for h, imp, _ in self.brain.energy.tariff_now(now).schedule(now.date())]
         charger = float(self.opts.get("ev_charger_kw") or cfg.max_kw or 7.0)
         p = cheapest_window(now, ready_hour, needed, charger, rates)
         return {"ready_hour": ready_hour, **{k: p[k] for k in ("hours", "cost", "short", "summary")}}
@@ -288,6 +374,9 @@ class Sealion7Feature(Feature):
             "slow_alert": self.slow_alert,
             "last_action": self.last_action,
             "ready": self._ready_plan(soc, cfg),
+            "method": self.method(),
+            "charger_kw": self._charger_kw(),
+            "timer": self.timer_status(),
             "entities": {key: self.opts.get(key) or "" for key in ENTITY_KEYS},
             "updated": dt_util.now().isoformat(),
         }
