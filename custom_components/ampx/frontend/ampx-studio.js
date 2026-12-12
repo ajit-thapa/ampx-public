@@ -788,117 +788,6 @@ class AmpXStudio extends HTMLElement {
       <text x="${W - R + 4}" y="${yp(maxP) + 10}" class="ax">${maxP.toFixed(0)}</text>`;
   }
 
-  // ---- BYD SEALION 7 (plug-in hybrid): own card set, same look as the EV view ----------
-  _sl7() { return (this._data && this._data.sealion7) || { configured: false, missing: [], warnings: [], entities: {} }; }
-  _sl7Action(s) {
-    if (!s.action) return "Waiting for data";
-    const lab = { start: "Start charging", stop: "Stop charging", hold: "Hold", none: "Unplugged" }[s.action] || s.action;
-    return s.enabled && !s.blocked ? lab : "Would: " + lab.toLowerCase();
-  }
-  _sl7Stats(s) {
-    const hrs = s.minutes_to_target;
-    return [
-      ["Power", s.charging && s.power_kw !== null ? fx(s.power_kw) + " kW" : "–", C.ev],
-      ["Voltage", s.voltage !== null && s.voltage !== undefined ? fx(s.voltage, 0) + " V" : "–", C.solar],
-      ["Current", s.current_a !== null && s.current_a !== undefined ? fx(s.current_a, 1) + " A" : "–", C.solar],
-      ["Pure EV range", s.pure_range_km !== null && s.pure_range_km !== undefined ? fx(s.pure_range_km, 0) + " km" : "–", C.shoulder],
-      ["Total range", s.total_range_km !== null && s.total_range_km !== undefined ? fx(s.total_range_km, 0) + " km" : "–", C.shoulder],
-      ["Fuel", s.fuel_pct !== null && s.fuel_pct !== undefined ? fx(s.fuel_pct, 0) + "%" : "–", C.off_peak],
-      ["To target", hrs === null || hrs === undefined ? "–" : hrs === 0 ? "reached" : fmtH(hrs / 60), C.off_peak],
-    ];
-  }
-  _viewSealion7() {
-    const s = this._sl7(), name = "BYD Sealion 7";
-    const hero = s.configured ? `<section class="grid">
-      <div class="card evhero wide"><div class="stage">
-          <div class="carbox"><div class="carpic nophoto">${carSvg("hero")}</div>
-            <div class="cartop"><span class="carname">${esc(name)}</span><span class="ctr"><span id="sl7-state" class="pill"></span></span></div>
-            <div class="carbar"><div class="barbg"><i id="sl7-fill"></i><u id="sl7-mark"></u></div>
-              <div class="barlbl"><b id="sl7-big"></b><span id="sl7-sub" class="muted"></span></div></div></div>
-          <div class="evside"><div class="stats" id="sl7-stats"></div></div></div></div>
-      <div class="card w6"><h2>Decision <span id="sl7-mode" class="pill"></span></h2>
-        <div class="big" id="sl7-action"></div>
-        <div class="muted" id="sl7-reason" style="margin:4px 0 8px"></div>
-        <div id="sl7-warn"></div><div id="sl7-slow"></div>
-        <div class="muted" id="sl7-last" style="margin-top:8px"></div></div>
-      ${this._sl7ControlCard(s)}
-      ${this._sl7SensorCard(s)}
-    </section>` : `<section class="grid">
-      <div class="card wide"><h2>${esc(name)}</h2><div class="muted" style="margin:6px 0 12px">Set the sensors and charger entities below. AmpX stays in observe mode until you turn on control.</div></div>
-      ${this._sl7ControlCard(s)}${this._sl7SensorCard(s)}</section>`;
-    return hero;
-  }
-  _sl7ControlCard(s) {
-    if (this._face()) return `<div class="card w6"><h2>Control</h2><div class="evnote">${icon("car")}<span><b>${esc(this._engineName())} is the brain.</b> AmpX presses nothing on the car and only shows its state.</span></div></div>`;
-    const t = s.target ?? 80, mn = s.min_soc ?? 20, kwh = s.kwh ?? 40;
-    return `<div class="card w6"><h2>Control</h2>
-      <div class="row"><span>Mode</span><div class="seg"><button data-sl7mode="observe" class="${s.enabled ? "" : "on"}">Observe</button><button data-sl7mode="control" class="${s.enabled ? "on" : ""}">Control</button></div></div>
-      <div class="muted" style="margin:0 0 8px">Observe shows what AmpX would do. Control lets AmpX press the car's start and stop.</div>
-      ${s.blocked ? `<div class="evnote">${icon("home")}<span>${s.blocked === "external" ? "The inverter's own schedule decides, so AmpX presses nothing on the car." : "AmpX is in observe mode (Battery, Observe only), so nothing is sent to the car."}</span></div>` : ""}
-      <div class="row"><span>Charge to</span><b id="sl7-target-big">${t}%</b></div>
-      <input type="range" id="sl7-target" min="20" max="100" step="1" value="${t}" class="slider">
-      <div class="seg" style="margin:8px 0">${[60, 80, 90, 100].map(v => `<button data-sl7tgt="${v}">${v}%</button>`).join("")}</div>
-      <div class="row"><span>Never below</span><input type="number" id="sl7-min" min="0" max="50" step="1" value="${mn}" style="width:90px"></div>
-      <div class="row"><span>Battery size (kWh)</span><input type="number" id="sl7-kwh" min="10" max="120" step="0.5" value="${kwh}" style="width:90px"></div>
-      <div class="row"><span>Cheap window<span class="muted"> blank follows your tariff</span></span><input type="text" id="sl7-window" value="${esc(s.window || "")}" placeholder="${esc(s.window_now || "10-14")}" style="width:90px"></div>
-      <div class="row"><span>Peak, no grid charging<span class="muted"> blank follows your tariff</span></span><input type="text" id="sl7-peak" value="${esc(s.peak || "")}" placeholder="${esc(s.peak_now || "none today")}" style="width:90px"></div>
-      <div class="seg" style="margin-top:8px"><button id="sl7-save">Save</button></div>
-      <div class="muted" id="sl7-msg" style="margin-top:6px"></div></div>`;
-  }
-  _sl7SensorCard(s) {
-    const labels = { ev_soc: "Battery level", ev_plug: "Plug", sl7_power: "Charging power", sl7_voltage: "Voltage",
-      sl7_current: "Current", sl7_charging: "Charging (on/off)", sl7_pure_range: "Pure EV range (km)",
-      sl7_total_range: "Total range (km)", sl7_fuel: "Fuel %", sl7_schedule: "Car's own schedule", ev_start_button: "Start charging", sl7_stop: "Stop charging" };
-    const e = s.entities || {};
-    return `<div class="card wide"><h2>Sensors and charger <span class="muted">entity IDs</span></h2>
-      <div class="muted" style="margin-bottom:8px">Missing: ${(s.missing || []).length ? esc(s.missing.join(", ")) : "none"}</div>
-      ${Object.keys(labels).map(k => `<div class="row"><span>${labels[k]}</span><input type="text" data-sl7ent="${k}" value="${esc(e[k] || "")}" placeholder="sensor.byd_sealion_7_…" style="width:min(340px,60vw)"></div>`).join("")}
-      <div class="seg" style="margin-top:8px"><button id="sl7-save-ents">Save sensors</button></div></div>`;
-  }
-  _paintSealion7() {
-    const q = s => this._root.querySelector(s); if (!q("#sl7-state")) return;
-    const s = this._sl7();
-    const state = s.charging ? "Charging" : s.plugged ? "Plugged in" : "Unplugged";
-    const pill = q("#sl7-state"); pill.textContent = state; pill.style.setProperty("--pc", s.charging ? C.shoulder : s.plugged ? C.off_peak : "#8a8279");
-    const live = s.enabled && !s.blocked;
-    const mode = q("#sl7-mode"); mode.textContent = live ? "Control" : "Observe"; mode.style.setProperty("--pc", live ? C.shoulder : "#8a8279");
-    const soc = s.soc ?? 0, tgt = s.target ?? 80;
-    const fill = q("#sl7-fill"); fill.style.width = Math.max(0, Math.min(soc, 100)) + "%"; fill.style.backgroundColor = s.charging ? C.shoulder : C.ev;
-    q("#sl7-mark").style.left = tgt + "%";
-    q("#sl7-big").textContent = s.soc === null || s.soc === undefined ? "–" : Math.round(soc) + "%";
-    q("#sl7-sub").textContent = (s.needed_kwh !== null && s.needed_kwh !== undefined ? `${fx(s.needed_kwh, 1)} kWh to ${tgt}%` : `target ${tgt}%`) + (s.charging ? " · ⚡ charging" : "");
-    q("#sl7-stats").innerHTML = this._sl7Stats(s).map(([l, v, col]) => `<div class="stat" style="border-color:${col}"><span class="muted">${l}</span><b>${v}</b></div>`).join("");
-    q("#sl7-action").textContent = this._sl7Action(s);
-    q("#sl7-reason").textContent = s.reason || "";
-    q("#sl7-warn").innerHTML = (s.warnings || []).map(w => `<div class="row"><span class="bad">⚠ ${esc(w)}</span></div>`).join("");
-    q("#sl7-slow").innerHTML = s.slow_alert ? `<div class="row"><span class="bad">⚠ ${esc(s.slow_alert)}</span></div>` : "";
-    const la = s.last_action;
-    q("#sl7-last").textContent = la ? `Last: ${la.action} at ${new Date(la.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} (${la.result})` : "No action sent yet.";
-  }
-  _wireSealion7() {
-    const q = s => this._root.querySelector(s);
-    const slider = q("#sl7-target"), big = q("#sl7-target-big");
-    if (slider) {
-      slider.oninput = () => { big.textContent = slider.value + "%"; };
-      this._root.querySelectorAll("[data-sl7tgt]").forEach(b => b.onclick = () => { slider.value = b.dataset.sl7tgt; big.textContent = slider.value + "%"; });
-    }
-    this._root.querySelectorAll("[data-sl7mode]").forEach(b => b.onclick = () => {
-      const want = b.dataset.sl7mode === "control";
-      if (want && !confirm("Let AmpX press the car's start and stop charging buttons?")) return;
-      this._saveOpts({ sl7_enabled: want }, "#sl7-msg");
-    });
-    const save = q("#sl7-save");
-    if (save) save.onclick = () => this._saveOpts({
-      sl7_target: Number(q("#sl7-target").value), sl7_min: Number(q("#sl7-min").value),
-      sl7_kwh: Number(q("#sl7-kwh").value), sl7_window: q("#sl7-window").value.trim(), sl7_peak: q("#sl7-peak").value.trim(),
-    }, "#sl7-msg");
-    const ents = q("#sl7-save-ents");
-    if (ents) ents.onclick = () => {
-      const o = {}; this._root.querySelectorAll("[data-sl7ent]").forEach(i => { o[i.dataset.sl7ent] = i.value.trim(); });
-      this._saveOpts(o, "#sl7-msg");
-    };
-  }
-
   _battWidgets() {
     const r = this._root, f = this._flows(), s = this._data.studio || {};
     const pf = this._pf(), EV = this._disc().ev;
@@ -2102,7 +1991,7 @@ function towerLevel(el, p, col) {
   const tf = el.querySelector(".tfl"); tf.style.y = y + "px"; tf.style.height = h + "px";
   el.querySelector(".twrap").style.transform = `translateY(${y + 2}px)`;
 }
-// Battery % chip and plug badge laid over the BYD photo
+// Battery % chip and plug badge laid over the car photo
 function carOverlay() {
   return `<div class="csoc"><span class="cbat"><i></i></span><b>–</b></div>
     <div class="cplug" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v5M15 2v5M6 7h12v3a6 6 0 0 1-12 0zM12 16v6"/></svg><span></span></div>`;

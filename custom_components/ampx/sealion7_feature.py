@@ -1,4 +1,4 @@
-"""BYD Sealion 7 feature: reads the car and charger, runs sealion7.decide, optionally starts or stops charging.
+"""EV charging feature: reads the car and charger, runs sealion7.decide, optionally starts or stops charging.
 
 Observe mode (the default) only computes and shows decisions. Control mode also presses the
 start/stop entities, unless the inverter's own schedule decides or AmpX as a whole is in observe mode.
@@ -212,7 +212,7 @@ class Sealion7Feature(Feature):
             return
         self._cool_until = now + COOLDOWN
         self.last_action = {"action": action, "at": now.isoformat(), "reason": self.decision.reason, "result": result}
-        self.brain.log("ev", f"Sealion 7 {action}: {self.decision.reason}")
+        self.brain.log("ev", f"{self.opts.get('ev_name') or 'EV'} {action}: {self.decision.reason}")
         self.brain.save()
 
     async def _apply(self, action: str) -> str | None:

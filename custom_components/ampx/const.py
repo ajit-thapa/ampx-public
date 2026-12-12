@@ -136,7 +136,8 @@ CONF_PHOTO_BATTERY = "photo_battery"
 CONF_PHOTO_BG = "photo_background"
 PHOTO_KINDS = {"ev": CONF_PHOTO_EV, "battery": CONF_PHOTO_BATTERY, "background": CONF_PHOTO_BG}
 CONF_EV_CHARGER_KW = "ev_charger_kw"
-# BYD Sealion 7 system (sealion7.py / sealion7_feature.py). SOC, plug and start reuse the EV keys above.
+# EV charging system (sealion7.py / sealion7_feature.py; the sl7_ keys keep their first names so
+# older installs upgrade untouched). SOC, plug and start reuse the EV keys above.
 CONF_SL7_ENABLED = "sl7_enabled"      # False = observe only (decisions shown, nothing sent to the car)
 CONF_SL7_TARGET = "sl7_target"
 CONF_SL7_MIN = "sl7_min"
@@ -276,7 +277,7 @@ DEFAULTS: dict[str, object] = {
     CONF_SL7_ENABLED: False,
     CONF_SL7_TARGET: 80.0,
     CONF_SL7_MIN: 20.0,
-    CONF_SL7_KWH: 40.0,
+    CONF_SL7_KWH: 60.0,
     CONF_SL7_WINDOW: "",  # blank: the tariff's cheap window
     CONF_SL7_PEAK: "",  # blank: the tariff's peak window
     CONF_SL7_POWER: "",

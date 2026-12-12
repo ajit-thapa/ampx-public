@@ -1,4 +1,4 @@
-"""BYD Sealion 7 (DM-i plug-in hybrid) charging system. Pure Python, no Home Assistant imports.
+"""EV charging system (battery EV or plug-in hybrid). Pure Python, no Home Assistant imports.
 
 Standalone from the home battery brain. Reads a snapshot of car + charger values and returns
 a decision. The caller applies it (start/stop charging) and publishes the telemetry.
@@ -23,9 +23,8 @@ ACTION_STOP = "stop"
 ACTION_HOLD = "hold"
 ACTION_NONE = "none"
 
-# Sealion 7 DM-i: usable battery ~ 40 kWh (LFP). Pure EV range roughly 6.5 km per % at full pack.
-BATTERY_KWH = 40.0
-# Single-phase wall connector set to 32 A at ~235 V gives ~7.2 kW ceiling; observed 6.6 kW / 30.2 A.
+# Fallback sizes when the owner sets none: a mid-size EV pack and a 32 A single-phase charger.
+BATTERY_KWH = 60.0
 MAX_CHARGE_KW = 7.2
 SLOW_RATIO = 0.8          # below 80% of expected power counts as slow
 SLOW_MINUTES = 5          # sustained for this long before we report it
@@ -46,7 +45,7 @@ class Window:
 class Config:
     target_soc: float = 80.0
     min_soc: float = 20.0                      # below this, charge outside the cheap window too (never in peak)
-    allowed: tuple[Window, ...] = (Window(10, 14),)   # grid-charge windows (AGL shoulder)
+    allowed: tuple[Window, ...] = (Window(10, 14),)   # grid-charge windows; the feature passes the tariff's
     peak: tuple[Window, ...] = (Window(14, 21),)      # never charge from grid here; empty on a day without peak
     kwh: float = BATTERY_KWH
     max_kw: float = MAX_CHARGE_KW
@@ -96,7 +95,7 @@ def decide(car: CarState, now: datetime, cfg: Config = Config()) -> Decision:
         act = ACTION_STOP if car.charging else ACTION_HOLD
         return Decision(act, cfg.target_soc, f"at target {cfg.target_soc:.0f}%", warnings)
 
-    if in_peak(now, cfg):  # hard rule: never from the grid in peak, even below minimum (the car has fuel)
+    if in_peak(now, cfg):  # hard rule: never from the grid in peak, even below minimum (a hybrid has fuel; a battery EV waits)
         act = ACTION_STOP if car.charging else ACTION_HOLD
         return Decision(act, cfg.target_soc, "peak rate, grid charging paused", warnings)
 

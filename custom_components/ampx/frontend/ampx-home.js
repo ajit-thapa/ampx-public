@@ -2084,9 +2084,9 @@ class AmpxHome extends HTMLElement {
       `<div class="ax-soc"><i style="--p:${soc ?? 0}%"></i></div><div class="ax-chips"><span class="ax-chip" style="--c:${charging ? 'var(--good)' : discharging ? 'var(--warn)' : 'var(--muted)'}">${charging ? `charging ${Math.abs(bkw).toFixed(1)} kW` : discharging ? `discharging ${bkw.toFixed(1)} kW` : 'idle'}</span></div>
        <div class="device-rows">${row('Stored',e.battery_stored != null ? kwh(e.battery_stored) : null,'neoess')}${row('Usable above reserve',e.battery_usable != null ? kwh(e.battery_usable) : null,'neoess')}${row('Room to full',e.battery_room != null ? kwh(e.battery_room) : null,'neoess')}${row('Lasts until',lasts,'neoess')}${row('Plan',plan.summary || null,'neoess')}</div>`,charging ? 'active' : '','battery','neoess');
 
-    // ---- SL7 charge ----
+    // ---- EV charge ----
     const evSoc = num(cfg.ev_soc) ?? sl.soc ?? e.ev_soc, evKw = Math.max(kw(cfg.ev_kw) ?? 0, 0), plugged = h?.states[cfg.ev_plug]?.state === 'on' || e.ev_plugged || evKw > 0.2;
-    const target = Number(cfg.target) || sl.target || 80, evCap = Number(cfg.ev_kwh) || 82.56, need = evSoc != null ? Math.max(0, (target - evSoc) / 100 * evCap) : null;
+    const target = Number(cfg.target) || sl.target || 80, evCap = Number(cfg.ev_kwh) || Number(sl.kwh) || 60, need = evSoc != null ? Math.max(0, (target - evSoc) / 100 * evCap) : null;
     const rateKw = evKw > 0.2 ? evKw : (Number(cfg.charger_kw) || 7.2), hrs = need != null ? need / rateKw : null;
     const gridKw = Math.max(kw(cfg.grid_kw) ?? 0, 0), fromGrid = evKw > 0.2 ? Math.min(1, gridKw / evKw) : (e.import_rate ?? 99) <= pc.cheap_c ? 1 : 0;
     const cRate = e.import_rate ?? 0, costNow = need != null ? need * fromGrid * cRate / 100 : null;

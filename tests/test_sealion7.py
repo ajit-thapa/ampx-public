@@ -66,9 +66,9 @@ def test_car_schedule_warns():
     assert any("scheduled" in w for w in d.warnings)
 
 def test_energy_and_time():
-    assert energy_needed_kwh(50.0) == 12.0      # 30% of 40 kWh
+    assert energy_needed_kwh(50.0) == 18.0      # 30% of the 60 kWh fallback
     assert energy_needed_kwh(None) is None
-    assert time_to_target_min(50.0) == 100      # 12 kWh / 7.2 kW
+    assert time_to_target_min(50.0) == 150      # 18 kWh / 7.2 kW
     assert time_to_target_min(90.0) == 0
 
 def test_slow_charge_reported_after_five_minutes():

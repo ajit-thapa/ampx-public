@@ -1,4 +1,4 @@
-"""Sealion 7 feature: tariff-following windows, observe by default, engine and observe gates."""
+"""EV charging feature: tariff-following windows, observe by default, engine and observe gates."""
 
 from datetime import datetime
 

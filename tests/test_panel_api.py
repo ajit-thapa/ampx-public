@@ -1,4 +1,4 @@
-"""What the panel reads and may change: engine, observe mode, journal, Sealion 7 windows, decision sensor."""
+"""What the panel reads and may change: engine, observe mode, journal, EV charge windows, decision sensor."""
 
 from datetime import datetime
 
