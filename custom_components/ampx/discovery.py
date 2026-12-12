@@ -22,6 +22,7 @@ from .const import (
     CONF_EV_SOC,
     CONF_EV_START,
     CONF_EXPORT_LIMIT,
+    CONF_GRID_STATUS,
     CONF_HOLIDAYS,
     CONF_MODE,
     CONF_MOTION,
@@ -46,6 +47,7 @@ from .const import (
     CONF_ST_PV,
     CONF_TARIFF_TYPE,
     CONF_TTS_ENGINE,
+    CONF_STORM_WARNING,
     CONF_WEATHER,
 )
 
@@ -158,6 +160,10 @@ RULES: dict[str, Rule] = {
                           avoid=r"forecast|descriptor|spike", prefer=r"feed_in_price"),
     # Live price rules
     CONF_EXPORT_LIMIT: Rule(("number",), match=r"export.*(limit|power)|feed.?in.*limit|grid.*export", avoid=CAR + r"|charger"),
+    # Grid and storm guard
+    CONF_GRID_STATUS: Rule(("binary_sensor", "sensor"), match=r"grid.?(status|state|connect|available|online|present)|on.?grid|off.?grid",
+                           avoid=CAR + r"|charger|power$|energy|export|import|price|tariff"),
+    CONF_STORM_WARNING: Rule(("binary_sensor",), match=r"storm|severe.?weather|thunder|lightning|weather.?warning"),
 }
 
 # Dashboard (Aura) fields, stored in brain.ui as "tile.key".

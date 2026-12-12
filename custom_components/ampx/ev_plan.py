@@ -45,4 +45,5 @@ def cheapest_window(now: datetime, ready_hour: int, needed_kwh: float, charger_k
     hrs = round(min(hours_needed, available), 2)
     summary = (f"Charge from {start:%H:%M} ({hrs:g} h, about ${cost:.2f})"
                if not short else f"Not enough time by {deadline:%H:%M}; start now and charge what you can.")
-    return {"hours": hrs, "cost": round(cost, 2), "start": start, "short": short, "summary": summary}
+    return {"hours": hrs, "cost": round(cost, 2), "start": start, "short": short, "summary": summary,
+            "slots": [slot for slot, _ in chosen]}

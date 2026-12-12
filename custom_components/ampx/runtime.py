@@ -79,6 +79,7 @@ from .heating import Heating
 from .journal import Journal
 from .learning import Learning
 from .consumption_feature import Consumption
+from .powerguard_feature import PowerGuard
 from .price_rules_feature import PriceRules
 from .readiness_feature import Readiness
 from .solar_feature import Solar
@@ -150,6 +151,7 @@ class AmpX:
         self.autopilot = Autopilot(self)
         self.sealion7 = Sealion7Feature(self)
         self.price_rules = PriceRules(self)
+        self.powerguard = PowerGuard(self)
         self._ai_calls: deque[datetime] = deque()
         self.snapshot: dict[str, Any] = {}
         self.health: list[str] = []
@@ -165,6 +167,7 @@ class AmpX:
             self.timeline, self.journal, self.routines, self.learning, self.motion_lights,
             self.heating, self.security, self.visitors, self.briefing, self.backup, self.autopilot,
             self.sealion7, self.household, self.solar, self.consumption, self.readiness, self.price_rules,
+            self.powerguard,
         )
 
     # ---- lifecycle ------------------------------------------------------

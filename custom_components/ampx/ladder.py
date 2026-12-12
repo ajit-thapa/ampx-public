@@ -35,8 +35,10 @@ MANUAL = "manual"
 PLAN = "plan"
 AUTOPILOT = "autopilot"
 PRICE_RULE = "price_rule"
+STORM = "storm"
+HOLD_SOC = "hold_soc"
 SELF = "self_consumption"
-RULES = (STALE, PEAK_GUARD, EV_GRID, RESERVE, HOUSE_RULE, EXPORT_CAP, MANUAL, PLAN, AUTOPILOT, PRICE_RULE, SELF)
+RULES = (STALE, PEAK_GUARD, EV_GRID, RESERVE, HOUSE_RULE, EXPORT_CAP, MANUAL, PLAN, AUTOPILOT, PRICE_RULE, STORM, HOLD_SOC, SELF)
 
 # actions
 HAND_BACK = "hand_back"            # stop any forced dispatch; the inverter runs itself
@@ -76,7 +78,7 @@ class Inputs:
     house_only: bool = False        # AmpX already runs the battery at house load
     held_s: float = float("inf")    # seconds since house-only began
     export_pays: bool = False       # feed-in is at the plan's best rate
-    source: str | None = None       # who started the running dispatch: MANUAL, PLAN, AUTOPILOT, PRICE_RULE or unknown
+    source: str | None = None       # who started the running dispatch: MANUAL, PLAN, AUTOPILOT, PRICE_RULE, STORM, HOLD_SOC or unknown
     edge: bool = False              # a tariff window changed in the last two minutes: scheduled stops run first
 
 
@@ -91,7 +93,7 @@ def evaluate(i: Inputs) -> Verdict:
     forced = i.mode in (CHARGE, DISCHARGE)
     # AmpX polices its own dispatch always, and any dispatch while it runs the battery. In Manual
     # or Advise someone else's dispatch only meets the hard limits: peak, reserve, the house's share.
-    ours = i.acting or i.house_only or i.source in (PLAN, AUTOPILOT, PRICE_RULE)
+    ours = i.acting or i.house_only or i.source in (PLAN, AUTOPILOT, PRICE_RULE, STORM, HOLD_SOC)
 
     # 1. readings can't be trusted
     if i.stale:
@@ -99,7 +101,7 @@ def evaluate(i: Inputs) -> Verdict:
         return Verdict(STALE, action, f"{i.stale}: the inverter runs the battery until readings return")
 
     # 2. peak: never charge the battery from the grid
-    if i.period == PEAK and i.mode == CHARGE and not i.edge:
+    if i.period == PEAK and i.mode == CHARGE and not i.edge and i.source != HOLD_SOC:
         return Verdict(PEAK_GUARD, STOP_CHARGE, "peak rate: no grid charging")
 
     guard = i.house_rule and i.period != SHOULDER and i.spare_kwh is not None
@@ -136,6 +138,10 @@ def evaluate(i: Inputs) -> Verdict:
             return Verdict(AUTOPILOT, action, "started by Autopilot")
         if i.source == PRICE_RULE:
             return Verdict(PRICE_RULE, action, "started by a live price rule")
+        if i.source == STORM:
+            return Verdict(STORM, action, "storm coming: filling the battery")
+        if i.source == HOLD_SOC:
+            return Verdict(HOLD_SOC, action, "holding the battery at its level")
         return Verdict(MANUAL, action, "started by hand or by another automation")
 
     # 7. nothing to do

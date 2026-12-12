@@ -128,6 +128,24 @@
           "export_limit_entity": "Inverter export limit (needed to stop solar export)"
         }
       },
+      "guard": {
+        "title": "Grid, storm and solar EV",
+        "description": "AmpX watches the grid, the weather and spare solar every 30 seconds. Shadow shows what it would do; Auto acts. An outage alert is always sent.",
+        "data": {
+          "guard_mode": "Mode",
+          "grid_status": "Grid status (binary sensor, grid voltage or inverter grid status)",
+          "outage_pause": "In an outage, pause exports and EV charging",
+          "storm_hold": "Fill the battery when a storm is coming",
+          "storm_target": "Storm hold fills the battery to",
+          "storm_warning": "Severe weather warning (optional binary sensor)",
+          "import_limit_kw": "Grid import limit (kW, 0 = off): the EV slows first, then the battery top-up",
+          "ev_mode": "EV charging",
+          "ev_volts": "Charger voltage",
+          "ev_phases": "Charger phases",
+          "ev_min_amps": "Charger minimum current",
+          "ev_max_amps": "Charger maximum current"
+        }
+      },
       "studio": {
         "title": "Energy Studio sources",
         "data": {
@@ -272,6 +290,7 @@
           "studio": "Energy Studio sources",
           "autopilot": "Autopilot (local AI energy plan)",
           "price_rules": "Live price rules",
+          "guard": "Grid, storm and solar EV",
           "gateway": "AI gateway",
           "dash_alerts": "Dashboard: energy alerts",
           "dash_car": "Dashboard: car tab",
@@ -440,6 +459,24 @@
           "export_limit_entity": "Inverter export limit (needed to stop solar export)"
         }
       },
+      "guard": {
+        "title": "Grid, storm and solar EV",
+        "description": "AmpX watches the grid, the weather and spare solar every 30 seconds. Shadow shows what it would do; Auto acts. An outage alert is always sent.",
+        "data": {
+          "guard_mode": "Mode",
+          "grid_status": "Grid status (binary sensor, grid voltage or inverter grid status)",
+          "outage_pause": "In an outage, pause exports and EV charging",
+          "storm_hold": "Fill the battery when a storm is coming",
+          "storm_target": "Storm hold fills the battery to",
+          "storm_warning": "Severe weather warning (optional binary sensor)",
+          "import_limit_kw": "Grid import limit (kW, 0 = off): the EV slows first, then the battery top-up",
+          "ev_mode": "EV charging",
+          "ev_volts": "Charger voltage",
+          "ev_phases": "Charger phases",
+          "ev_min_amps": "Charger minimum current",
+          "ev_max_amps": "Charger maximum current"
+        }
+      },
       "profile": {
         "title": "Your home",
         "description": "Names and photos used on the AmpX panel, plus extra sensors to show. Photos can also be uploaded from the panel (Settings).",
@@ -603,6 +640,8 @@
           "plan": "Day plan",
           "autopilot": "Autopilot",
           "price_rule": "Price rule",
+          "storm": "Storm hold",
+          "hold_soc": "Battery hold",
           "self_consumption": "Self-consumption"
         }
       },
@@ -724,6 +763,14 @@
         "current": "Charge current (0 A stops)",
         "plug": "Smart plug on the charger",
         "timer": "Timer only (AmpX tells you)"
+      }
+    },
+    "ev_mode": {
+      "options": {
+        "tariff": "Cheap window (AmpX's plan)",
+        "solar": "Solar only: spare solar, stops when there isn't enough",
+        "prefer_solar": "Prefer solar: spare solar, never below the minimum",
+        "ready_by": "Ready by: cheapest hours before the ready-by hour"
       }
     }
   }

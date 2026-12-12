@@ -118,3 +118,12 @@ def test_every_rule_is_listed_in_priority_order():
     assert L.RULES[:5] == (L.STALE, L.PEAK_GUARD, L.EV_GRID, L.RESERVE, L.HOUSE_RULE)
     assert L.RULES[-1] == L.SELF and len(set(L.RULES)) == len(L.RULES)
     assert L.WRITES == {L.HAND_BACK, L.STOP_CHARGE, L.HOUSE_ONLY, L.RESUME, L.STOP_DISCHARGE}
+
+
+def test_storm_and_hold_dispatches():
+    storm = v(period=SHOULDER, mode=L.CHARGE, source=L.STORM)
+    assert storm.rule == L.STORM and storm.action == L.TOPUP
+    assert v(period=PEAK, mode=L.CHARGE, source=L.STORM).action == L.STOP_CHARGE   # peak still wins over a storm
+    hold = v(period=PEAK, mode=L.CHARGE, source=L.HOLD_SOC)
+    assert hold.rule == L.HOLD_SOC and hold.action == L.TOPUP                      # a hold only keeps the level
+    assert v(stale="battery level missing", mode=L.CHARGE, source=L.HOLD_SOC, acting=False).action == L.HAND_BACK

@@ -17,11 +17,17 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.util import dt as dt_util
 
 from . import ev_control
+from . import powerguard as pg
 from .const import (
     CONF_EV_AMPS,
     CONF_EV_AMPS_ENTITY,
     CONF_EV_CHARGER_KW,
+    CONF_EV_MAX_A,
     CONF_EV_METHOD,
+    CONF_EV_MIN_A,
+    CONF_EV_MODE,
+    CONF_EV_PHASES,
+    CONF_EV_VOLTS,
     CONF_EV_PLUG,
     CONF_EV_PLUG_SWITCH,
     CONF_EV_SOC,
@@ -41,11 +47,13 @@ from .const import (
     CONF_SL7_TOTAL_RANGE,
     CONF_SL7_VOLTAGE,
     CONF_SL7_WINDOW,
+    CONF_SOC,
 )
 from .ev_plan import cheapest_window
 from . import tariff
 from .feature import Feature
 from .sealion7 import (
+    ACTION_HOLD,
     ACTION_START,
     ACTION_STOP,
     CarState,
@@ -55,6 +63,7 @@ from .sealion7 import (
     Window,
     decide,
     energy_needed_kwh,
+    in_peak,
     time_to_target_min,
 )
 
@@ -65,6 +74,8 @@ ENTITY_KEYS = (
     CONF_EV_AMPS_ENTITY, CONF_EV_PLUG_SWITCH,
 )
 COOLDOWN = timedelta(minutes=5)  # after a start/stop, leave the car alone this long
+SOLAR_HOLD_S = 180  # spare solar must stay above (or below) the charger's minimum this long to start (or stop)
+AMPS_EVERY = timedelta(seconds=60)  # charge current is changed at most this often
 ON_STATES = {"on", "home", "true", "connected", "charging"}
 RANGE = re.compile(r"^\s*(\d{1,2})\s*-\s*(\d{1,2})\s*$")
 
@@ -97,6 +108,10 @@ class Sealion7Feature(Feature):
         self.last_action: dict[str, Any] | None = None
         self._cool_until: datetime | None = None
         self.session: ev_control.Session | None = None  # the charge timer, when one runs
+        self.solar: dict[str, Any] | None = None  # solar mode: spare kW and the amps it gives
+        self._gate = pg.Hysteresis(SOLAR_HOLD_S)
+        self._amps_sent: float | None = None
+        self._amps_at: datetime | None = None
 
     # persistence -----------------------------------------------------------
     def load(self, data) -> None:
@@ -209,6 +224,48 @@ class Sealion7Feature(Feature):
         return ev_control.pick_method(o.get(CONF_EV_METHOD), o.get(CONF_EV_START), o.get(CONF_SL7_STOP),
                                       o.get(CONF_EV_AMPS_ENTITY), o.get(CONF_EV_PLUG_SWITCH))
 
+    def ev_mode(self) -> str:
+        mode = str(self.opts.get(CONF_EV_MODE) or pg.TARIFF)
+        return mode if mode in pg.EV_MODES else pg.TARIFF
+
+    def charger(self) -> pg.Charger:
+        o = self.opts
+        st = self._st(o.get(CONF_EV_AMPS_ENTITY))
+        try:
+            low, high = float(o.get(CONF_EV_MIN_A) or 6), float(o.get(CONF_EV_MAX_A) or 32)
+            volts, phases = float(o.get(CONF_EV_VOLTS) or 230), int(o.get(CONF_EV_PHASES) or 1)
+        except (TypeError, ValueError):
+            low, high, volts, phases = 6.0, 32.0, 230.0, 1
+        if st is not None:
+            try:
+                high = min(high, float(st.attributes.get("max") or high))
+                low = max(low, float(st.attributes.get("min") or 0))
+            except (TypeError, ValueError):
+                pass
+        return pg.Charger(volts=volts, phases=phases, min_a=low, max_a=max(high, low))
+
+    def amps_now(self) -> float | None:
+        """Charge current set on the charger, or the car's measured current."""
+        if self.method() == ev_control.CURRENT:
+            value = self._num(self.opts.get(CONF_EV_AMPS_ENTITY))
+            if value is not None:
+                return value
+        return self._num(self.opts.get(CONF_SL7_CURRENT))
+
+    async def set_amps(self, amps: float) -> str | None:
+        """Set the charge current (current route only). 0 stops."""
+        entity_id = self.opts.get(CONF_EV_AMPS_ENTITY)
+        if self.method() != ev_control.CURRENT or not entity_id:
+            return None
+        domain = entity_id.split(".")[0] if entity_id.split(".")[0] in ("number", "input_number") else "number"
+        try:
+            await self.hass.services.async_call(domain, "set_value", {"entity_id": entity_id, "value": float(amps)},
+                                                blocking=True)
+        except HomeAssistantError as err:
+            return f"failed: {err}"
+        self._amps_sent, self._amps_at = float(amps), dt_util.now()
+        return "sent"
+
     def _calls(self, action: str) -> list[ev_control.Call]:
         o = self.opts
         amps_entity = o.get(CONF_EV_AMPS_ENTITY)
@@ -302,6 +359,20 @@ class Sealion7Feature(Feature):
         self.slow_alert = self.watch.update(car, now, cfg)
         if self.slow_alert:
             self.brain.log("ev", self.slow_alert)
+        self.solar = None
+        guard = getattr(self.brain, "powerguard", None)
+        mode = self.ev_mode()
+        if guard is not None and guard.pauses():
+            self.decision = Decision(ACTION_STOP if car.charging else ACTION_HOLD, cfg.target_soc,
+                                     "grid outage: EV charging paused", self.decision.warnings)
+        elif mode in pg.SOLAR_MODES and self._below_min(car, cfg) is False:
+            if await self._solar_tick(now, car, cfg, mode, guard):
+                return
+        elif mode == pg.READY_BY and self._below_min(car, cfg) is False:
+            self.decision = self._ready_decision(now, car, cfg)
+        cap = guard.ev_cap(now) if guard is not None else None
+        if cap == 0 and self.decision.action == ACTION_START:
+            self.decision = Decision(ACTION_HOLD, cfg.target_soc, "grid import limit: EV waits", self.decision.warnings)
 
         action = self.decision.action
         if action not in (ACTION_START, ACTION_STOP) or not self.enabled() or self.blocked():
@@ -319,11 +390,79 @@ class Sealion7Feature(Feature):
     async def _apply(self, action: str) -> str | None:
         return await self._send(action)
 
+    # charging modes -------------------------------------------------------
+    @staticmethod
+    def _below_min(car: CarState, cfg: Config) -> bool | None:
+        """True below the car's minimum (the cheap-window plan charges it now), None when it can't tell
+        or there is nothing to charge, False when a charging mode may decide."""
+        if not car.plugged or car.soc is None or car.soc >= cfg.target_soc:
+            return None
+        return car.soc < cfg.min_soc
+
+    async def _solar_tick(self, now: datetime, car: CarState, cfg: Config, mode: str, guard) -> bool:
+        """Charge from spare solar. Returns True when it handled the car itself (current route)."""
+        live = self.brain.live_flows()
+        soc = self.brain.energy._num(CONF_SOC)
+        spare = pg.spare_kw(live["grid"], live["ev"], live["batt"], soc)
+        charger = self.charger()
+        peak = in_peak(now, cfg)
+        amps = pg.ev_amps(mode, spare, charger, peak=peak)
+        cap = guard.ev_cap(now) if guard is not None else None
+        if cap is not None:
+            amps = min(amps, cap) if cap >= charger.min_a else 0.0
+        self.solar = {"mode": mode, "spare_kw": round(spare, 2), "amps": amps, "min_a": charger.min_a,
+                      "max_a": charger.max_a, "kw": round(charger.kw(amps), 2)}
+        ts = now.timestamp()
+        go = self._gate.held("go", amps > 0, ts)
+        halt = self._gate.held("halt", amps == 0, ts)
+        name = "spare solar" if mode == pg.SOLAR else "solar first"
+        if amps > 0:
+            reason = f"{name}: {spare:.1f} kW spare, charging at {amps:g} A"
+            act = ACTION_START if (go or car.charging) else ACTION_HOLD
+        else:
+            reason = f"{name}: not enough spare solar ({spare:.1f} kW)" + (", peak rate" if peak else "")
+            act = ACTION_STOP if (halt and car.charging) else ACTION_HOLD
+        self.decision = Decision(act, cfg.target_soc, reason, self.decision.warnings if self.decision else [])
+        if self.method() != ev_control.CURRENT:
+            return False  # start/stop routes: the usual path presses the buttons, with its cooldown
+        if not self.enabled() or self.blocked():
+            return True
+        want = amps if (amps > 0 and (go or car.charging)) else (0.0 if halt else None)
+        if want is None:
+            return True
+        if want == 0 and not car.charging:
+            return True
+        last = self._amps_sent
+        if last is not None and abs(want - last) < pg.STEP_A:
+            return True
+        if self._amps_at and now - self._amps_at < AMPS_EVERY and want != 0:
+            return True
+        result = await self.set_amps(want)
+        if result:
+            self.last_action = {"action": "amps", "at": now.isoformat(), "reason": reason, "result": result}
+            self.brain.log("ev", f"{self.opts.get('ev_name') or 'EV'} {reason}" if want else f"{self.opts.get('ev_name') or 'EV'} stopped: {reason}")
+        return True
+
+    def _ready_decision(self, now: datetime, car: CarState, cfg: Config) -> Decision:
+        """Charge in the cheapest hours that reach the target by the ready time."""
+        warnings = self.decision.warnings if self.decision else []
+        plan = self._ready_plan(car.soc, cfg)
+        if not plan:
+            return self.decision or Decision(ACTION_HOLD, cfg.target_soc, "set a ready-by hour", warnings)
+        slots = plan.get("slots") or []
+        now_on = any(s <= now < s + timedelta(hours=1) for s in slots) or plan.get("short")
+        if now_on:
+            act = ACTION_HOLD if car.charging else ACTION_START
+            return Decision(act, cfg.target_soc, f"ready by {plan['ready_hour']}:00: charging in a cheap hour", warnings)
+        act = ACTION_STOP if car.charging else ACTION_HOLD
+        return Decision(act, cfg.target_soc, f"ready by {plan['ready_hour']}:00: {plan['summary']}", warnings)
+
     # panel -----------------------------------------------------------------
     def _ready_plan(self, soc, cfg):
         """Cheapest hours to reach the target by the configured 'ready by' time, when plugged in."""
-        from .const import CONF_SL7_READY
         from homeassistant.util import dt as dt_util
+
+        from .const import CONF_SL7_READY
         ready = self.opts.get(CONF_SL7_READY)
         if ready in (None, "") or not self.brain.energy:
             return None
@@ -338,7 +477,14 @@ class Sealion7Feature(Feature):
         rates = [(h, imp) for h, imp, _ in self.brain.energy.tariff_now(now).schedule(now.date())]
         charger = float(self.opts.get("ev_charger_kw") or cfg.max_kw or 7.0)
         p = cheapest_window(now, ready_hour, needed, charger, rates)
-        return {"ready_hour": ready_hour, **{k: p[k] for k in ("hours", "cost", "short", "summary")}}
+        return {"ready_hour": ready_hour, "slots": p.get("slots") or [],
+                **{k: p[k] for k in ("hours", "cost", "short", "summary")}}
+
+    def _ready_view(self, soc, cfg):
+        plan = self._ready_plan(soc, cfg)
+        if plan:
+            plan = {**plan, "slots": [f"{s:%H:%M}" for s in plan.get("slots") or []]}
+        return plan
 
     def status(self) -> dict[str, Any]:
         cfg = self.config()
@@ -373,7 +519,9 @@ class Sealion7Feature(Feature):
             "warnings": d.warnings if d else [],
             "slow_alert": self.slow_alert,
             "last_action": self.last_action,
-            "ready": self._ready_plan(soc, cfg),
+            "ready": self._ready_view(soc, cfg),
+            "ev_mode": self.ev_mode(),
+            "solar": self.solar,
             "method": self.method(),
             "charger_kw": self._charger_kw(),
             "timer": self.timer_status(),

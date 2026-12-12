@@ -97,6 +97,24 @@ SECTIONS: dict[str, dict[str, Any]] = {
         CONF_RULES_CHARGE_TO: _num(20, 100, 1, "%"),
         CONF_EXPORT_LIMIT: _entity("number"),
     },
+    "guard": {
+        CONF_GUARD_MODE: sel.SelectSelector(
+            sel.SelectSelectorConfig(options=RULES_MODES, mode=sel.SelectSelectorMode.LIST, translation_key="price_rules_mode")
+        ),
+        CONF_GRID_STATUS: _entity("binary_sensor", "sensor"),
+        CONF_OUTAGE_PAUSE: sel.BooleanSelector(),
+        CONF_STORM_HOLD: sel.BooleanSelector(),
+        CONF_STORM_TARGET: _num(20, 100, 1, "%"),
+        CONF_STORM_WARNING: _entity("binary_sensor"),
+        CONF_IMPORT_LIMIT: _num(0, 100, 0.1, "kW"),
+        CONF_EV_MODE: sel.SelectSelector(
+            sel.SelectSelectorConfig(options=EV_MODES, mode=sel.SelectSelectorMode.LIST, translation_key="ev_mode")
+        ),
+        CONF_EV_VOLTS: _num(100, 480, 1, "V"),
+        CONF_EV_PHASES: sel.SelectSelector(sel.SelectSelectorConfig(options=["1", "3"], mode=sel.SelectSelectorMode.LIST)),
+        CONF_EV_MIN_A: _num(1, 32, 1, "A"),
+        CONF_EV_MAX_A: _num(6, 80, 1, "A"),
+    },
     "profile": {
         CONF_NAME_BATTERY: sel.TextSelector(),
         CONF_NAME_EV: sel.TextSelector(),
@@ -284,7 +302,7 @@ FACE_HIDDEN = frozenset({
     CONF_EXPORT_MIN_SOC, CONF_HOUSE_RULE, CONF_EV_PRIORITY, CONF_EV_TRICKLE_KW, CONF_EXPORT_FLOOR,
     CONF_AUTO_TOPUP, CONF_AUTO_EXPORT, CONF_EV_GATE,
 })
-MENU = ["profile", "general", "gateway", "briefing", "house", "autopilot", "price_rules", "studio", "energy", "tariff_type", "tariff",
+MENU = ["profile", "general", "gateway", "briefing", "house", "autopilot", "price_rules", "guard", "studio", "energy", "tariff_type", "tariff",
         "dash_alerts", "dash_car", "dash_tiles"]
 
 
@@ -294,7 +312,7 @@ def is_face(current: dict[str, Any]) -> bool:
 
 def menu(current: dict[str, Any]) -> list[str]:
     """Options pages; Autopilot is gone while an external engine plans."""
-    return [m for m in MENU if not (m in ("autopilot", "price_rules") and is_face(current))]
+    return [m for m in MENU if not (m in ("autopilot", "price_rules", "guard") and is_face(current))]
 
 
 def section_keys(section: str, current: dict[str, Any]) -> list[str]:
@@ -428,7 +446,7 @@ def dash_schema(category: str, current: dict[str, Any]) -> vol.Schema:
 
 
 # The first-install wizard walks every settings page, in the order of the options menu.
-SETUP_PAGES = ("profile", "general", "gateway", "briefing", "house", "autopilot", "price_rules", "studio", "energy",
+SETUP_PAGES = ("profile", "general", "gateway", "briefing", "house", "autopilot", "price_rules", "guard", "studio", "energy",
                "tariff_type", "tariff", "dash_alerts", "dash_car", "dash_tiles")
 
 
@@ -491,7 +509,7 @@ class AmpXConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_create_entry(title=self._title, data=data, options=self._opts)
 
     async def _next(self, done: str | None) -> ConfigFlowResult:
-        pages = [p for p in SETUP_PAGES if not (p in ("autopilot", "price_rules") and is_face(self._opts))]
+        pages = [p for p in SETUP_PAGES if not (p in ("autopilot", "price_rules", "guard") and is_face(self._opts))]
         later = pages[pages.index(done) + 1:] if done in pages else pages
         if not later:
             return self._finish()
@@ -534,6 +552,9 @@ class AmpXConfigFlow(ConfigFlow, domain=DOMAIN):
 
     async def async_step_price_rules(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         return await self._page("price_rules", user_input)
+
+    async def async_step_guard(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return await self._page("guard", user_input)
 
     async def async_step_studio(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         return await self._page("studio", user_input)
@@ -622,6 +643,9 @@ class AmpXOptionsFlow(OptionsFlow):
 
     async def async_step_price_rules(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         return await self._section("price_rules", user_input)
+
+    async def async_step_guard(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return await self._section("guard", user_input)
 
     async def async_step_studio(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         return await self._section("studio", user_input)

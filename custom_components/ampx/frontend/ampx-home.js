@@ -1194,6 +1194,12 @@ class AmpxHome extends HTMLElement {
         n('topup_kw','Top-up power','kW'), n('export_kw','Export power','kW'), n('export_floor_soc','Stop exporting at','%'),
         b('ev_priority','Pause export while the car charges'), b('house_off_grid','Never buy for the house outside the window'),
         n('ev_trickle_kw','Trickle export','kW')]},
+      guard:{title:'Grid, storm & solar EV', store:'opt', fields:[
+        sel('guard_mode','Guard',['off','shadow','auto']), e('grid_status','Grid status'), b('outage_pause','In an outage, pause exports and EV'),
+        b('storm_hold','Fill the battery before a storm'), n('storm_target','Storm hold fills to','%'), e('storm_warning','Severe weather warning','binary_sensor'),
+        n('import_limit_kw','Grid import limit (0 = off)','kW'),
+        sel('ev_mode','EV charging',['tariff','solar','prefer_solar','ready_by']), n('ev_volts','Charger voltage','V'),
+        sel('ev_phases','Charger phases',['1','3']), n('ev_min_amps','Charger minimum','A'), n('ev_max_amps','Charger maximum','A')]},
       assistant:{title:'Assistant & AI', store:'opt', fields:[
         t('gateway_url','AI gateway URL (blank = use the agent)'), t('gateway_model','Gateway model'),
         e('conversation_agent','Conversation agent','conversation'), n('ai_per_hour','AI calls an hour'),
@@ -1538,6 +1544,51 @@ class AmpxHome extends HTMLElement {
         catch (e) { this._prReplay = {error: e.message || String(e)}; }
         finally { this._prReplayBusy = false; }
       }
+    } catch (e) { this.toast(e.message || String(e)); }
+    this.render();
+  }
+  /* Grid, storm and solar EV guard: outage, storm hold, battery hold, import limit, EV mode. */
+  ampxGuard() {
+    if (!this.shown('plan','Grid guard')) return '';
+    if (this._hass && !this._gdBusy && (!this._gdAt || Date.now() - this._gdAt > 30000)) {
+      this._gdBusy = true;
+      this._hass.callWS({type:'ampx/guard'}).then(r => { this._gd = r; }).catch(() => {})
+        .finally(() => { this._gdBusy = false; this._gdAt = Date.now(); this.invalidate?.(); this.queue?.(); });
+    }
+    const r = this._gd; if (!r || r.mode === 'off') return '';
+    const modeWord = {shadow:'Shadow: shows, never acts', auto:'Auto: acts'}[r.mode] || r.mode;
+    const evWord = {tariff:'Cheap window', solar:'Solar only', prefer_solar:'Prefer solar', ready_by:'Ready by'};
+    const chip = (text, c) => `<span class="ax-chip"${c ? ` style="--c:${c}"` : ''}>${escapeHTML(text)}</span>`;
+    const grid = r.outage ? chip('Grid out', 'var(--bad)') : (r.has_grid_status ? chip('Grid on', 'var(--good)') : chip('No grid status sensor'));
+    const storm = r.storm ? chip('Storm hold', 'var(--warn)') : '';
+    const hold = r.hold ? chip(r.hold_until ? `Held until ${new Date(r.hold_until).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}` : 'Battery held', 'var(--accent)') : '';
+    const cap = r.import_limit > 0 ? chip(`Import ${(r.grid_kw ?? 0).toFixed(1)} / ${r.import_limit} kW`, r.grid_kw > r.import_limit ? 'var(--warn)' : '') : '';
+    const s = r.solar;
+    const solar = s ? `<p style="margin:6px 0;font-size:13px">EV: <b>${s.amps > 0 ? `${s.amps} A (${s.kw} kW)` : 'waiting for solar'}</b> · ${s.spare_kw} kW spare</p>` : '';
+    const notes = (r.notes || []).map(n => `<p style="margin:4px 0;font-size:13px">${escapeHTML(n)}</p>`).join('');
+    const evs = Object.entries(evWord).map(([k, w]) => `<button class="evt-chip" data-act="gd-ev" data-v="${k}"${r.ev_mode === k ? ' aria-pressed="true"' : ''}>${escapeHTML(w)}</button>`).join('');
+    const holdBtns = r.hold
+      ? '<button class="evt-chip" data-act="gd-hold" data-v="off">Release battery</button>'
+      : '<button class="evt-chip" data-act="gd-hold" data-v="on">Hold battery</button><button class="evt-chip" data-act="gd-hold" data-v="on" data-m="120">Hold 2 h</button>';
+    const toggle = r.mode !== 'auto' ? '<button class="evt-chip" data-act="gd-mode" data-v="auto">Turn on</button>' : '<button class="evt-chip" data-act="gd-mode" data-v="shadow">Shadow only</button>';
+    const body = `<div class="ax-chips">${chip(modeWord, r.mode === 'auto' ? 'var(--good)' : 'var(--warn)')}${grid}${storm}${hold}${cap}</div>
+      ${notes}${solar}
+      <div class="cv-card"><div style="font-size:13px;color:var(--muted);margin-bottom:6px">EV charging</div><div class="evt-row">${evs}</div>
+      <div class="evt-row" style="margin-top:10px">${holdBtns}${toggle}</div></div>
+      ${!r.has_grid_status ? '<p class="ax-note">Pick a grid status sensor in Settings → Grid, storm and solar EV to get outage alerts.</p>' : ''}`;
+    return this.block('Grid, storm and solar EV','shield',body);
+  }
+  async guardAct(act, button) {
+    if (!this._hass) return;
+    const msg = {type:'ampx/guard_set'};
+    if (act === 'gd-hold') { msg.hold = button.dataset.v === 'on'; if (button.dataset.m) msg.minutes = Number(button.dataset.m); }
+    else if (act === 'gd-mode') msg.mode = button.dataset.v;
+    else if (act === 'gd-ev') msg.ev_mode = button.dataset.v;
+    try {
+      const out = await this._hass.callWS(msg);
+      if (out.message) this.toast(out.message);
+      if (out.mode) this._gd = out;
+      this._gdAt = 0;
     } catch (e) { this.toast(e.message || String(e)); }
     this.render();
   }
@@ -2119,7 +2170,7 @@ class AmpxHome extends HTMLElement {
     const phone = typeof matchMedia === 'function' && matchMedia('(max-width:700px)').matches;
     const more = this.ampxForecast(d) + this.ampxHistory();
     const moreBlock = more ? `<details class="ax-more"${phone ? '' : ' open'}><summary>${T('Forecast & history')}</summary>${more}</details>` : '';
-    return this.ampxNeeds() + this.ampxReadiness() + this.setupCard() + this.ampxAlerts(d) + this.ampxPriceRules() + this.block('Solar','sun',today + this.ampxSolar(d)) + this.ampxPlan(d) + this.ampxBill(d) + moreBlock;
+    return this.ampxNeeds() + this.ampxReadiness() + this.setupCard() + this.ampxAlerts(d) + this.ampxPriceRules() + this.ampxGuard() + this.block('Solar','sun',today + this.ampxSolar(d)) + this.ampxPlan(d) + this.ampxBill(d) + moreBlock;
   }
   ampxAdvice(d) {
     const adv = [...(d.advice || []).map(a=>[a.level === 'warn' ? 'bad' : 'good', a.text + (a.why ? ` · ${a.why}` : '')]), ...(d.health || []).map(h=>['bad', h])];
@@ -3713,6 +3764,7 @@ class AmpxHome extends HTMLElement {
     if (button.hasAttribute('data-approve-plan')) { void this.approvePlan(button); return; }
     if (act === 'evt-pick') { const p = this._evPick || (this._evPick = {minutes:60,target:80}); p[button.dataset.k] = Number(button.dataset.v); this.renderCar(); return; }
     if (act && act.startsWith('pr-')) { void this.priceRulesAct(act, button); return; }
+    if (act && act.startsWith('gd-')) { void this.guardAct(act, button); return; }
     if (act === 'evt-start' || act === 'evt-stop') { void this.evTimer(act === 'evt-start' ? 'start' : 'stop'); return; }
     if (button.hasAttribute('data-setup')) { this.openHub(button.dataset.first || 'power'); return; }
     if (act === 'hub') { this.openHub(); return; }

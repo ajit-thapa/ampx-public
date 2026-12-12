@@ -108,3 +108,15 @@ def test_whole_words_only():
 
 def test_empty_home_finds_nothing():
     assert discover([]) == {}
+
+
+def test_finds_grid_status_and_storm_warning():
+    from custom_components.ampx.const import CONF_GRID_STATUS, CONF_STORM_WARNING
+    ents = [
+        Ent("sensor.inverter_grid_power", "Grid power", "power", "W"),
+        Ent("sensor.inverter_grid_status", "Grid status", None, None),
+        Ent("binary_sensor.bom_severe_weather_warning", "Severe weather warning", None, None),
+    ]
+    found = discover(ents)
+    assert found[CONF_GRID_STATUS] == "sensor.inverter_grid_status"
+    assert found[CONF_STORM_WARNING] == "binary_sensor.bom_severe_weather_warning"

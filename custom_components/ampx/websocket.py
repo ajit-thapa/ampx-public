@@ -98,6 +98,8 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_price_rules)
     websocket_api.async_register_command(hass, ws_price_rules_save)
     websocket_api.async_register_command(hass, ws_price_rules_replay)
+    websocket_api.async_register_command(hass, ws_guard)
+    websocket_api.async_register_command(hass, ws_guard_set)
     websocket_api.async_register_command(hass, ws_ui_set)
     websocket_api.async_register_command(hass, ws_orb)
     websocket_api.async_register_command(hass, ws_orb_ask)
@@ -450,6 +452,21 @@ WIRING_OPTIONS = {
 WIRING_OPTIONS[CONF_GW_URL] = vol.All(vol.Coerce(str), vol.Strip, vol.Length(max=300))
 WIRING_OPTIONS[CONF_GW_MODEL] = vol.All(vol.Coerce(str), vol.Strip, vol.Length(max=120))
 CONTROL_OPTIONS.update(WIRING_OPTIONS)
+_GUARD_ENT = vol.Any("", None, vol.All(vol.Coerce(str), vol.Strip, vol.Match(r"^(binary_sensor|sensor)\.[a-z0-9_]+$")))
+CONTROL_OPTIONS.update({
+    CONF_GUARD_MODE: vol.In(("off", "shadow", "auto")),
+    CONF_EV_MODE: vol.In(("tariff", "solar", "prefer_solar", "ready_by")),
+    CONF_EV_VOLTS: vol.All(vol.Coerce(float), vol.Range(min=100, max=480)),
+    CONF_EV_PHASES: vol.All(vol.Coerce(str), vol.In(("1", "3"))),
+    CONF_EV_MIN_A: vol.All(vol.Coerce(float), vol.Range(min=1, max=32)),
+    CONF_EV_MAX_A: vol.All(vol.Coerce(float), vol.Range(min=6, max=80)),
+    CONF_IMPORT_LIMIT: vol.All(vol.Coerce(float), vol.Range(min=0, max=100)),
+    CONF_STORM_HOLD: bool,
+    CONF_STORM_TARGET: vol.All(vol.Coerce(float), vol.Range(min=20, max=100)),
+    CONF_STORM_WARNING: _GUARD_ENT,
+    CONF_GRID_STATUS: _GUARD_ENT,
+    CONF_OUTAGE_PAUSE: bool,
+})
 
 _BAND = vol.Schema({
     vol.Required("from"): vol.All(vol.Coerce(int), vol.Range(min=0, max=23)),
@@ -1160,3 +1177,53 @@ async def ws_readiness(hass: HomeAssistant, connection, msg) -> None:
         connection.send_error(msg["id"], "not_loaded", "AmpX is not set up")
         return
     connection.send_result(msg["id"], brain.readiness.status())
+
+
+# ---- grid and storm guard ---------------------------------------------------------
+def _guard_payload(brain) -> dict[str, Any]:
+    from .const import CONF_GRID_STATUS, CONF_WEATHER
+
+    ev = brain.sealion7
+    return {**brain.powerguard.status(), "ev_mode": ev.ev_mode(), "solar": ev.solar,
+            "has_grid_status": bool(brain.opts.get(CONF_GRID_STATUS)), "has_weather": bool(brain.opts.get(CONF_WEATHER))}
+
+
+@websocket_api.websocket_command({vol.Required("type"): "ampx/guard"})
+@websocket_api.async_response
+async def ws_guard(hass: HomeAssistant, connection, msg) -> None:
+    """Grid outage, storm hold, battery hold, import limit and the EV charging mode."""
+    brain = _brain(hass)
+    if brain is None:
+        connection.send_error(msg["id"], "not_loaded", "AmpX is not set up")
+        return
+    connection.send_result(msg["id"], _guard_payload(brain))
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "ampx/guard_set",
+     vol.Optional("hold"): bool,
+     vol.Optional("minutes"): vol.Any(None, vol.All(int, vol.Range(min=1, max=24 * 60))),
+     vol.Optional("mode"): vol.In(("off", "shadow", "auto")),
+     vol.Optional("ev_mode"): vol.In(("tariff", "solar", "prefer_solar", "ready_by"))}
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_guard_set(hass: HomeAssistant, connection, msg) -> None:
+    """Turn the battery hold on or off, or change the guard's mode or the EV charging mode."""
+    from .const import CONF_EV_MODE, CONF_GUARD_MODE
+
+    brain = _brain(hass)
+    if brain is None:
+        connection.send_error(msg["id"], "not_loaded", "AmpX is not set up")
+        return
+    out: dict[str, Any] = {"ok": True}
+    if "hold" in msg:
+        out = await brain.powerguard.set_hold(msg["hold"], msg.get("minutes"))
+        await brain.powerguard.run()
+    changes = {k: msg[m] for m, k in (("mode", CONF_GUARD_MODE), ("ev_mode", CONF_EV_MODE)) if m in msg}
+    if changes:
+        entry = brain.entry
+        hass.config_entries.async_update_entry(entry, options={**entry.options, **changes})  # reloads AmpX
+        out.setdefault("message", "Saved")
+    connection.send_result(msg["id"], {**out, **(_guard_payload(brain) if not changes else {})})
+

@@ -233,6 +233,20 @@ CONF_EXPORT_LIMIT = "export_limit_entity"  # inverter export limit (number, W or
 CONF_RULES_CHARGE_TO = "price_charge_to"  # % a negative-price charge fills the battery to
 CONF_PRICE_RULES = "price_rules"  # the owner's own rules (list), edited in the panel
 RULES_MODES = ["off", "shadow", "auto"]
+# Grid and storm guard, solar EV charging (powerguard.py)
+CONF_GUARD_MODE = "guard_mode"  # off | shadow | auto
+CONF_EV_MODE = "ev_mode"  # tariff | solar | prefer_solar | ready_by
+EV_MODES = ["tariff", "solar", "prefer_solar", "ready_by"]
+CONF_EV_VOLTS = "ev_volts"
+CONF_EV_PHASES = "ev_phases"
+CONF_EV_MIN_A = "ev_min_amps"
+CONF_EV_MAX_A = "ev_max_amps"
+CONF_IMPORT_LIMIT = "import_limit_kw"  # grid import cap in kW; 0 = off
+CONF_STORM_HOLD = "storm_hold"  # fill the battery when a storm is forecast
+CONF_STORM_TARGET = "storm_target"  # % to fill to
+CONF_STORM_WARNING = "storm_warning"  # optional binary sensor for a severe weather warning
+CONF_GRID_STATUS = "grid_status"  # binary sensor, voltage sensor or inverter grid status
+CONF_OUTAGE_PAUSE = "outage_pause"  # in an outage, pause exports and EV charging
 
 DEFAULTS: dict[str, object] = {
     # Every entity id is blank: pick yours under Configure. Rates and windows are an example
@@ -393,6 +407,18 @@ DEFAULTS: dict[str, object] = {
     CONF_EXPORT_LIMIT: "",
     CONF_RULES_CHARGE_TO: 100.0,
     CONF_PRICE_RULES: [],
+    CONF_GUARD_MODE: "shadow",
+    CONF_EV_MODE: "tariff",
+    CONF_EV_VOLTS: 230.0,
+    CONF_EV_PHASES: "1",
+    CONF_EV_MIN_A: 6.0,
+    CONF_EV_MAX_A: 32.0,
+    CONF_IMPORT_LIMIT: 0.0,
+    CONF_STORM_HOLD: True,
+    CONF_STORM_TARGET: 100.0,
+    CONF_STORM_WARNING: "",
+    CONF_GRID_STATUS: "",
+    CONF_OUTAGE_PAUSE: True,
     CONF_SHOULDER_START: "10:00:00",
     CONF_SHOULDER_END: "14:00:00",
     CONF_PEAK_START: "16:00:00",

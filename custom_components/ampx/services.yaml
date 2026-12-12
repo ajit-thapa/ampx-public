@@ -60,6 +60,14 @@ energy_action:
     force:
       default: false
       selector: {boolean: {}}
+hold_battery:
+  fields:
+    hold:
+      default: true
+      selector: {boolean: {}}
+    minutes:
+      example: 120
+      selector: {number: {min: 1, max: 1440, unit_of_measurement: min}}
 save_routine:
   fields:
     name: {required: true, selector: {text: {}}}

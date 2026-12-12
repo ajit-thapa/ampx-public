@@ -21,7 +21,7 @@ SERVICES = (
     "save_routine", "delete_routine", "run_routine", "accept_suggestion",
     "dismiss_suggestion", "add_motion_light", "remove_motion_light", "add_heating",
     "remove_heating", "security_check", "look", "set_spot", "parcels_collected",
-    "weekly_report", "backup", "restore", "autopilot_decide",
+    "weekly_report", "backup", "restore", "autopilot_decide", "hold_battery",
 )
 
 
@@ -123,6 +123,12 @@ def async_register_services(hass: HomeAssistant) -> None:
             result = await brain.energy.stop()
         brain.refresh()
         return {"result": result}
+
+    async def hold_battery(call: ServiceCall) -> ServiceResponse:
+        brain = _brain(hass)
+        out = await brain.powerguard.set_hold(call.data["hold"], call.data.get("minutes"))
+        brain.refresh()
+        return out
 
     def _wrap(fn):
         try:
@@ -246,6 +252,10 @@ def async_register_services(hass: HomeAssistant) -> None:
             vol.Required("action"): vol.In(["topup", "export", "stop"]),
             vol.Optional("force", default=False): cv.boolean,
         }), R),
+        ("hold_battery", hold_battery, vol.Schema({
+            vol.Optional("hold", default=True): cv.boolean,
+            vol.Optional("minutes"): vol.All(int, vol.Range(min=1, max=24 * 60)),
+        }), SupportsResponse.OPTIONAL),
         ("save_routine", save_routine, vol.Schema({
             vol.Required("name"): cv.string,
             vol.Required("steps"): list,

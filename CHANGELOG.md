@@ -1,5 +1,15 @@
 # AmpX — changelog
 
+## 0.59.0
+
+- EV charging modes: cheapest tariff, solar only, prefer solar, and ready by a time. Solar modes set the charge current from spare solar (needs a charge-current entity).
+- Grid import limit: over the limit, AmpX slows the EV first, then the battery top-up.
+- Storm hold: fills the battery when the weather, a storm warning sensor or the next 6 hours of forecast show a storm.
+- Grid outage: alert on your phone, and in auto it pauses exports, AmpX charging and the EV until the grid is back.
+- Hold battery button (and `ampx.hold_battery`): keeps the battery at its level for a time you pick.
+- New settings page and Home card: Grid, storm and solar EV. Starts in shadow mode. Setup finds a grid status sensor and a storm warning sensor.
+- Ideas from PowerSync, written fresh (no code taken).
+
 ## 0.58.0
 
 - One AmpX screen: the AmpX sidebar item now opens Home (the Aura domu panel), Energy Studio and Analysis as tabs. Nothing has to be added to a dashboard by hand. The dashboard cards still work.

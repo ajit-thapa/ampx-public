@@ -742,6 +742,8 @@ class EnergyBrain:
         """Charge the battery from the grid during the cheap shoulder window."""
         if self.brain.face():
             return self._external_note()
+        if (guard := getattr(self.brain, "powerguard", None)) and (why := guard.blocks(source, export=False)):
+            return why
         snap = self.snapshot()
         short = snap["pv_shortfall"]
         if not force and (short is None or short <= 0):
@@ -774,6 +776,8 @@ class EnergyBrain:
         """Discharge to the grid during the evening feed-in window."""
         if self.brain.face():
             return self._external_note()
+        if (guard := getattr(self.brain, "powerguard", None)) and (why := guard.blocks(source, export=True)):
+            return why
         o = self.brain.opts
         soc = self._num(CONF_SOC)
         if not force and (soc is None or soc <= float(o[CONF_EXPORT_MIN_SOC])):

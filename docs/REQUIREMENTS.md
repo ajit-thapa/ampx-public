@@ -49,7 +49,7 @@ while feed-in is at the plan's best, so nothing is exported at a low feed-in unl
 3. **ev_grid** — EV on the off-peak grid, nothing to spare: battery covers only the house.
 4. **reserve** / **house_rule** / **export_cap** — floors on a forced discharge: the reserve, the house's
    share until the cheap window, and no export while feed-in is low.
-5. **manual / plan / autopilot** — a running dispatch, named by who started it.
+5. **manual / plan / autopilot / storm / hold_soc** — a running dispatch, named by who started it.
 6. **self_consumption** — nothing above applies.
 
 At a tariff window edge, timers and Autopilot get two minutes to stop their own dispatch before the
@@ -74,6 +74,25 @@ unplugged, no reading, at target, peak pause, below minimum, cheap window, wait.
 follow the tariff (and its peak days) unless set for the car. Observe by default; control mode presses
 start/stop with a 5 min cooldown, and nothing while Hermes is the engine or AmpX is in observe mode.
 Warns when the car's own schedule is on; alerts on slow charging after 5 min.
+
+EV charging modes: **tariff** (the order above), **solar only** (charge amps follow spare solar; stop
+below the charger's minimum after 3 min), **prefer solar** (spare solar, never below the minimum outside
+peak), **ready by** (charge in the cheapest hours before the ready hour). Solar modes set amps only on the
+charge-current route, at most once a minute.
+
+## 7a. Grid and storm guard — built
+
+Pure module (`powerguard.py`) plus HA feature (`powerguard_feature.py`), every 30 s and on grid status
+changes. Shadow by default (shows and logs); auto acts. Off in face mode.
+- **Grid outage**: grid status off, a problem sensor on, voltage under 100 V or a down word, held 20 s.
+  Alerts even in shadow. In auto with pause on: stops exports, AmpX charges and the EV, and blocks new
+  exports until the grid is back. Unknown status is never an outage.
+- **Storm hold**: stormy weather, a storm warning sensor, or the hourly forecast in the next 6 h. Fills the
+  battery to the storm target (100% default), outside peak. Ends 60 min after the last stormy reading.
+- **Import limit**: a cap on grid import (kW, 0 = off). Over the cap for 30 s, the EV gives way first (to
+  its minimum, then stops), then the battery top-up. Kept 10 min.
+- **Hold battery**: the owner's button or `ampx.hold_battery` keeps the battery at its level for a time;
+  works in shadow too. Ends on an outage or when the time is up.
 
 ## 8. Engine — built
 
