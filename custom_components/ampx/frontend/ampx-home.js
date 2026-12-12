@@ -887,7 +887,9 @@ const T = (text, vars) => {
   if (vars) out = String(out).replace(/\{(\w+)\}/g,(m,k)=>k in vars ? String(vars[k]) : m);
   return out;
 };
-const loc = () => LANG === 'en' ? 'en-AU' : 'pl-PL';
+// English follows the browser's own English locale (date order, number style); Home Assistant sets the units.
+const EN_LOC = (typeof navigator !== 'undefined' && (navigator.languages || [navigator.language]).find(l => /^en/i.test(l || ''))) || 'en';
+const loc = () => LANG === 'en' ? EN_LOC : 'pl-PL';
 const setLang = lang => { if (lang === LANG) return; LANG = lang; number = new Intl.NumberFormat(loc(),{maximumFractionDigits:1}); };
 const labels = {light:'Światła',switch:'Przełączniki',climate:'Termostaty i klima',sensor:'Czujniki',binary_sensor:'Czujniki dwustanowe',weather:'Pogoda',media_player:'Multimedia',cover:'Rolety i bramy',fan:'Wentylatory',vacuum:'Odkurzacze',camera:'Kamery',lock:'Zamki',alarm_control_panel:'Alarmy',automation:'Automatyzacje',script:'Skrypty',scene:'Sceny',person:'Osoby',device_tracker:'Lokalizacja',update:'Aktualizacje',button:'Przyciski',event:'Zdarzenia',input_boolean:'Przełączniki pomocnicze',number:'Pola liczbowe',select:'Listy wyboru',humidifier:'Nawilżacze',water_heater:'Podgrzewacze wody',calendar:'Kalendarze',timer:'Minutniki',sun:'Słońce',counter:'Liczniki'};
 const glyphFor = {light:'light',switch:'power',climate:'thermo',sensor:'sensor',binary_sensor:'sensor',weather:'weather',fan:'fan',lock:'door',cover:'door',camera:'shield',alarm_control_panel:'shield',automation:'bolt',event:'bell',input_boolean:'power',humidifier:'water',water_heater:'water',update:'arrow',button:'power',sun:'sun',scene:'spark'};
@@ -898,8 +900,8 @@ const securityClasses = new Set(['door','window','opening','garage_door','lock',
 const criticalClasses = new Set(['moisture','smoke','gas','carbon_monoxide','safety','tamper']);
 const openingClasses = new Set(['door','window','opening','garage_door']);
 const toggleDomains = new Set(['light','switch','fan','input_boolean']);
-let number = new Intl.NumberFormat('en-AU',{maximumFractionDigits:1});
-const collator = new Intl.Collator('pl',{numeric:true,sensitivity:'base'});
+let number = new Intl.NumberFormat(EN_LOC,{maximumFractionDigits:1});
+const collator = new Intl.Collator(undefined,{numeric:true,sensitivity:'base'});
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch]);
 const AURA_NEWS = [['0.48','Solar forecast self-tuning (Solcast/Helios/blend) and a forecast-vs-actual accuracy card.'],['0.47','Bins: a daily note from Domu on landfill, recycling and cutting waste.'],['0.46','One settings hub for AmpX and Aura, larger type, no per-widget gears; free-only OpenRouter models and AI fallback.'],['0.45','Settings hub with search; one house style across every screen.'],['0.44','Plan timeline, bill vs last month, 7/30-day history, phone layout, backups, big-load and gateway alerts, phone-approved EV charging.'],['0.43','Domu: AI read of the home on the orb, ask-your-home chat.'],['0.42','Widget builder, energy-flow settings, energy alerts.']];
 const icon = key => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="${glyphs[key] || glyphs.device}"/></svg>`;
@@ -917,9 +919,12 @@ const stale = row => available(row) && ['sensor','binary_sensor'].includes(row?.
 // liczba z jednostką; jednostka pochodzi z atrybutów HA, więc usuwamy z niej znaki HTML
 // (wynik i tak trafia do HTML przez escapeHTML — to dodatkowe zabezpieczenie)
 const format = (value, unit = '') => { const u = String(unit ?? '').replace(/[<>&"'`]/g,''); return value == null || value === '' || !Number.isFinite(Number(value)) ? '—' : `${number.format(Number(value))}${u ? (u === '°' ? '' : ' ') + u : ''}`; };
-// Australia is metric: wind always in km/h (convert m/s and mph), temperature always °C
-const toKmh = (v, unit) => { if (v == null || !Number.isFinite(Number(v))) return null; const u = String(unit || '').toLowerCase(); const n = Number(v); return u.includes('m/s') ? n * 3.6 : u.includes('mph') ? n * 1.609344 : n; };
-const toC = (v, unit) => { if (v == null || !Number.isFinite(Number(v))) return null; return String(unit || '').toUpperCase().includes('F') ? (Number(v) - 32) * 5 / 9 : Number(v); };
+// Units follow Home Assistant's unit system (set in set hass): km/h and °C when metric, mph and °F otherwise.
+let METRIC_LEN = true, METRIC_TEMP = true;
+const windU = () => METRIC_LEN ? 'km/h' : 'mph';
+const tempU = () => METRIC_TEMP ? '°C' : '°F';
+const toKmh = (v, unit) => { if (v == null || !Number.isFinite(Number(v))) return null; const u = String(unit || '').toLowerCase(); const n = Number(v); const kmh = u.includes('m/s') ? n * 3.6 : u.includes('mph') ? n * 1.609344 : n; return METRIC_LEN ? kmh : kmh / 1.609344; };
+const toC = (v, unit) => { if (v == null || !Number.isFinite(Number(v))) return null; const c = String(unit || '').toUpperCase().includes('F') ? (Number(v) - 32) * 5 / 9 : Number(v); return METRIC_TEMP ? c : c * 9 / 5 + 32; };
 function roomIcon(name) {
   const plain = fold(name);
   const styles = [[/salon|living|lounge|family/,'sofa'],[/kuch|kitchen|dining|jadal/,'kitchen'],[/sypial|bed|dziec|kid|child/,'bed'],[/lazien|bath|toilet|(^| )wc( |$)/,'bath'],[/pral|laundry|utility/,'wash'],[/hall|korytar|przedpok/,'door'],[/ogrod|garden|outside/,'tree'],[/garaz|garage/,'home']];
@@ -1048,6 +1053,8 @@ class AmpxHome extends HTMLElement {
 
   set hass(hass) {
     if (!hass) return;
+    const us = hass.config?.unit_system || {};
+    METRIC_LEN = us.length !== 'mi'; METRIC_TEMP = us.temperature !== '°F';
     const old = this._hass;
     this._hass = hass;
     this.applyLang();
@@ -1135,7 +1142,7 @@ class AmpxHome extends HTMLElement {
       num(c.ev_soc) != null && `${this.tcfg('charge').name || 'EV'} ${Math.round(num(c.ev_soc))}%`,
       num(c.used_today) != null && `used ${k(num(c.used_today))}`, cost != null && `cost $${cost.toFixed(2)}`].filter(Boolean).join(' · ');
   }
-  /* HoEnX: the home's energy at a glance (overridable with `hoenx:` in the card config). */
+  /* Home energy: the home's energy at a glance (overridable with `hoenx:` in the card config). */
   hoenxRows() {
     const h = this._hass; if (!h) return '';
     const c = this.tcfg('hoenx',this.config?.hoenx || {});
@@ -1186,7 +1193,7 @@ class AmpxHome extends HTMLElement {
     const bsoc = {dc:'battery',unit:/%/,re:/(batt|ess|soc|powerwall|storage)/i,not:/(phone|iphone|ipad|watch|car|ev|vehicle|tesla_model|sealion|leaf|remote|sensor_battery|door|motion|button)/i};
     const evsoc = {unit:/%/,re:/(car|ev_|vehicle|tesla|byd|sealion|model_|leaf|ioniq|kona|id\d|polestar|mg4).*(batt|soc|level|charge)/i};
     return {
-      hoenx:{title:'HoEnX',fields:[e('pv_forecast','PV forecast today','sensor','solar.today',fc),e('pv_today','PV produced today','sensor','day.pv',pvDay),e('ess_soc','Home battery SoC','sensor','battery.soc',bsoc),e('ev_soc','EV SoC','sensor','ev.soc',evsoc),e('used_today','House used today','sensor','day.load',load),t('title','Tile name',null,'')],
+      hoenx:{title:'Home energy',fields:[e('pv_forecast','PV forecast today','sensor','solar.today',fc),e('pv_today','PV produced today','sensor','day.pv',pvDay),e('ess_soc','Home battery SoC','sensor','battery.soc',bsoc),e('ev_soc','EV SoC','sensor','ev.soc',evsoc),e('used_today','House used today','sensor','day.load',load),t('title','Tile name',null,'')],
         rows:['PV forecast','Produced','Battery','EV','Used','Cost']},
       weather:{title:'Weather',fields:[e('weather','Weather entity','weather','weather',{})],rows:['High / low','Rain next 12h','UV · wind','Moon']},
       today:{title:'Solar · today',fields:[e('used','House used today','sensor','day.load',load),e('pv','PV produced today','sensor','day.pv',pvDay),e('fc','PV forecast today','sensor','solar.today',fc),
@@ -1648,7 +1655,7 @@ class AmpxHome extends HTMLElement {
       <div class="cv-card">${chart}</div>`;
     return this.block('Solar forecast accuracy','sun',body);
   }
-  /* History: NeoESS SoC (hourly mean) and daily grid import over 7 or 30 days, from recorder statistics. */
+  /* History: home battery SoC (hourly mean) and daily grid import over 7 or 30 days, from recorder statistics. */
   ampxHistory() {
     if (!this.shown('plan','History')) return '';
     const days = this._histDays || 7, soc = this.tcfg('hoenx').ess_soc, imp = this.tcfg('today').imp;
@@ -1922,7 +1929,7 @@ class AmpxHome extends HTMLElement {
     const free = Math.max(d.home_kwh - d.grid_kwh, 0), fpct = d.home_kwh ? free / d.home_kwh * 100 : 0, cpk = d.home_kwh ? d.cost / d.home_kwh * 100 : null;
     const donut = `<div class="cv-card"><h3>Where the charge came from</h3><p>home charger, by hour</p>
       <div class="cv-donut-row">${ring(fpct, '#E9B23B', 120, `<b>${cpk != null ? cpk.toFixed(1) : '—'}<small>c</small></b><span>per kWh</span>`).replace('class="cv-ring"','class="cv-ring dn"').replace('--c:#E9B23B','--c:#E9B23B;--c2:' + C.km)}
-      <div class="cv-legend"><div><i style="background:#E9B23B"></i><b>${Math.round(free)} kWh</b><span>solar / NeoESS · free</span></div><div><i style="background:${C.km}"></i><b>${Math.round(d.grid_kwh)} kWh</b><span>grid · ${$2(d.cost)}</span></div></div></div></div>`;
+      <div class="cv-legend"><div><i style="background:#E9B23B"></i><b>${Math.round(free)} kWh</b><span>solar / ${escapeHTML(this.tcfg('neoess').name || 'battery')} · free</span></div><div><i style="background:${C.km}"></i><b>${Math.round(d.grid_kwh)} kWh</b><span>grid · ${$2(d.cost)}</span></div></div></div></div>`;
     /* cost per 100 km comparison */
     const cmp = [['Home', d.cost_per_100, C.ev]]; if (pub) cmp.push(['All charging', per100, '#167A5A']); cmp.push(['Petrol', d.petrol_per_100, C.pe]);
     const cmx = Math.max(...cmp.map(x => x[1] || 0), .01);
@@ -1952,7 +1959,7 @@ class AmpxHome extends HTMLElement {
     /* insights */
     const notes = [];
     if (d.cost_per_100 != null && d.petrol_per_100) notes.push(['spark', C.ev, `Home charging is ${Math.round((1 - d.cost_per_100 / d.petrol_per_100) * 100)}% cheaper than petrol`]);
-    if (d.home_kwh) notes.push(['partly', '#E9B23B', `${Math.round(fpct)}% of charging was free from solar or the NeoESS`]);
+    if (d.home_kwh) notes.push(['partly', '#E9B23B', `${Math.round(fpct)}% of charging was free from solar or the ${this.tcfg('neoess').name || 'home battery'}`]);
     const best = daily.reduce((a,r) => !a || r.km > a.km ? r : a, null);
     if (best && best.km > 0) notes.push(['car', C.km, `Longest day: ${Math.round(best.km)} km on ${fmtD(best.d)}`]);
     if (!pub) notes.push(['power', 'var(--muted)', 'Public charging not counted. Add it under the gear.']);
@@ -2077,8 +2084,8 @@ class AmpxHome extends HTMLElement {
       `<div class="ax-chips"><span class="ax-chip" style="--c:${col}">${word} · ${escapeHTML(String(e.period || '').replace('_',' '))}</span>${until ? `<span class="ax-chip">${escapeHTML(String(e.next_period || '').replace('_',' '))} in ${until}</span>` : ''}${dm && dm.in_window ? `<span class="ax-chip" style="--c:var(--bad)">demand window${dm.slot_kw != null ? ` · ${dm.slot_kw} kW now` : ''}</span>` : ''}</div>${this.shown('price','Bar') ? ribbon : ''}
        <div class="device-rows">${row('Feed-in now',e.feed_in_rate != null ? `${e.feed_in_rate}c` : null,'price')}${row('Cheap window',cheapTxt,'price')}${row('Daily supply',e.daily_charge != null ? $(e.daily_charge) : null,'price')}${row('Bill so far',money$(pc.bill_cost),'price')}${row('Feed-in credit',money$(pc.bill_credit),'price')}${row('Bill projection',money$(pc.bill_projection),'price')}${dm ? row("Demand peak",`${dm.max_kw.toFixed(2)} kW · ${$(dm.month_cost)}/mo`,"price") : ''}${dm ? row("Demand window",`${dm.window} Mon–Fri`,"price") : ''}</div>`,(e.import_rate ?? 99) <= pc.cheap_c ? 'active' : '','price','price');
 
-    // ---- NeoESS ----
-    const soc = e.battery_soc ?? num(this.tcfg('hoenx').ess_soc), bkw0 = kw(cfg.bat_kw), bkw = bkw0 == null ? null : bkw0 * (Number(cfg.sign) || 1), charging = bkw != null && bkw < -0.05, discharging = bkw != null && bkw > 0.05; // NeoESS sensor: + discharge
+    // ---- Home battery ----
+    const soc = e.battery_soc ?? num(this.tcfg('hoenx').ess_soc), bkw0 = kw(cfg.bat_kw), bkw = bkw0 == null ? null : bkw0 * (Number(cfg.sign) || 1), charging = bkw != null && bkw < -0.05, discharging = bkw != null && bkw > 0.05; // battery sensor: + discharge
     const rt = e.battery_runtime, lasts = rt ? (rt.hours >= 48 ? '2+ days' : hhmm(Date.parse(rt.empty_at))) : null;
     const neo = tile('bolt',bn,`${soc != null ? Math.round(soc) : '—'}<small>%</small>`,
       `<div class="ax-soc"><i style="--p:${soc ?? 0}%"></i></div><div class="ax-chips"><span class="ax-chip" style="--c:${charging ? 'var(--good)' : discharging ? 'var(--warn)' : 'var(--muted)'}">${charging ? `charging ${Math.abs(bkw).toFixed(1)} kW` : discharging ? `discharging ${bkw.toFixed(1)} kW` : 'idle'}</span></div>
@@ -2548,7 +2555,7 @@ class AmpxHome extends HTMLElement {
       if (row.attrs.device_class === 'problem') return 'OK';
     }
     if (row.domain === 'climate' && row.attrs.current_temperature != null) return `${format(row.attrs.current_temperature,this.tempUnit())} · ${stl(row.attrs.hvac_action || row.state)}`;
-    if (row.domain === 'weather' && row.attrs.temperature != null) return `${format(toC(row.attrs.temperature,row.attrs.temperature_unit),'°C')} · ${stl(row.state)}`;
+    if (row.domain === 'weather' && row.attrs.temperature != null) return `${format(toC(row.attrs.temperature,row.attrs.temperature_unit),tempU())} · ${stl(row.state)}`;
     if (row.domain === 'media_player' && available(row) && row.attrs.media_title) return `${stl(row.state)} · ${row.attrs.media_title}`;
     if (row.domain === 'light' && row.state === 'on' && row.attrs.brightness != null) return `${T('Wł.')} · ${Math.round(row.attrs.brightness / 2.55)}%`;
     if (row.attrs.unit_of_measurement && available(row) && Number.isFinite(Number(row.state))) return /gbp|£|eur|€/i.test(row.attrs.unit_of_measurement) ? money(row) : format(row.state,row.attrs.unit_of_measurement);
@@ -3445,16 +3452,16 @@ class AmpxHome extends HTMLElement {
     const dir = Number.isFinite(Number(a.wind_bearing)) ? (LANG === 'en' ? windDirsEn : windDirs)[Math.round(Number(a.wind_bearing) / 45) % 8] : '';
     const chip = (g,t) => `<span class="state-chip">${icon(g)}${escapeHTML(t)}</span>`;
     const date = new Intl.DateTimeFormat(loc(),{weekday:'long',day:'numeric',month:'long',timeZone:tz}).format(new Date());
-    this.$('#weather-intro').textContent = `${label}, ${format(toC(a.temperature,a.temperature_unit),'°C')}${a.wind_speed != null ? ` · ${T('wiatr')} ${format(toKmh(a.wind_speed,a.wind_speed_unit),'km/h')}${dir ? ` ${T('z kierunku {d}',{d:dir})}` : ''}` : ''}`;
+    this.$('#weather-intro').textContent = `${label}, ${format(toC(a.temperature,a.temperature_unit),tempU())}${a.wind_speed != null ? ` · ${T('wiatr')} ${format(toKmh(a.wind_speed,a.wind_speed_unit),windU())}${dir ? ` ${T('z kierunku {d}',{d:dir})}` : ''}` : ''}`;
     const hero = `<div class="weather-hero" data-night="${night}"><div class="wx-copy"><span class="date">${escapeHTML(date)}</span><span class="wx-temp">${deg(a.temperature)}</span><span class="wx-cond">${escapeHTML(label)}</span>${fromHour ? `<small class="note-line">${escapeHTML(`${T('wg prognozy na tę godzinę')}${Number(hourNow.precipitation) > 0 ? ` · ${format(hourNow.precipitation,'mm')}` : ''}`)}</small>` : ''}
-      <div class="chips">${today ? chip('thermo',`${deg(today.temperature)} / ${deg(today.templow)}`) : ''}${a.humidity != null ? chip('water',`${format(a.humidity)}%`) : ''}${a.wind_speed != null ? chip('wind',`${format(toKmh(a.wind_speed,a.wind_speed_unit),'km/h')}`) : ''}</div></div>
+      <div class="chips">${today ? chip('thermo',`${deg(today.temperature)} / ${deg(today.templow)}`) : ''}${a.humidity != null ? chip('water',`${format(a.humidity)}%`) : ''}${a.wind_speed != null ? chip('wind',`${format(toKmh(a.wind_speed,a.wind_speed_unit),windU())}`) : ''}</div></div>
       ${weatherScene(cond,night,Number(a.temperature))}</div>`;
     const row = (k,v) => `<div><span>${escapeHTML(k)}</span><b>${escapeHTML(v)}</b></div>`;
     const tile = (g,title,value,rows,extra = '') => `<article class="tile"><span class="label">${icon(g)}${escapeHTML(T(title))}</span>${extra}<div class="card-body"><span class="big-value">${escapeHTML(value)}</span>${rows ? `<div class="device-rows">${rows}</div>` : ''}</div></article>`;
     const sun = this.row('sun.sun'), at = v => v && !Number.isNaN(Date.parse(v)) ? this.time(Date.parse(v)) : '—';
     const compass = Number.isFinite(Number(a.wind_bearing)) ? `<svg class="compass" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="22" fill="none" stroke="currentColor" stroke-width="1"/><path d="M26 6v4M26 42v4M6 26h4M42 26h4" stroke="currentColor" stroke-width="1"/><path class="needle" style="transform:rotate(${(Number(a.wind_bearing) + 180).toFixed(0)}deg)" d="M26 10l5 16h-10z"/></svg>` : '';
     const stats = `<div class="wx-stats">
-      ${tile('wind','Wiatr',a.wind_speed != null ? format(toKmh(a.wind_speed,a.wind_speed_unit),'km/h') : '—',dir ? row(T('Kierunek'),`${T('z kierunku {d}',{d:dir})} (${format(a.wind_bearing)}°)`) : '',compass)}
+      ${tile('wind','Wiatr',a.wind_speed != null ? format(toKmh(a.wind_speed,a.wind_speed_unit),windU()) : '—',dir ? row(T('Kierunek'),`${T('z kierunku {d}',{d:dir})} (${format(a.wind_bearing)}°)`) : '',compass)}
       ${tile('water','Wilgotność',a.humidity != null ? `${format(a.humidity)}%` : '—',a.dew_point != null ? row(T('Punkt rosy'),deg(a.dew_point)) : '')}
       ${tile('sensor','Ciśnienie',a.pressure != null ? format(a.pressure,a.pressure_unit || 'hPa') : '—',[a.cloud_coverage != null && row(T('Zachmurzenie'),`${format(a.cloud_coverage)}%`),a.uv_index != null && row(T('Indeks UV'),format(a.uv_index)),a.visibility != null && row(T('Widoczność'),format(a.visibility,a.visibility_unit || 'km'))].filter(Boolean).join(''))}
       ${tile(night ? 'moon' : 'sun','Słońce',sun ? (night ? `${T('wschód')} ${at(sun.attrs.next_rising)}` : `${T('zachód')} ${at(sun.attrs.next_setting)}`) : '—',sun ? row(T('Wschód'),at(sun.attrs.next_rising)) + row(T('Zachód'),at(sun.attrs.next_setting)) : '')}</div>`;

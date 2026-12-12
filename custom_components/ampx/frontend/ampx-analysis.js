@@ -248,16 +248,16 @@
       const self = pv.map((v, i) => Math.max(v - exp[i], 0));
       const sum = kind => what => keys.map((_, i) => bills.filter(b => b.kind === kind && b.what === what).reduce((a, b) => a + (b.months[i]?.v || 0), 0));
       const has = (kind, what) => bills.some(b => b.kind === kind && b.what === what);
-      const aglCost = has("elec", "cost") ? sum("elec")("cost") : null, gasCost = has("gas", "cost") ? sum("gas")("cost") : null, gasKwh = has("gas", "usage") ? sum("gas")("usage") : null;
-      const elec = aglCost || cost, spend = keys.map((_, i) => elec[i] + (gasCost ? gasCost[i] : 0));
-      const spendStacks = [{ name: aglCost ? "Electricity (bill)" : "Grid import (est.)", color: C.grid, data: elec }, ...(gasCost ? [{ name: "Gas", color: C.gas, data: gasCost }] : [])];
+      const billCost = has("elec", "cost") ? sum("elec")("cost") : null, gasCost = has("gas", "cost") ? sum("gas")("cost") : null, gasKwh = has("gas", "usage") ? sum("gas")("usage") : null;
+      const elec = billCost || cost, spend = keys.map((_, i) => elec[i] + (gasCost ? gasCost[i] : 0));
+      const spendStacks = [{ name: billCost ? "Electricity (bill)" : "Grid import (est.)", color: C.grid, data: elec }, ...(gasCost ? [{ name: "Gas", color: C.gas, data: gasCost }] : [])];
       const useStacks = [{ name: "Grid import", color: C.grid, data: imp }, { name: "Solar used at home", color: C.pv, data: self }, ...(gasKwh ? [{ name: "Gas", color: C.gas, data: gasKwh }] : [])];
       const totalUse = keys.map((_, i) => load[i] + (gasKwh ? gasKwh[i] : 0));
       const rate = keys.map((_, i) => (imp[i] > 0 ? cost[i] / imp[i] : null));
       const tot = a => a.reduce((x, v) => x + (v || 0), 0);
       const pct = tot(pv) > 0 ? (tot(self) / tot(pv)) * 100 : null, cover = tot(load) > 0 ? (tot(pv) / tot(load)) * 100 : null;
       const money0 = v => `$${Math.round(v)}`;
-      const note = bills.length ? "" : `<p class="note">Add your AGL and GloBird gas bill sensors in AmpX options (Bills) to see real bills here. Until then spend is the estimated grid import cost.</p>`;
+      const note = bills.length ? "" : `<p class="note">Add your electricity and gas bill sensors in AmpX options (Bills) to see real bills here. Until then spend is the estimated grid import cost.</p>`;
       const xl = lbl.map((l, i) => [i, l]).filter(([i]) => W >= 520 || i % 2 === 0);
       return `${bar}
         <div class="grid2">
@@ -285,10 +285,10 @@
         return Object.values(hass.states).find(s => s.entity_id.startsWith("sensor.") && re.test(s.entity_id) && (!dc || s.attributes.device_class === dc));
       };
       const st = {
-        power: find("power", /(ness|neovolt).*battery_power|battery_power/i),
-        voltage: find("voltage", /(ness|neovolt|battery).*(battery.*volt|volt)/i, "voltage"),
-        temp: find("temp", /(ness|neovolt|battery).*(cell.*temp|batt.*temp|temp)/i, "temperature"),
-        left: find("remaining", /(ness|neovolt|battery).*(remain|stored|capacity)/i),
+        power: find("power", /battery_power/i),
+        voltage: find("voltage", /(battery).*(battery.*volt|volt)/i, "voltage"),
+        temp: find("temp", /(battery).*(cell.*temp|batt.*temp|temp)/i, "temperature"),
+        left: find("remaining", /(battery).*(remain|stored|capacity)/i),
       };
       const v = s => (s && !["unknown", "unavailable"].includes(s.state) ? `${esc(s.state)}<small> ${esc(s.attributes.unit_of_measurement || "")}</small>` : "--");
       const soc = e.battery_soc, segs = 40, lit = Math.round(((soc || 0) / 100) * segs);

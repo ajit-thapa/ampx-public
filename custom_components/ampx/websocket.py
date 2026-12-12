@@ -798,7 +798,7 @@ async def ws_analysis(hass: HomeAssistant, connection, msg) -> None:
 @websocket_api.websocket_command({vol.Required("type"): "ampx/bills", vol.Optional("year"): vol.All(int, vol.Range(min=2000, max=2100))})
 @websocket_api.async_response
 async def ws_bills(hass: HomeAssistant, connection, msg) -> None:
-    """Monthly change of each configured bill sensor (gas, AGL...) from long-term statistics."""
+    """Monthly change of each configured bill sensor (gas, electricity...) from long-term statistics."""
     from datetime import datetime as dtm
 
     brain = _brain(hass)

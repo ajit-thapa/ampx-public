@@ -1493,7 +1493,7 @@ class AmpXStudio extends HTMLElement {
     if (micB) micB.onclick = () => {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (this._rec) { this._rec.stop(); return; }
-      const rec = new SR(); rec.lang = this._hass.language || "en-AU"; rec.interimResults = true; this._rec = rec; micB.classList.add("on");
+      const rec = new SR(); rec.lang = this._hass.language || navigator.language || "en"; rec.interimResults = true; this._rec = rec; micB.classList.add("on");
       rec.onresult = e => { const t = [...e.results].map(x => x[0].transcript).join(""); q("#chatin").value = t; if (e.results[e.results.length - 1].isFinal) { rec.stop(); q("#chatin").value = ""; this._chatSend(t); } };
       rec.onend = rec.onerror = () => { this._rec = null; micB.classList.remove("on"); };
       rec.start();
@@ -1937,7 +1937,7 @@ function barChart(days, series, o = {}) {
   return `<div class="chart" style="height:${H}px"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${g}${bars}</svg></div>${legend(series)}`;
 }
 
-// ---- battery visuals: Neovolt ESS tower and SUV, optional PNG overrides --------
+// ---- battery visuals: home battery tower and car, optional PNG overrides --------
 const levelColor = p => (p === null ? "#757575" : p < 20 ? C.peak : p < 40 ? C.off_peak : C.shoulder);
 // Drop transparent PNGs here to replace the drawings: /config/www/ampx/<name>.png
 const BIMG = { house: "", ev: "" }; // photos from Settings; empty = the drawing

@@ -27,9 +27,9 @@
           "studio": "Energy Studio sources",
           "autopilot": "Autopilot (local AI energy plan)",
           "gateway": "AI gateway",
-          "dash_alerts": "Aura: energy alerts",
-          "dash_car": "Aura: car tab",
-          "dash_tiles": "Aura: dashboard tiles"
+          "dash_alerts": "Dashboard: energy alerts",
+          "dash_car": "Dashboard: car tab",
+          "dash_tiles": "Dashboard: tiles"
         }
       },
       "general": {
@@ -216,7 +216,7 @@
       },
       "dash_alerts": {
         "title": "Energy alerts",
-        "description": "Thresholds and phone notifications for the alerts shown in Aura and AmpX.",
+        "description": "Thresholds and phone notifications for the alerts shown on the dashboard and in AmpX.",
         "data": {}
       },
       "dash_car": {
@@ -226,7 +226,7 @@
       },
       "dash_tiles": {
         "title": "Dashboard tiles",
-        "description": "Entities the Aura tiles read.",
+        "description": "Entities the dashboard tiles read.",
         "data": {}
       }
     },

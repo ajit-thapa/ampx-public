@@ -14,7 +14,7 @@ from typing import Any
 MOODS = ("thriving", "happy", "calm", "tired", "worried")
 
 SYSTEM = (
-    "You are Domu, the calm, warm mind of a smart home in Sydney with solar, a home battery and an EV. "
+    "You are AmpX, the calm, warm mind of a smart home with solar, a home battery and an EV. "
     "Read the state and answer ONLY with JSON: "
     '{"mood": one of thriving|happy|calm|tired|worried, "headline": max 7 words, '
     '"insight": 1-2 short sentences with the single most useful thing right now (numbers, times), '
@@ -86,25 +86,25 @@ def fallback(snap: dict[str, Any], alerts: list[dict[str, Any]], vibe: dict[str,
             "actions": [{"label": "Run loads in the cheap window", "why": window}], "source": "rules"}
 
 
-# --- Bins: a short note from Domu about waste, so bin day teaches something ---
+# --- Bins: a short note from AmpX about waste, so bin day teaches something ---
 
 BINS_TOPICS = (
     "what actually happens to landfill waste, and why volume matters",
     "how kerbside recycling is sorted, and what one wrong item does to a batch",
     "food scraps and garden waste: methane in landfill versus compost",
     "soft plastics and why they jam recycling machinery",
-    "one practical way to put less in the red bin this week",
+    "one practical way to put less in the general waste bin this week",
     "packaging: buying less of it beats recycling it",
     "e-waste and batteries, which never belong in a kerbside bin",
     "repair, refill and reuse before recycling",
 )
 
 BINS_SYSTEM = (
-    "You are Domu, the calm mind of an Australian home. Write ONE short note for bin day: "
+    "You are AmpX, the calm mind of a home. Write ONE short note for bin day: "
     "2 to 3 sentences, max 55 words, plain English, no emoji, no greeting, no lists. "
     "Teach something concrete about waste on the given topic and end with one practical action "
-    "for this household. Use Australian kerbside bin terms (red lid general waste, yellow lid recycling, "
-    "green lid garden organics). Never invent council rules or statistics you are unsure of."
+    "for this household. Call each bin by the name given for this household; do not assume lid colours. "
+    "Never invent council rules or statistics you are unsure of."
 )
 
 
@@ -130,11 +130,11 @@ def bins_fallback(bins: list[dict[str, Any]], now: datetime) -> str:
     due = [str(b.get("name") or "bin") for b in bins if (b.get("days") or 0) <= 1]
     lead = f"{' and '.join(due)} out tonight. " if due else ""
     lines = (
-        "Everything in the red bin is buried, where it stays for decades and gives off methane as it rots. The less you put in, the less is buried: this week, try keeping food scraps out of it.",
-        "Yellow-bin recycling is sorted by machine, and one greasy box or bagged load can send a whole batch to landfill. Put recyclables in loose, empty and dry.",
-        "Food scraps in landfill make methane; the same scraps in the green bin or a compost heap turn into soil. Scrape plates into the green bin instead.",
-        "Soft plastics (anything you can scrunch) tangle the sorting machinery, so they do not belong in the yellow bin. Keep a bag by the door for a supermarket drop-off instead.",
-        "The red bin is the expensive one: it is the only waste you pay to bury. Pick the one thing you throw out most this week and find a refill or reusable version of it.",
+        "Everything in the general waste bin is buried, where it stays for decades and gives off methane as it rots. The less you put in, the less is buried: this week, try keeping food scraps out of it.",
+        "Kerbside recycling is sorted by machine, and one greasy box or bagged load can send a whole batch to landfill. Put recyclables in loose, empty and dry.",
+        "Food scraps in landfill make methane; the same scraps in an organics bin or a compost heap turn into soil. Scrape plates into one of those instead.",
+        "Soft plastics (anything you can scrunch) tangle the sorting machinery, so they do not belong in the recycling bin. Keep a bag by the door for a store drop-off instead.",
+        "The general waste bin is the expensive one: it is the only waste you pay to bury. Pick the one thing you throw out most this week and find a refill or reusable version of it.",
         "Most packaging is thrown away within minutes of getting home. Buying loose fruit and veg cuts that before it starts, and skips the recycling question entirely.",
         "Batteries and e-waste must never go in a kerbside bin: they start truck fires. Put them in a box in the garage and take them to a collection point.",
         "Recycling is the last step, not the first: repairing, refilling and passing things on all save far more than the bin does. Pick one item to repair rather than replace.",

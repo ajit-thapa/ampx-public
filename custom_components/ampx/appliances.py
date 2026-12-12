@@ -1,6 +1,6 @@
 """Name a sudden step up in whole-home power from its size alone.
 
-No signatures, no training — just typical Australian-home draw bands. When a
+No signatures, no training — just typical household draw bands. When a
 jump lands in one band it is named; when several overlap, the two closest to
 their band centre are offered ("kettle or microwave"); a jump bigger than
 anything in the table is called a big load. A drop (something turning off) or a

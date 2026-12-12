@@ -354,7 +354,7 @@ class AmpX:
         return data
 
     async def bins_note(self, force: bool = False) -> dict[str, Any]:
-        """A short note from Domu about waste for bin day; cached for the day, rules when no AI."""
+        """A short note from AmpX about waste for bin day; cached for the day, rules when no AI."""
         from .const import CONF_GW_MODEL
 
         now = dt_util.now()
@@ -565,7 +565,7 @@ class AmpX:
                 self._gw_ok = False
         if self._gw_ok is False:
             return [{"id": "ai_gateway", "level": "info", "title": "AI gateway offline",
-                     "text": "Domu is using its built-in rules.", "advice": "Check the AI gateway or conversation agent; AmpX retries every 10 minutes."}]
+                     "text": "AmpX is using its built-in rules.", "advice": "Check the AI gateway or conversation agent; AmpX retries every 10 minutes."}]
         return []
 
     def _car_schedule(self) -> tuple[str | None, str | None, str | None]:

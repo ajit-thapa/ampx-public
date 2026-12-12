@@ -32,7 +32,7 @@ class Plan:
     fit_evening_window: tuple[int, int] = (17, 21)
     fit_morning_window: tuple[int, int] = (7, 8)
     peak_days: str = "business"  # business (weekdays, not holidays) | weekdays | everyday
-    # Demand charge (e.g. Ausgrid EA116 via AGL): highest 30-minute import in the window sets a
+    # Demand charge (a network demand tariff): highest 30-minute import in the window sets a
     # per-kW-per-day charge for the whole month. 0 = plan has no demand charge.
     demand_rate_high: float = 0.0  # c/kW/day in high season (high_months)
     demand_rate_low: float = 0.0  # c/kW/day otherwise
