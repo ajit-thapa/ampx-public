@@ -1,5 +1,16 @@
 # AmpX — changelog
 
+## 0.57.0
+
+- Live price rules: AmpX checks each new price as it arrives (every 5 minutes on a dynamic plan) and acts within seconds.
+- Spike export: when feed-in reaches the spike price (100c by default), the battery exports down to a floor that keeps the house's share for the night.
+- Negative prices: charge from the grid when the import price is below zero, and stop solar export when feed-in is below zero (needs the inverter's export limit; the old limit comes back afterwards).
+- Your own rules on the Energy page: "if price, feed-in, battery level or hours…, then export, charge, stop solar export, back to normal, or switch a device on or off".
+- Test on last 14 days: replays the rules on your recorded prices and shows what they would have saved compared with self-consumption.
+- Starts in shadow mode: it shows what it would do and logs it in the decision journal, and acts only once you turn it on. Reserve, the house rule and peak grid charging still stop it.
+- New settings page: Live price rules.
+- Fixed: the charge timer's Stop button sent the wrong command.
+
 ## 0.56.0
 
 - All text is now English in the code. The Polish dictionary and Polish code paths are gone, which makes the home panel about 24 KB smaller.

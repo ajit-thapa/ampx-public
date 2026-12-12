@@ -1463,6 +1463,84 @@ class AmpxHome extends HTMLElement {
       <div class="cv-card">${bars}<p class="ax-note">Typical use by outdoor temperature · ● is now · fit ±${r.model_rmse.toFixed(1)} kWh/day (error ${Math.round(r.model_mape * 100)}%) over ${r.days} days</p>${table}</div>`;
     return this.block('Your house’s needs','home',body);
   }
+  /* Live price rules: what AmpX does on each new price, your own rules, and a replay on past prices. */
+  ampxPriceRules() {
+    if (!this.shown('plan','Price rules')) return '';
+    if (this._hass && !this._prBusy && (!this._prAt || Date.now() - this._prAt > 60000)) {
+      this._prBusy = true;
+      this._hass.callWS({type:'ampx/price_rules'}).then(r => { this._pr = r; if (!this._prDraft) this._prDraft = (r.rules || []).map(x => ({...x})); }).catch(() => {})
+        .finally(() => { this._prBusy = false; this._prAt = Date.now(); this.invalidate?.(); this.queue?.(); });
+    }
+    const r = this._pr; if (!r || r.mode === 'off') return '';
+    const v = r.view || {}, st = r.settings || {}, draft = this._prDraft || [];
+    const c = x => x == null ? '—' : `${Math.round(x * 10) / 10}c`;
+    const modeWord = {shadow:'Shadow: shows, never acts', auto:'Auto: acts on each price'}[r.mode] || r.mode;
+    const doing = v.battery ? `<p style="margin:6px 0;font-size:14px"><b>${escapeHTML(v.battery.reason)}</b>${v.acting ? '' : ' <span class="ax-note">(would do)</span>'}</p>` : `<p class="ax-note" style="margin:6px 0">${v.note ? escapeHTML(v.note) : 'Prices are normal: nothing to do.'}</p>`;
+    const loads = (v.loads || []).map(l => `<span class="ax-chip">${escapeHTML(l.reason)}</span>`).join('');
+    const cond = [['buy_above','price ≥'],['buy_below','price <'],['sell_above','feed-in ≥'],['sell_below','feed-in <'],['soc_above','battery ≥'],['soc_below','battery <']];
+    const acts = [['export','export'],['charge','charge from grid'],['curtail','stop solar export'],['normal','battery normal'],['load_on','switch on'],['load_off','switch off']];
+    const words = x => {
+      const parts = cond.filter(([k]) => x[k] != null).map(([k,w]) => `${w} ${x[k]}${k.startsWith('soc') ? '%' : 'c'}`);
+      if (x.from_hour != null || x.to_hour != null) parts.push(`${x.from_hour ?? 0}:00–${x.to_hour ?? 24}:00`);
+      const a = (acts.find(([k]) => k === x.do) || [x.do, x.do])[1];
+      return `${x.name ? `<b>${escapeHTML(x.name)}</b>: ` : ''}if ${escapeHTML(parts.join(' and '))} → ${escapeHTML(a)}${x.entity ? ` ${escapeHTML(x.entity)}` : ''}`;
+    };
+    const list = draft.map((x,i) => `<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:13px;margin:4px 0"><span>${words(x)}</span><button class="evt-chip" data-act="pr-del" data-index="${i}" aria-label="Remove rule">✕</button></div>`).join('') || '<p class="ax-note">No rules of your own yet.</p>';
+    const opt = pairs => pairs.map(([k,w]) => `<option value="${k}">${escapeHTML(w)}</option>`).join('');
+    const inp = 'style="padding:7px 9px;border-radius:10px;border:0;background:var(--convex);box-shadow:var(--sunken-sm);color:inherit;font:inherit;font-size:13px;min-width:0"';
+    const form = `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px">
+      <select id="pr-cond" ${inp}>${opt(cond)}</select><input id="pr-val" type="number" step="0.1" placeholder="c or %" ${inp} size="6">
+      <select id="pr-do" ${inp}>${opt(acts)}</select><input id="pr-ent" placeholder="switch.pool_pump (switch on/off)" ${inp}>
+      <input id="pr-from" type="number" min="0" max="24" placeholder="from h" ${inp} size="4"><input id="pr-to" type="number" min="0" max="24" placeholder="to h" ${inp} size="4">
+      <button class="evt-chip" data-act="pr-add">Add rule</button></div>`;
+    const dirty = JSON.stringify(draft) !== JSON.stringify(r.rules || []);
+    const rp = this._prReplay;
+    const fired = rp && Object.entries(rp.fired || {}).map(([k,n]) => `${escapeHTML(k)} ×${n}`).join(', ');
+    const replay = rp ? (rp.error ? `<p class="ax-note">${escapeHTML(rp.error)}</p>` : `<p style="font-size:13px;margin:6px 0">Last ${rp.days} days: rules ${rp.saved_c >= 0 ? 'save' : 'cost'} <b>$${Math.abs(rp.saved_c / 100).toFixed(2)}</b> against self-consumption · lowest battery ${rp.min_soc}% · ${fired || 'no rule fired'}</p>`) : '';
+    const toggle = r.mode !== 'auto' ? '<button class="evt-chip" data-act="pr-mode" data-v="auto">Turn on</button>' : '<button class="evt-chip" data-act="pr-mode" data-v="shadow">Shadow only</button>';
+    const body = `<div class="ax-chips"><span class="ax-chip" style="--c:${r.mode === 'auto' ? 'var(--good)' : 'var(--warn)'}">${escapeHTML(modeWord)}</span><span class="ax-chip">import ${c(v.buy)}</span><span class="ax-chip">feed-in ${c(v.sell)}</span>${st.spike_c ? `<span class="ax-chip">spike at ${st.spike_c}c</span>` : ''}</div>
+      ${doing}${loads ? `<div class="ax-chips">${loads}</div>` : ''}
+      <div class="cv-card">${list}${form}
+      <div class="evt-row" style="margin-top:10px">${dirty ? '<button class="evt-chip" data-act="pr-save" aria-pressed="true">Save rules</button>' : ''}<button class="evt-chip" data-act="pr-replay"${this._prReplayBusy ? ' disabled' : ''}>${this._prReplayBusy ? 'Replaying…' : 'Test on last 14 days'}</button>${toggle}</div>${replay}
+      ${!r.has_prices ? '<p class="ax-note">Set the live price sensors in Settings → Tariff rates so rules can react to prices.</p>' : ''}${st.curtail_negative && !r.has_limit ? '<p class="ax-note">Set the inverter export limit in Settings → Live price rules so AmpX can stop solar export at negative prices.</p>' : ''}</div>`;
+    return this.block('Live price rules','spark',body);
+  }
+  async priceRulesAct(act, button) {
+    if (!this._hass) return;
+    const draft = this._prDraft || (this._prDraft = []);
+    const val = id => this.$(`#${id}`)?.value ?? '';
+    try {
+      if (act === 'pr-del') { draft.splice(Number(button.dataset.index), 1); }
+      else if (act === 'pr-add') {
+        const n = parseFloat(val('pr-val')), rule = {do: val('pr-do')};
+        if (isFinite(n)) rule[val('pr-cond')] = n;
+        const f = parseFloat(val('pr-from')), t = parseFloat(val('pr-to'));
+        if (isFinite(f)) rule.from_hour = f;
+        if (isFinite(t)) rule.to_hour = t;
+        if (rule.do.startsWith('load_')) {
+          const e = val('pr-ent').trim();
+          if (!/^[a-z_]+\.[a-z0-9_]+$/.test(e)) { this.toast('Enter the device to switch, like switch.pool_pump'); return; }
+          rule.entity = e;
+        }
+        if (!isFinite(n) && !isFinite(f)) { this.toast('Give the rule a price, battery level or hours'); return; }
+        draft.push(rule);
+      } else if (act === 'pr-save' || act === 'pr-mode') {
+        const msg = {type:'ampx/price_rules_save', rules:draft};
+        if (act === 'pr-mode') msg.mode = button.dataset.v;
+        const out = await this._hass.callWS(msg);
+        this._prDraft = (out.rules || []).map(x => ({...x}));
+        if (out.dropped) this.toast(`${out.dropped} rule${out.dropped === 1 ? ' was' : 's were'} incomplete and left out`);
+        else this.toast(act === 'pr-mode' ? (button.dataset.v === 'auto' ? 'Price rules now act on each price' : 'Price rules only show what they would do') : 'Rules saved');
+        this._prAt = 0;
+      } else if (act === 'pr-replay') {
+        this._prReplayBusy = true; this.render();
+        try { this._prReplay = await this._hass.callWS({type:'ampx/price_rules_replay', days:14, rules:draft}); }
+        catch (e) { this._prReplay = {error: e.message || String(e)}; }
+        finally { this._prReplayBusy = false; }
+      }
+    } catch (e) { this.toast(e.message || String(e)); }
+    this.render();
+  }
   /* Engine readiness: what still stands between the rules and an MPC-run battery. Read-only. */
   ampxReadiness() {
     if (!this.shown('plan','Readiness')) return '';
@@ -2041,7 +2119,7 @@ class AmpxHome extends HTMLElement {
     const phone = typeof matchMedia === 'function' && matchMedia('(max-width:700px)').matches;
     const more = this.ampxForecast(d) + this.ampxHistory();
     const moreBlock = more ? `<details class="ax-more"${phone ? '' : ' open'}><summary>${T('Forecast & history')}</summary>${more}</details>` : '';
-    return this.ampxNeeds() + this.ampxReadiness() + this.setupCard() + this.ampxAlerts(d) + this.block('Solar','sun',today + this.ampxSolar(d)) + this.ampxPlan(d) + this.ampxBill(d) + moreBlock;
+    return this.ampxNeeds() + this.ampxReadiness() + this.setupCard() + this.ampxAlerts(d) + this.ampxPriceRules() + this.block('Solar','sun',today + this.ampxSolar(d)) + this.ampxPlan(d) + this.ampxBill(d) + moreBlock;
   }
   ampxAdvice(d) {
     const adv = [...(d.advice || []).map(a=>[a.level === 'warn' ? 'bad' : 'good', a.text + (a.why ? ` · ${a.why}` : '')]), ...(d.health || []).map(h=>['bad', h])];
@@ -3634,7 +3712,8 @@ class AmpxHome extends HTMLElement {
     if (index != null && this.events[index]) this.showEvent(this.events[index]);
     if (button.hasAttribute('data-approve-plan')) { void this.approvePlan(button); return; }
     if (act === 'evt-pick') { const p = this._evPick || (this._evPick = {minutes:60,target:80}); p[button.dataset.k] = Number(button.dataset.v); this.renderCar(); return; }
-    if (act === 'evt-start' || act === 'evt-stop') { void this.evTimer(act === 'evt-start' ? 'start' : 'stopped'); return; }
+    if (act && act.startsWith('pr-')) { void this.priceRulesAct(act, button); return; }
+    if (act === 'evt-start' || act === 'evt-stop') { void this.evTimer(act === 'evt-start' ? 'start' : 'stop'); return; }
     if (button.hasAttribute('data-setup')) { this.openHub(button.dataset.first || 'power'); return; }
     if (act === 'hub') { this.openHub(); return; }
     if (act === 'reload') { this._reloaded = true; try { location.reload(true); } catch (e) { location.reload(); } return; }

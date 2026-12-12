@@ -224,6 +224,15 @@ CONF_PRICE_SELL = "price_sell_entity"  # live feed-in price sensor
 CONF_PRICE_SELL_NEGATIVE = "price_sell_negative"  # the feed-in sensor shows negative when you are paid
 CONF_PRICE_CHEAP = "price_cheap"  # c/kWh at or under which a slot counts as the cheap window
 CONF_PRICE_PEAK = "price_peak"  # c/kWh at or over which a slot counts as peak
+# Live price rules: react to each new price (spike export, negative-price charge, curtail)
+CONF_RULES_MODE = "price_rules_mode"  # off | shadow | auto
+CONF_SPIKE_C = "price_spike_c"  # feed-in at or above this (c/kWh) is a spike; 0 = off
+CONF_NEG_CHARGE = "price_negative_charge"  # charge from the grid when the import price is below zero
+CONF_CURTAIL_NEG = "price_curtail_negative"  # stop solar export when feed-in is below zero
+CONF_EXPORT_LIMIT = "export_limit_entity"  # inverter export limit (number, W or kW); set to 0 to curtail
+CONF_RULES_CHARGE_TO = "price_charge_to"  # % a negative-price charge fills the battery to
+CONF_PRICE_RULES = "price_rules"  # the owner's own rules (list), edited in the panel
+RULES_MODES = ["off", "shadow", "auto"]
 
 DEFAULTS: dict[str, object] = {
     # Every entity id is blank: pick yours under Configure. Rates and windows are an example
@@ -377,6 +386,13 @@ DEFAULTS: dict[str, object] = {
     CONF_PRICE_SELL_NEGATIVE: False,
     CONF_PRICE_CHEAP: 15.0,
     CONF_PRICE_PEAK: 40.0,
+    CONF_RULES_MODE: "shadow",
+    CONF_SPIKE_C: 100.0,
+    CONF_NEG_CHARGE: True,
+    CONF_CURTAIL_NEG: True,
+    CONF_EXPORT_LIMIT: "",
+    CONF_RULES_CHARGE_TO: 100.0,
+    CONF_PRICE_RULES: [],
     CONF_SHOULDER_START: "10:00:00",
     CONF_SHOULDER_END: "14:00:00",
     CONF_PEAK_START: "16:00:00",

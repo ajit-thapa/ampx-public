@@ -13,6 +13,7 @@ matches wins, in the order of ``RULES``. The caller carries the action out and l
                  started from AmpX is left alone)
  5. manual, plan a dispatch someone started: the owner, or the day plan and its timers
  6. autopilot    a dispatch Autopilot's rules started
+    price_rule   a dispatch a live price rule started (a spike export, a negative-price charge)
  7. self_consumption  nothing above applies: the inverter runs the battery
 """
 
@@ -33,8 +34,9 @@ EXPORT_CAP = "export_cap"
 MANUAL = "manual"
 PLAN = "plan"
 AUTOPILOT = "autopilot"
+PRICE_RULE = "price_rule"
 SELF = "self_consumption"
-RULES = (STALE, PEAK_GUARD, EV_GRID, RESERVE, HOUSE_RULE, EXPORT_CAP, MANUAL, PLAN, AUTOPILOT, SELF)
+RULES = (STALE, PEAK_GUARD, EV_GRID, RESERVE, HOUSE_RULE, EXPORT_CAP, MANUAL, PLAN, AUTOPILOT, PRICE_RULE, SELF)
 
 # actions
 HAND_BACK = "hand_back"            # stop any forced dispatch; the inverter runs itself
@@ -74,7 +76,7 @@ class Inputs:
     house_only: bool = False        # AmpX already runs the battery at house load
     held_s: float = float("inf")    # seconds since house-only began
     export_pays: bool = False       # feed-in is at the plan's best rate
-    source: str | None = None       # who started the running dispatch: MANUAL, PLAN, AUTOPILOT or unknown
+    source: str | None = None       # who started the running dispatch: MANUAL, PLAN, AUTOPILOT, PRICE_RULE or unknown
     edge: bool = False              # a tariff window changed in the last two minutes: scheduled stops run first
 
 
@@ -89,7 +91,7 @@ def evaluate(i: Inputs) -> Verdict:
     forced = i.mode in (CHARGE, DISCHARGE)
     # AmpX polices its own dispatch always, and any dispatch while it runs the battery. In Manual
     # or Advise someone else's dispatch only meets the hard limits: peak, reserve, the house's share.
-    ours = i.acting or i.house_only or i.source in (PLAN, AUTOPILOT)
+    ours = i.acting or i.house_only or i.source in (PLAN, AUTOPILOT, PRICE_RULE)
 
     # 1. readings can't be trusted
     if i.stale:
@@ -117,7 +119,8 @@ def evaluate(i: Inputs) -> Verdict:
             return Verdict(RESERVE, STOP_DISCHARGE, f"battery at the {i.reserve:.0f}% reserve")
         if guard and i.spare_kwh <= SPARE_KWH:
             return Verdict(HOUSE_RULE, STOP_DISCHARGE, "the battery holds only what the house needs until the cheap window")
-        if not i.export_pays and ours and i.source != MANUAL and not i.edge:
+        # a price rule exports because the live price pays, whatever the plan's best rate says
+        if not i.export_pays and ours and i.source not in (MANUAL, PRICE_RULE) and not i.edge:
             return Verdict(EXPORT_CAP, STOP_DISCHARGE, "feed-in is low: the battery covers the house, nothing is exported")
 
     # peak, second part: an EV the battery can't carry. Advice, so it comes after the battery actions.
@@ -131,6 +134,8 @@ def evaluate(i: Inputs) -> Verdict:
             return Verdict(PLAN, action, "following the day plan")
         if i.source == AUTOPILOT:
             return Verdict(AUTOPILOT, action, "started by Autopilot")
+        if i.source == PRICE_RULE:
+            return Verdict(PRICE_RULE, action, "started by a live price rule")
         return Verdict(MANUAL, action, "started by hand or by another automation")
 
     # 7. nothing to do

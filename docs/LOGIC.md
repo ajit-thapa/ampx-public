@@ -114,3 +114,11 @@ Pure modules are TDD'd in `tests/` (e.g. `test_appliances.py`, `test_ev_plan.py`
 - `EnergyManager.tariff_now()` returns the dynamic tariff when the type is `dynamic` and prices are live, otherwise the fixed plan. Readiness replays and `house_needs` still use the fixed plan.
 - `ev_control.pick_method` chooses how to start and stop charging: switch, buttons, current, plug or timer. `calls()` builds the service calls. `Session` is a charge timer: it stops at the end time or at the target %, and the automatic EV plan waits while it runs. Observe mode blocks writes; timer-only mode only notifies.
 - WS `ampx/ev_timer` (start, stop, status) drives the clock card on the car page.
+
+## Live price rules (0.57.0)
+
+- `price_rules.py` (pure): `decide(Now, rules, Settings, active)` returns one battery decision (first match, the owner's rules before the built-ins `spike`, `negative`, `curtail`) and every matching load decision. `should_end` holds a rule's dispatch one price interval (300 s). `replay` scores rules against self-consumption on past slots; `to_slots` builds the slots from price history, the hour-of-day load shape and daily solar.
+- `price_rules_feature.py`: listens to the live price sensors (debounced 5 s) and runs every minute. Modes: off, shadow (log only), auto. Dispatch goes through `energy.start_export` / `start_topup` / `stop` with source `price_rule`; curtail sets the export-limit number to 0 and restores the saved value.
+- Ladder: `price_rule` is a dispatch source. Reserve, the house rule and peak grid charging still stop it; the low-feed-in export cap does not, because the rule exports on the live price.
+- WS: `ampx/price_rules` (state), `ampx/price_rules_save` (admin; cleans and stores the rules), `ampx/price_rules_replay` (recorded prices from the recorder, 1–60 days).
+- Options: `price_rules_mode`, `price_spike_c`, `price_negative_charge`, `price_curtail_negative`, `price_charge_to`, `export_limit_entity`, `price_rules`.

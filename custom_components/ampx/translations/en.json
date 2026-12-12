@@ -88,6 +88,7 @@
           "house": "House, cameras and learning",
           "studio": "Energy Studio sources",
           "autopilot": "Autopilot (local AI energy plan)",
+          "price_rules": "Live price rules",
           "gateway": "AI gateway",
           "dash_alerts": "Dashboard: energy alerts",
           "dash_car": "Dashboard: car tab",
@@ -242,6 +243,18 @@
           "conversation_agent": "Local model / conversation agent",
           "ai_per_hour": "Max AI calls per hour",
           "autopilot_timeout": "Wait for the model up to (then use rules)"
+        }
+      },
+      "price_rules": {
+        "title": "Live price rules",
+        "description": "AmpX checks each new price (every 5 minutes on a dynamic plan) and acts at once. Add your own rules on the panel's Energy page.",
+        "data": {
+          "price_rules_mode": "Mode",
+          "price_spike_c": "Export when feed-in reaches (c/kWh, 0 = off)",
+          "price_negative_charge": "Charge from the grid when the import price is below zero",
+          "price_curtail_negative": "Stop solar export when feed-in is below zero",
+          "price_charge_to": "Negative-price charge fills the battery to",
+          "export_limit_entity": "Inverter export limit (needed to stop solar export)"
         }
       },
       "profile": {
@@ -406,6 +419,7 @@
           "manual": "Manual",
           "plan": "Day plan",
           "autopilot": "Autopilot",
+          "price_rule": "Price rule",
           "self_consumption": "Self-consumption"
         }
       },
@@ -453,6 +467,13 @@
         "off": "Off",
         "shadow": "Shadow: plan and notify, never act",
         "auto": "Auto: act within the guardrails"
+      }
+    },
+    "price_rules_mode": {
+      "options": {
+        "off": "Off",
+        "shadow": "Shadow: show what it would do, never act",
+        "auto": "Auto: act on each new price"
       }
     },
     "peak_days": {

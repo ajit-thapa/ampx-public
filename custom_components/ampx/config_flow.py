@@ -88,6 +88,16 @@ SECTIONS: dict[str, dict[str, Any]] = {
         CONF_AGENT: sel.ConversationAgentSelector(),
         CONF_AI_PER_HOUR: _num(0, 120, 1, "calls/h"),
     },
+    "price_rules": {
+        CONF_RULES_MODE: sel.SelectSelector(
+            sel.SelectSelectorConfig(options=RULES_MODES, mode=sel.SelectSelectorMode.LIST, translation_key="price_rules_mode")
+        ),
+        CONF_SPIKE_C: _num(0, 2000, 1, "c/kWh"),
+        CONF_NEG_CHARGE: sel.BooleanSelector(),
+        CONF_CURTAIL_NEG: sel.BooleanSelector(),
+        CONF_RULES_CHARGE_TO: _num(20, 100, 1, "%"),
+        CONF_EXPORT_LIMIT: _entity("number"),
+    },
     "profile": {
         CONF_NAME_BATTERY: sel.TextSelector(),
         CONF_NAME_EV: sel.TextSelector(),
@@ -282,7 +292,7 @@ CLEARABLE = {
     CONF_ST_DAY_PV, CONF_ST_DAY_LOAD, CONF_ST_DAY_EXPORT, CONF_ST_DAY_IMPORT, CONF_EV_ENERGY,
     CONF_ST_DAY_CHARGE, CONF_ST_DAY_DISCHARGE, CONF_ST_LOAD, CONF_PV_NOW, CONF_SUMMARY, CONF_BEST_TIME,
     CONF_PHOTO_EV, CONF_PHOTO_BATTERY, CONF_PHOTO_BG, CONF_PRICE_BUY, CONF_PRICE_SELL,
-    CONF_EV_AMPS_ENTITY, CONF_EV_PLUG_SWITCH,
+    CONF_EV_AMPS_ENTITY, CONF_EV_PLUG_SWITCH, CONF_EXPORT_LIMIT,
 }
 
 
@@ -294,7 +304,7 @@ FACE_HIDDEN = frozenset({
     CONF_EXPORT_MIN_SOC, CONF_HOUSE_RULE, CONF_EV_PRIORITY, CONF_EV_TRICKLE_KW, CONF_EXPORT_FLOOR,
     CONF_AUTO_TOPUP, CONF_AUTO_EXPORT, CONF_EV_GATE,
 })
-MENU = ["profile", "general", "gateway", "briefing", "house", "autopilot", "studio", "energy", "tariff_type", "tariff",
+MENU = ["profile", "general", "gateway", "briefing", "house", "autopilot", "price_rules", "studio", "energy", "tariff_type", "tariff",
         "dash_alerts", "dash_car", "dash_tiles"]
 
 
@@ -304,7 +314,7 @@ def is_face(current: dict[str, Any]) -> bool:
 
 def menu(current: dict[str, Any]) -> list[str]:
     """Options pages; Autopilot is gone while an external engine plans."""
-    return [m for m in MENU if not (m == "autopilot" and is_face(current))]
+    return [m for m in MENU if not (m in ("autopilot", "price_rules") and is_face(current))]
 
 
 def section_schema(section: str, current: dict[str, Any]) -> vol.Schema:
@@ -491,6 +501,9 @@ class AmpXOptionsFlow(OptionsFlow):
 
     async def async_step_autopilot(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         return await self._section("autopilot", user_input)
+
+    async def async_step_price_rules(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return await self._section("price_rules", user_input)
 
     async def async_step_studio(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         return await self._section("studio", user_input)

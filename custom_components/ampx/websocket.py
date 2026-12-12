@@ -95,6 +95,9 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_ui_get)
     websocket_api.async_register_command(hass, ws_car)
     websocket_api.async_register_command(hass, ws_ev_timer)
+    websocket_api.async_register_command(hass, ws_price_rules)
+    websocket_api.async_register_command(hass, ws_price_rules_save)
+    websocket_api.async_register_command(hass, ws_price_rules_replay)
     websocket_api.async_register_command(hass, ws_ui_set)
     websocket_api.async_register_command(hass, ws_orb)
     websocket_api.async_register_command(hass, ws_orb_ask)
@@ -593,6 +596,113 @@ async def ws_ev_timer(hass: HomeAssistant, connection, msg) -> None:
     else:
         out = {"ok": True}
     connection.send_result(msg["id"], {**out, "timer": ev.timer_status(), "method": ev.method()})
+
+
+# ---- live price rules -------------------------------------------------------------
+def _rules_payload(brain) -> dict[str, Any]:
+    from .const import CONF_EXPORT_LIMIT, CONF_PRICE_BUY, CONF_PRICE_SELL
+
+    feat = brain.price_rules
+    s = feat.settings()
+    return {
+        "mode": feat.mode(), "rules": feat.rules(), "view": feat.view,
+        "settings": {"spike_c": s.spike_c, "negative_charge": s.negative_charge,
+                     "curtail_negative": s.curtail_negative, "charge_to": s.charge_to},
+        "has_prices": bool(brain.opts.get(CONF_PRICE_BUY) or brain.opts.get(CONF_PRICE_SELL)),
+        "has_limit": bool(brain.opts.get(CONF_EXPORT_LIMIT)),
+    }
+
+
+@websocket_api.websocket_command({vol.Required("type"): "ampx/price_rules"})
+@websocket_api.async_response
+async def ws_price_rules(hass: HomeAssistant, connection, msg) -> None:
+    """The live price rules: settings, the owner's rules and what they want right now."""
+    brain = _brain(hass)
+    if brain is None:
+        connection.send_error(msg["id"], "not_loaded", "AmpX is not set up")
+        return
+    connection.send_result(msg["id"], _rules_payload(brain))
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "ampx/price_rules_save", vol.Required("rules"): list,
+     vol.Optional("mode"): vol.In(("off", "shadow", "auto"))}
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_price_rules_save(hass: HomeAssistant, connection, msg) -> None:
+    """Save the owner's rules. Broken rules are dropped; the saved list comes back."""
+    from . import price_rules as pr
+    from .const import CONF_PRICE_RULES, CONF_RULES_MODE
+
+    brain = _brain(hass)
+    if brain is None:
+        connection.send_error(msg["id"], "not_loaded", "AmpX is not set up")
+        return
+    rules = pr.clean_rules(msg["rules"])
+    changes: dict[str, Any] = {CONF_PRICE_RULES: rules}
+    if "mode" in msg:
+        changes[CONF_RULES_MODE] = msg["mode"]
+    entry = brain.entry
+    hass.config_entries.async_update_entry(entry, options={**entry.options, **changes})  # reloads AmpX
+    connection.send_result(msg["id"], {"rules": rules, "dropped": len(msg["rules"]) - len(rules)})
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "ampx/price_rules_replay",
+     vol.Optional("days", default=14): vol.All(vol.Coerce(int), vol.Range(min=1, max=60)),
+     vol.Optional("rules"): list}
+)
+@websocket_api.async_response
+async def ws_price_rules_replay(hass: HomeAssistant, connection, msg) -> None:
+    """Replay the rules (saved, or a draft) over the recorded prices and compare with self-consumption."""
+    from datetime import timedelta
+
+    from . import tariff as tar
+    from .const import CONF_PRICE_BUY, CONF_PRICE_SELL, CONF_PRICE_SELL_NEGATIVE
+
+    brain = _brain(hass)
+    if brain is None:
+        connection.send_error(msg["id"], "not_loaded", "AmpX is not set up")
+        return
+    o = brain.opts
+    ids = {k: o.get(k) for k in (CONF_PRICE_BUY, CONF_PRICE_SELL) if o.get(k)}
+    if CONF_PRICE_BUY not in ids:
+        connection.send_error(msg["id"], "no_prices", "Set a live import price sensor in Tariff rates first.")
+        return
+    end = dt_util.now()
+    start = end - timedelta(days=msg["days"])
+    try:
+        from homeassistant.components.recorder import get_instance
+        from homeassistant.components.recorder.history import get_significant_states
+
+        rec = get_instance(hass)
+        hist = await rec.async_add_executor_job(
+            lambda: get_significant_states(hass, start, end, list(ids.values()), None, True, False, False, True)
+        )
+    except Exception as err:  # noqa: BLE001 - no recorder means no replay, not a crash
+        connection.send_error(msg["id"], "no_history", str(err))
+        return
+
+    def series(eid: str | None, negate: bool = False) -> list[tuple[float, float]]:
+        out = []
+        for st in hist.get(eid, []) if eid else []:
+            state = getattr(st, "state", None)
+            unit = getattr(st, "attributes", {}).get("unit_of_measurement") if hasattr(st, "attributes") else None
+            when = getattr(st, "last_changed", None)
+            v = tar.to_cents(state, unit) if state not in (None, "unknown", "unavailable") else None
+            if v is None or when is None:
+                continue
+            out.append((when.timestamp(), -v if negate else v))
+        return sorted(out)
+
+    buy = series(ids.get(CONF_PRICE_BUY))
+    sell = series(ids.get(CONF_PRICE_SELL), bool(o.get(CONF_PRICE_SELL_NEGATIVE)))
+    if not buy:
+        connection.send_error(msg["id"], "no_history", "No recorded prices yet for the import price sensor.")
+        return
+    result = await hass.async_add_executor_job(brain.price_rules.replay, buy, sell, msg["days"], msg.get("rules"))
+    connection.send_result(msg["id"], result)
 
 
 # ---- EV running costs ------------------------------------------------------------
