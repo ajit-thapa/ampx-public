@@ -196,6 +196,13 @@ class AmpX:
         self.reminders = list(data.get("reminders", []))
         self.plans = list(data.get("plans", []))
         self.ui = dict(data.get("ui") or {})
+        self.ui_seeded = bool(data.get("ui_seeded"))
+        if self.entry.data.get("ui_seed") and not self.ui_seeded:
+            from .dashboard import seed  # what the setup wizard found for the dashboard, applied once
+
+            self.ui = seed(self.entry.data["ui_seed"], self.ui)
+            self.ui_seeded = True
+            self.save()
         if isinstance(data.get("export_day"), dict):
             self.energy.earned.update(data["export_day"])
         if isinstance(data.get("demand"), dict):
@@ -262,6 +269,7 @@ class AmpX:
             "reminders": self.reminders,
             "plans": self.plans,
             "ui": self.ui,
+            "ui_seeded": getattr(self, "ui_seeded", False),
             "export_day": self.energy.earned,
             "demand": self.energy.demand,
             "features": {f.name: f.dump() for f in self.features},

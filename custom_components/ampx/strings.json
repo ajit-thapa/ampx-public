@@ -3,27 +3,190 @@
     "step": {
       "user": {
         "title": "Set up AmpX",
-        "description": "A shared brain for voice, memory, safety and energy. The next pages set up your battery, solar and tariff. Every page can be skipped and changed later under Configure. AmpX starts in observe mode and writes nothing until you turn that off.",
+        "description": "A shared brain for voice, memory, safety and energy. Next, AmpX looks for your battery, solar, EV, prices, speakers and cameras, then walks every settings page with what it found filled in. Every page can be skipped and changed later under Configure. AmpX starts in observe mode and writes nothing until you turn that off.",
         "data": {
           "name": "Name"
         }
       },
-      "battery": {
-        "title": "Your battery",
-        "description": "The battery level sensor and its size. Leave blank if you have no battery yet.",
-        "data": {
-          "battery_soc": "Battery state of charge",
-          "battery_kwh": "Battery capacity",
-          "battery_max_kw": "Battery maximum output",
-          "battery_reserve_pct": "Battery reserve"
+      "found": {
+        "title": "Found in your home",
+        "description": "AmpX found {count} entities it can use:\n{found}\n\nCheck each settings page now, or start with what was found. Anything missing can be filled in later under Configure.",
+        "menu_options": {
+          "review": "Check each settings page (recommended)",
+          "quick": "Start with what was found"
         }
       },
-      "solar": {
-        "title": "Solar forecast",
-        "description": "Forecast sensors from Solcast or Forecast.Solar. AmpX fills them in when it finds them.",
+      "profile": {
+        "title": "Your home: names, photos, extra sensors",
+        "description": "Names and photos used on the AmpX panel, plus extra sensors to show. Photos can also be uploaded from the panel (Settings).",
         "data": {
+          "battery_name": "Home battery name",
+          "ev_name": "EV name",
+          "charger_name": "EV charger name",
+          "plan_name": "Electricity plan name",
+          "photo_ev": "EV photo (URL or /local path)",
+          "photo_battery": "Battery photo (URL or /local path)",
+          "photo_background": "Panel background (URL or /local path)",
+          "summary_sensor": "Daily summary sensor (shown as chips on Energy, Today)",
+          "best_time_sensor": "Best time to run appliances sensor",
+          "house_sensors": "Extra sensors for the House tab",
+          "bill_sensors": "Bill and cost sensors for History",
+          "related_automations": "Your own energy automations (on/off switches under Devices)"
+        }
+      },
+      "general": {
+        "title": "Voice and rules",
+        "data": {
+          "speakers": "Speakers (satellites or media players)",
+          "tts_engine": "Text-to-speech engine (for media players)",
+          "notify": "Phone notify entity",
+          "motion_sensors": "Motion sensors (to pick the room)",
+          "conversation_agent": "Conversation agent for ask",
+          "quiet_start": "Quiet hours start",
+          "quiet_end": "Quiet hours end",
+          "banned_words": "Banned words (comma separated)",
+          "dedupe_minutes": "Repeat suppression"
+        }
+      },
+      "gateway": {
+        "title": "AI gateway",
+        "description": "Point AmpX at any OpenAI-compatible server: OmniRoute (http://host:20128/v1), LiteLLM (:4000), Ollama (:11434/v1), vLLM (:8000/v1), LM Studio (:1234/v1). AmpX then has its own Assistant and AI task, and uses them unless you pick another agent. Leave the URL empty to turn it off.",
+        "data": {
+          "gateway_url": "Base URL",
+          "gateway_api_key": "API key",
+          "gateway_verify_ssl": "Verify SSL certificate",
+          "gateway_timeout": "Request timeout",
+          "gateway_model": "Assistant model",
+          "gateway_task_model": "AI task model",
+          "gateway_llm_api": "Assistant tools",
+          "gateway_prompt": "Assistant instructions",
+          "gateway_stream": "Stream replies",
+          "gateway_temperature": "Temperature",
+          "gateway_structured": "Structured output"
+        },
+        "data_description": {
+          "gateway_url": "The API root. A missing /v1 is found for you.",
+          "gateway_api_key": "Bearer key (OmniRoute: Dashboard → Endpoints). Empty for servers without auth.",
+          "gateway_model": "A listed model, or type any id or combo (OmniRoute: auto, auto/fast, a combo name).",
+          "gateway_task_model": "Used for camera looks and structured data. Empty uses the assistant model; pick a vision model for cameras.",
+          "gateway_llm_api": "Assist controls the home; AmpX adds its memory, energy and safety tools.",
+          "gateway_prompt": "Extra instructions. Can be a template.",
+          "gateway_stream": "Turn off for servers that do not stream.",
+          "gateway_structured": "How to ask for JSON. Auto tries strict schema, then JSON mode, then the prompt."
+        }
+      },
+      "briefing": {
+        "title": "Briefings and reports",
+        "data": {
+          "briefing_morning": "Morning briefing time (clear to disable)",
+          "briefing_evening": "Evening briefing time (clear to disable)",
+          "briefing_sections": "Briefing sections",
+          "briefing_ai": "Let the AI polish the wording",
+          "weather_entity": "Weather entity",
+          "weekly_time": "Weekly report time, Sundays (clear to disable)",
+          "auto_backup": "Backup weekly with the report"
+        }
+      },
+      "house": {
+        "title": "House, cameras and learning",
+        "data": {
+          "ai_task": "AI Task entity (for camera looks)",
+          "ai_per_hour": "Max AI calls per hour",
+          "night_watch": "Night watch for doors and windows",
+          "night_start": "Night starts",
+          "night_end": "Night ends",
+          "doorbell_entities": "Doorbell or ring sensors",
+          "doorbell_camera": "Doorbell camera",
+          "learn_entities": "Entities to learn routines from",
+          "health_ignore": "Entities house health should ignore"
+        }
+      },
+      "autopilot": {
+        "title": "Autopilot (local AI energy plan)",
+        "data": {
+          "observe_only": "Observe only (AmpX decides and logs, but sends nothing to the battery or EV)",
+          "autopilot_mode": "Mode",
+          "autopilot_planner": "Follow the 48-hour plan (off = plan is shown only)",
+          "mpc_enabled": "Plan with the built-in optimiser (off = the simpler rules)",
+          "cycle_cost_c": "Battery wear cost per kWh discharged",
+          "autopilot_use_ai": "Ask the conversation agent (otherwise rules only)",
+          "autopilot_night_share": "Share of daily use that happens overnight",
+          "conversation_agent": "Local model / conversation agent",
+          "ai_per_hour": "Max AI calls per hour",
+          "autopilot_timeout": "Wait for the model up to (then use rules)"
+        }
+      },
+      "price_rules": {
+        "title": "Live price rules",
+        "description": "AmpX checks each new price (every 5 minutes on a dynamic plan) and acts at once. Add your own rules on the panel's Energy page.",
+        "data": {
+          "price_rules_mode": "Mode",
+          "price_spike_c": "Export when feed-in reaches (c/kWh, 0 = off)",
+          "price_negative_charge": "Charge from the grid when the import price is below zero",
+          "price_curtail_negative": "Stop solar export when feed-in is below zero",
+          "price_charge_to": "Negative-price charge fills the battery to",
+          "export_limit_entity": "Inverter export limit (needed to stop solar export)"
+        }
+      },
+      "studio": {
+        "title": "Energy Studio sources",
+        "data": {
+          "studio_pv": "Solar power (kW or W)",
+          "studio_grid": "Grid power",
+          "studio_grid_invert": "Grid sign is flipped (positive = export)",
+          "studio_battery": "Battery power",
+          "studio_battery_invert": "Battery sign is flipped (positive = discharge)",
+          "studio_ev": "EV charger power",
+          "studio_day_pv": "Solar generated today (kWh)",
+          "studio_day_load": "Consumed today (kWh)",
+          "studio_day_export": "Exported today (kWh)",
+          "ev_energy": "EV charger energy meter (kWh total)",
+          "studio_day_import": "Imported today (kWh)",
+          "studio_day_charge": "Battery charged today (kWh)",
+          "studio_day_discharge": "Battery discharged today (kWh)",
+          "studio_load": "House load power (optional)",
+          "pv_forecast_now": "Solar forecast power now (optional)"
+        }
+      },
+      "energy": {
+        "title": "Energy and EV",
+        "data": {
+          "battery_soc": "Battery state of charge",
+          "dispatch_mode": "Dispatch mode select",
+          "dispatch_power": "Dispatch power number",
+          "dispatch_duration": "Dispatch duration number",
+          "charge_target": "Charge target number",
+          "discharge_target": "Discharge target number",
+          "stop_button": "Stop force charge/discharge button",
           "pv_forecast_today": "Solar forecast today (kWh)",
-          "pv_forecast_tomorrow": "Solar forecast tomorrow"
+          "pv_forecast_tomorrow": "Solar forecast tomorrow",
+          "ev_soc": "EV battery level",
+          "ev_plug": "EV plugged-in sensor",
+          "ev_target_soc": "EV target charge",
+          "ev_start_button": "EV start button or charging switch",
+          "holiday_calendar": "Public holiday calendar",
+          "battery_kwh": "Battery capacity",
+          "ev_kwh": "EV capacity",
+          "battery_reserve_pct": "Battery reserve",
+          "low_solar_kwh": "Low solar day below",
+          "topup_kw": "Top-up power",
+          "export_kw": "Export power",
+          "export_min_soc": "Only export above",
+          "ev_priority": "EV first: while the EV charges, export only enough to cover the daily supply charge",
+          "battery_max_kw": "Battery maximum output",
+          "ev_trickle_kw": "EV first: keep exporting this much after the supply charge is covered",
+          "export_floor_soc": "Export down to",
+          "auto_topup": "Run the grid top-up automatically",
+          "auto_export": "Run the evening export automatically",
+          "ev_gate": "Gate EV charging to the cheap window",
+          "ev_charger_kw": "EV charger power",
+          "battery_efficiency": "Battery round-trip efficiency",
+          "house_off_grid": "House rule: never buy grid power for the house outside the cheap window (the EV may use off-peak grid)",
+          "decision_engine": "Decision engine: ampx (AmpX decides and writes), or inverter (the inverter's own schedule decides; AmpX only shows)",
+          "ev_method": "How AmpX starts and stops charging",
+          "ev_amps_entity": "Charge current (number, amps)",
+          "ev_amps": "Amps to charge at",
+          "ev_plug_switch": "Smart plug or contactor on the charger"
         }
       },
       "tariff_type": {
@@ -68,10 +231,30 @@
           "price_cheap": "Count a price as cheap at or under (c/kWh)",
           "price_peak": "Count a price as peak at or over (c/kWh)"
         }
+      },
+      "dash_alerts": {
+        "title": "Dashboard: energy alerts",
+        "description": "Thresholds and phone notifications for the alerts shown on the dashboard and in AmpX.",
+        "data": {}
+      },
+      "dash_car": {
+        "title": "Dashboard: car tab",
+        "description": "Entities and petrol comparison for the car tab.",
+        "data": {}
+      },
+      "dash_tiles": {
+        "title": "Dashboard: tiles",
+        "description": "Entities the dashboard tiles read.",
+        "data": {}
       }
     },
     "abort": {
       "single_instance_allowed": "AmpX is already set up."
+    },
+    "error": {
+      "cannot_connect": "Cannot reach the gateway. Check the host, port and that it is running. ({error})",
+      "invalid_auth": "The gateway refused the API key. ({error})",
+      "not_openai_compatible": "The gateway answered, but not with an OpenAI-style model list. Use the API root, e.g. http://host:20128/v1 for OmniRoute. What came back: {error}"
     }
   },
   "options": {

@@ -1,5 +1,13 @@
 # AmpX — changelog
 
+## 0.58.0
+
+- One AmpX screen: the AmpX sidebar item now opens Home (the Aura domu panel), Energy Studio and Analysis as tabs. Nothing has to be added to a dashboard by hand. The dashboard cards still work.
+- First-install setup finds your entities: battery level and power, solar, grid, EV, charger, daily energy counters, solar forecast, live prices, inverter mode, export limit, speakers, phone notifications, motion sensors, weather, doorbell camera, car odometer and internet sensors. It leaves out phones, door sensors and other look-alikes.
+- Setup shows what it found, then lets you start with it or check every settings page with it filled in: your home, voice and rules, AI gateway, briefings, house and cameras, autopilot, live price rules, Energy Studio sources, energy and EV, tariff type, tariff rates and the three dashboard pages. Every page can be skipped.
+- A live price sensor (Amber and similar) starts you on the live price plan.
+- Settings pages under Configure also suggest entities for empty fields.
+
 ## 0.57.0
 
 - Live price rules: AmpX checks each new price as it arrives (every 5 minutes on a dynamic plan) and acts within seconds.

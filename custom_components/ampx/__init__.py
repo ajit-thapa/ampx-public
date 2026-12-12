@@ -21,7 +21,7 @@ PLATFORMS = ["sensor", "conversation", "ai_task"]  # the last two only add entit
 PANEL_URL = "ampx"
 FRONTEND_PATH = f"/{DOMAIN}_static"
 FILES_PATH = f"/{DOMAIN}_files"  # photos uploaded from the panel, kept in <config>/ampx
-FRONTEND_VERSION = "0.57.0"  # cache-buster for the panel scripts
+FRONTEND_VERSION = "0.58.0"  # cache-buster for the panel scripts
 
 
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
@@ -82,9 +82,9 @@ async def _async_register_panel(hass: HomeAssistant) -> None:
         )
         await panel_custom.async_register_panel(
             hass,
-            webcomponent_name="ampx-studio",
+            webcomponent_name="ampx-app",  # Home, Energy Studio and Analysis as tabs
             frontend_url_path=PANEL_URL,
-            module_url=f"{FRONTEND_PATH}/ampx-studio.js?v={FRONTEND_VERSION}",
+            module_url=f"{FRONTEND_PATH}/ampx-app.js?v={FRONTEND_VERSION}",
             sidebar_title="AmpX",
             sidebar_icon="mdi:brain",
             require_admin=False,

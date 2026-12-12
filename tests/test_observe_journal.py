@@ -44,9 +44,8 @@ def test_upgrade_keeps_older_installs_in_control():
 async def test_new_install_starts_in_observe_mode(hass: HomeAssistant):
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {"name": "AmpX"})
-    for step in ("battery", "solar", "tariff_type", "tariff"):  # the setup wizard; every page can be skipped
-        assert result["step_id"] == step
-        result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+    assert result["step_id"] == "found"  # what setup found; start with it
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"next_step_id": "quick"})
     await hass.async_block_till_done()
     entry = result["result"]
     assert entry.data["schema"] == SCHEMA and entry.options[CONF_OBSERVE] is True

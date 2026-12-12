@@ -5,13 +5,12 @@ from __future__ import annotations
 from typing import Any
 
 import voluptuous as vol
-
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult, OptionsFlow
 from homeassistant.const import CONF_NAME
 from homeassistant.core import callback
 from homeassistant.helpers import selector as sel
 
-from .const import *  # noqa: F403 - option keys
+from .const import *
 from .const import DEFAULTS, DOMAIN
 from .migrate import SCHEMA
 
@@ -217,16 +216,6 @@ SECTIONS: dict[str, dict[str, Any]] = {
         CONF_PLAN_NAME: sel.TextSelector(),
     },
 }
-# Setup wizard pages: just what AmpX needs to plan, the rest waits in the options.
-WIZARD: dict[str, tuple[str, ...]] = {
-    "battery": (CONF_SOC, CONF_BATTERY_KWH, CONF_RESERVE, CONF_BATT_MAX_KW),
-    "solar": (CONF_PV_TODAY, CONF_PV_TOMORROW),
-}
-# Forecast sensors of the common solar forecast integrations, offered when they exist.
-PV_GUESSES = {
-    CONF_PV_TODAY: ("sensor.solcast_pv_forecast_forecast_today", "sensor.energy_production_today"),
-    CONF_PV_TOMORROW: ("sensor.solcast_pv_forecast_forecast_tomorrow", "sensor.energy_production_tomorrow"),
-}
 TARIFF_COMMON = (CONF_SUPPLY, CONF_BILL_BUDGET)
 TARIFF_FIELDS: dict[str, tuple[str, ...]] = {
     "flat": (CONF_FLAT_RATE, CONF_FLAT_FIT),
@@ -254,22 +243,13 @@ def apply_retailer(data: dict[str, Any]) -> dict[str, Any]:
 
 
 def guesses(hass, current: dict[str, Any]) -> dict[str, Any]:
-    """Suggested values for empty entity fields: solar forecast and live price sensors found in this home."""
-    out: dict[str, Any] = {}
+    """Suggested values for empty fields, from the entities found in this home (see discovery.py)."""
     if hass is None:
-        return out
-    for key, ids in PV_GUESSES.items():
-        if not current.get(key):
-            found = next((i for i in ids if hass.states.get(i) is not None), None)
-            if found:
-                out[key] = found
-    ids = sorted(st.entity_id for st in hass.states.async_all("sensor"))
-    for key, tail in ((CONF_PRICE_BUY, "_general_price"), (CONF_PRICE_SELL, "_feed_in_price")):
-        if not current.get(key):
-            found = next((i for i in ids if i.endswith(tail)), None)
-            if found:
-                out[key] = found
-    return out
+        return {}
+    from .discovery import discover, from_hass
+
+    found = discover(from_hass(hass))
+    return {k: v for k, v in found.items() if not current.get(k)}
 
 
 def fields_schema(keys, current: dict[str, Any], hass=None) -> vol.Schema:
@@ -317,7 +297,17 @@ def menu(current: dict[str, Any]) -> list[str]:
     return [m for m in MENU if not (m in ("autopilot", "price_rules") and is_face(current))]
 
 
-def section_schema(section: str, current: dict[str, Any]) -> vol.Schema:
+def section_keys(section: str, current: dict[str, Any]) -> list[str]:
+    """The fields a section shows for this home (fewer while the inverter decides, rates by kind of plan)."""
+    face = is_face(current)
+    keep = tariff_keys(current.get(CONF_TARIFF_TYPE)) if section == "tariff" else None
+    return [k for k in SECTIONS[section] if not (face and k in FACE_HIDDEN) and (keep is None or k in keep)]
+
+
+def section_schema(section: str, current: dict[str, Any], hass=None) -> vol.Schema:
+    """A section's form. With hass, empty entity fields are prefilled with what was found."""
+    if hass is not None:
+        return fields_schema(section_keys(section, current), current, hass)
     fields: dict[Any, Any] = {}
     face = is_face(current)
     keep = tariff_keys(current.get(CONF_TARIFF_TYPE)) if section == "tariff" else None
@@ -350,9 +340,8 @@ def _llm_apis(hass) -> sel.SelectSelector:
 
 def gateway_schema(hass, current: dict[str, Any], models: list[str]) -> vol.Schema:
     """The AI gateway page: where it is, how to reach it, which models AmpX uses."""
-    from .gateway_llm import STRUCTURED_MODES
-
     from .gateway import OPENROUTER_AUTO
+    from .gateway_llm import STRUCTURED_MODES
 
     if OPENROUTER_AUTO in models:  # OpenRouter: put its router first, the rest stay in the list
         picks = list(dict.fromkeys([OPENROUTER_AUTO, *models]))
@@ -377,51 +366,209 @@ def gateway_schema(hass, current: dict[str, Any], models: list[str]) -> vol.Sche
     return vol.Schema({vol.Optional(k, description={"suggested_value": current.get(k, DEFAULTS.get(k))}): v for k, v in fields.items()})
 
 
+GATEWAY_BLANK = (CONF_GW_URL, CONF_GW_KEY, CONF_GW_PROMPT, CONF_GW_TASK_MODEL)
+
+
+async def probe_gateway(hass, current: dict[str, Any], user_input: dict[str, Any]):
+    """Check an AI gateway before it is saved. Returns (data or None, errors, detail, models)."""
+    from homeassistant.helpers.aiohttp_client import async_get_clientsession
+
+    from .gateway import (
+        OPENROUTER_AUTO,
+        GatewayAuthError,
+        GatewayClient,
+        GatewayConnectionError,
+        GatewayError,
+        default_model,
+    )
+
+    # Fields left empty are absent from the input: an emptied field must clear, not keep its old value.
+    data = {k: user_input.get(k, "" if k in GATEWAY_BLANK else current.get(k)) for k in GATEWAY_KEYS}
+    if CONF_GW_LLM_API not in user_input:
+        data[CONF_GW_LLM_API] = []
+    if CONF_GW_TEMPERATURE not in user_input:
+        data[CONF_GW_TEMPERATURE] = None
+    if not data[CONF_GW_URL]:
+        return data, {}, "", []  # gateway off
+    client = GatewayClient(
+        async_get_clientsession(hass, verify_ssl=bool(data.get(CONF_GW_VERIFY, True))),
+        data[CONF_GW_URL], data.get(CONF_GW_KEY) or None, float(data.get(CONF_GW_TIMEOUT) or 60),
+    )
+    try:
+        models = await client.async_discover()
+    except GatewayAuthError as err:
+        return None, {"base": "invalid_auth"}, str(err), []
+    except GatewayConnectionError as err:
+        return None, {"base": "cannot_connect"}, str(err), []
+    except GatewayError as err:
+        return None, {"base": "not_openai_compatible"}, str(err), []
+    data[CONF_GW_URL] = client.base_url  # with the /v1 it found
+    if models and data.get(CONF_GW_MODEL) in (None, "", "auto", OPENROUTER_AUTO):
+        # `auto` is OmniRoute's router; OpenRouter has its own, and other gateways have none
+        data[CONF_GW_MODEL] = default_model(models, data[CONF_GW_URL])
+    return data, {}, "", models
+
+
+def dash_schema(category: str, current: dict[str, Any]) -> vol.Schema:
+    """A dashboard settings page; current holds flat "tile.key" values."""
+    from .dashboard import DASH_FIELDS
+
+    schema: dict[Any, Any] = {}
+    for f in DASH_FIELDS:
+        if f.category != category:
+            continue
+        marker = vol.Optional(f.key, description={"suggested_value": current.get(f.key)})
+        if f.kind == "entity":
+            schema[marker] = _entity(f.domain)
+        elif f.kind == "number":
+            schema[marker] = sel.NumberSelector(sel.NumberSelectorConfig(mode=sel.NumberSelectorMode.BOX, step="any"))
+        else:
+            schema[marker] = sel.TextSelector()
+    return vol.Schema(schema)
+
+
+# The first-install wizard walks every settings page, in the order of the options menu.
+SETUP_PAGES = ("profile", "general", "gateway", "briefing", "house", "autopilot", "price_rules", "studio", "energy",
+               "tariff_type", "tariff", "dash_alerts", "dash_car", "dash_tiles")
+
+
 class AmpXConfigFlow(ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
     def __init__(self) -> None:
         self._title = "AmpX"
         self._opts: dict[str, Any] = dict(DEFAULTS)
+        self._ui: dict[str, Any] = {}      # dashboard fields, flat "tile.key", handed to the panel on first start
+        self._found: dict[str, Any] = {}
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Setup wizard: name, battery, solar, tariff kind, rates. Every page can be skipped and
-        changed later in the options; AmpX starts in observe mode, so nothing is written yet."""
+        """First install: name, then AmpX looks for your entities and walks every settings page with
+        what it found filled in. Every page can be skipped and changed later under Configure; AmpX
+        starts in observe mode, so nothing is written yet."""
         if self._async_current_entries():
             return self.async_abort(reason="single_instance_allowed")
         if user_input is not None:
             self._title = user_input[CONF_NAME]
-            return await self.async_step_battery()
+            self._discover()
+            return await self.async_step_found()
         return self.async_show_form(
             step_id="user",
             data_schema=vol.Schema({vol.Required(CONF_NAME, default="AmpX"): str}),
         )
 
-    async def _page(self, step: str, keys, next_step, user_input) -> ConfigFlowResult:
+    def _discover(self) -> None:
+        from .dashboard import DASH_FIELDS
+        from .discovery import discover, from_hass
+
+        self._found = discover(from_hass(self.hass))
+        dash = {f.key for f in DASH_FIELDS}
+        for key, value in self._found.items():
+            if key in dash:
+                self._ui.setdefault(key, value)
+            elif key == CONF_TARIFF_TYPE:
+                self._opts[key] = value  # a live price sensor: start on the live price plan
+            elif not self._opts.get(key):
+                self._opts[key] = value
+
+    async def async_step_found(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        names = sorted({str(v) if not isinstance(v, list) else ", ".join(v) for k, v in self._found.items() if k != CONF_TARIFF_TYPE})
+        listing = "\n".join(f"- {n}" for n in names[:25]) + (f"\n- and {len(names) - 25} more" if len(names) > 25 else "")
+        return self.async_show_menu(
+            step_id="found", menu_options=["review", "quick"],
+            description_placeholders={"count": str(len(names)), "found": listing or "- nothing yet"},
+        )
+
+    async def async_step_review(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return await self._next(None)
+
+    async def async_step_quick(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return self._finish()
+
+    def _finish(self) -> ConfigFlowResult:
+        data: dict[str, Any] = {"schema": SCHEMA}
+        if self._ui:
+            data["ui_seed"] = dict(self._ui)
+        return self.async_create_entry(title=self._title, data=data, options=self._opts)
+
+    async def _next(self, done: str | None) -> ConfigFlowResult:
+        pages = [p for p in SETUP_PAGES if not (p in ("autopilot", "price_rules") and is_face(self._opts))]
+        later = pages[pages.index(done) + 1:] if done in pages else pages
+        if not later:
+            return self._finish()
+        return await getattr(self, f"async_step_{later[0]}")()
+
+    async def _page(self, step: str, user_input: dict[str, Any] | None) -> ConfigFlowResult:
         if user_input is not None:
             self._opts.update(clean(user_input))
-            return await next_step()
-        return self.async_show_form(step_id=step, data_schema=fields_schema(keys, self._opts, self.hass))
+            return await self._next(step)
+        return self.async_show_form(step_id=step, data_schema=fields_schema(section_keys(step, self._opts), self._opts, self.hass))
 
-    async def async_step_battery(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        return await self._page("battery", WIZARD["battery"], self.async_step_solar, user_input)
+    async def async_step_profile(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return await self._page("profile", user_input)
 
-    async def async_step_solar(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        return await self._page("solar", WIZARD["solar"], self.async_step_tariff_type, user_input)
+    async def async_step_general(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return await self._page("general", user_input)
+
+    async def async_step_gateway(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
+        detail, models, current = "", [], self._opts
+        if user_input is not None:
+            data, errors, detail, models = await probe_gateway(self.hass, self._opts, user_input)
+            if data is not None:
+                self._opts.update(data)
+                return await self._next("gateway")
+            current = {**self._opts, **user_input}
+        return self.async_show_form(
+            step_id="gateway", data_schema=gateway_schema(self.hass, current, models), errors=errors,
+            description_placeholders={"error": detail},
+        )
+
+    async def async_step_briefing(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return await self._page("briefing", user_input)
+
+    async def async_step_house(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return await self._page("house", user_input)
+
+    async def async_step_autopilot(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return await self._page("autopilot", user_input)
+
+    async def async_step_price_rules(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return await self._page("price_rules", user_input)
+
+    async def async_step_studio(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return await self._page("studio", user_input)
+
+    async def async_step_energy(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return await self._page("energy", user_input)
 
     async def async_step_tariff_type(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
             self._opts = apply_retailer({**self._opts, **user_input})
-            return await self.async_step_tariff()
+            return await self._next("tariff_type")
         return self.async_show_form(step_id="tariff_type", data_schema=section_schema("tariff_type", self._opts))
 
     async def async_step_tariff(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return await self._page("tariff", user_input)
+
+    async def _dash_page(self, category: str, user_input: dict[str, Any] | None) -> ConfigFlowResult:
+        step = f"dash_{category}"
         if user_input is not None:
-            self._opts.update(clean(user_input))
-            return self.async_create_entry(title=self._title, data={"schema": SCHEMA}, options=self._opts)
-        return self.async_show_form(
-            step_id="tariff", data_schema=fields_schema(tariff_keys(self._opts.get(CONF_TARIFF_TYPE)), self._opts, self.hass)
-        )
+            for key, value in user_input.items():
+                if value in (None, ""):
+                    self._ui.pop(key, None)
+                else:
+                    self._ui[key] = value
+            return await self._next(step)
+        return self.async_show_form(step_id=step, data_schema=dash_schema(category, self._ui))
+
+    async def async_step_dash_alerts(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return await self._dash_page("alerts", user_input)
+
+    async def async_step_dash_car(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return await self._dash_page("car", user_input)
+
+    async def async_step_dash_tiles(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return await self._dash_page("tiles", user_input)
 
     @staticmethod
     @callback
@@ -440,7 +587,7 @@ class AmpXOptionsFlow(OptionsFlow):
         if user_input is not None:
             return self.async_create_entry(data={**self._current(), **clean(user_input)})
         return self.async_show_form(
-            step_id=section, data_schema=section_schema(section, self._current())
+            step_id=section, data_schema=section_schema(section, self._current(), self.hass)
         )
 
     async def async_step_profile(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
@@ -451,43 +598,14 @@ class AmpXOptionsFlow(OptionsFlow):
 
     async def async_step_gateway(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """AI gateway: probed before saving, so a wrong URL or key never lands in the options."""
-        from homeassistant.helpers.aiohttp_client import async_get_clientsession
-
-        from .gateway import GatewayAuthError, GatewayClient, GatewayConnectionError, GatewayError
-        from .gateway import OPENROUTER_AUTO, default_model
-
         current = self._current()
         errors: dict[str, str] = {}
-        detail = ""
-        models: list[str] = []
+        detail, models = "", []
         if user_input is not None:
-            # Fields left empty are absent from the input: an emptied field must clear, not keep its old value.
-            data = {k: user_input.get(k, "" if k in (CONF_GW_URL, CONF_GW_KEY, CONF_GW_PROMPT, CONF_GW_TASK_MODEL) else current.get(k)) for k in GATEWAY_KEYS}
-            if CONF_GW_LLM_API not in user_input:
-                data[CONF_GW_LLM_API] = []
-            if CONF_GW_TEMPERATURE not in user_input:
-                data[CONF_GW_TEMPERATURE] = None
-            if not data[CONF_GW_URL]:
-                return self.async_create_entry(data={**current, **data})  # gateway off
-            client = GatewayClient(
-                async_get_clientsession(self.hass, verify_ssl=bool(data.get(CONF_GW_VERIFY, True))),
-                data[CONF_GW_URL], data.get(CONF_GW_KEY) or None, float(data.get(CONF_GW_TIMEOUT) or 60),
-            )
-            try:
-                models = await client.async_discover()
-            except GatewayAuthError as err:
-                errors["base"], detail = "invalid_auth", str(err)
-            except GatewayConnectionError as err:
-                errors["base"], detail = "cannot_connect", str(err)
-            except GatewayError as err:
-                errors["base"], detail = "not_openai_compatible", str(err)
-            else:
-                data[CONF_GW_URL] = client.base_url  # with the /v1 it found
-                if models and data.get(CONF_GW_MODEL) in (None, "", "auto", OPENROUTER_AUTO):
-                    # `auto` is OmniRoute's router; OpenRouter has its own, and other gateways have none
-                    data[CONF_GW_MODEL] = default_model(models, data[CONF_GW_URL])
+            data, errors, detail, models = await probe_gateway(self.hass, current, user_input)
+            if data is not None:
                 return self.async_create_entry(data={**current, **data})
-            current = {**current, **data}
+            current = {**current, **user_input}
         return self.async_show_form(
             step_id="gateway", data_schema=gateway_schema(self.hass, current, models), errors=errors,
             description_placeholders={"error": detail},
@@ -543,16 +661,8 @@ class AmpXOptionsFlow(OptionsFlow):
             brain.save()
             return self.async_create_entry(data=self._current())
         current = flatten(dict(brain.ui))
-        schema: dict[Any, Any] = {}
-        for f in fields:
-            marker = vol.Optional(f.key, description={"suggested_value": current.get(f.key)})
-            if f.kind == "entity":
-                schema[marker] = _entity(f.domain)
-            elif f.kind == "number":
-                schema[marker] = sel.NumberSelector(sel.NumberSelectorConfig(mode=sel.NumberSelectorMode.BOX, step="any"))
-            else:
-                schema[marker] = sel.TextSelector()
-        return self.async_show_form(step_id=f"dash_{category}", data_schema=vol.Schema(schema))
+        hint = {k: v for k, v in guesses(self.hass, current).items() if "." in k}  # entities found for empty fields
+        return self.async_show_form(step_id=f"dash_{category}", data_schema=dash_schema(category, {**hint, **current}))
 
     async def async_step_dash_alerts(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         return await self._dash("alerts", user_input)

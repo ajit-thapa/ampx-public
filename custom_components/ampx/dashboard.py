@@ -93,3 +93,10 @@ def unflatten(values: dict[str, Any], ui: dict[str, Any]) -> dict[str, Any]:
         else:
             settings[key] = value
     return {tile: settings for tile, settings in out.items() if settings}
+
+
+def seed(values: dict[str, Any], ui: dict[str, Any]) -> dict[str, Any]:
+    """Fill brain.ui with what the setup wizard found, keeping anything already set."""
+    have = flatten(ui)
+    fresh = {k: v for k, v in (values or {}).items() if "." in k and v not in (None, "") and k not in have}
+    return unflatten(fresh, ui) if fresh else ui
