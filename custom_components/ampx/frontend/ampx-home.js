@@ -1305,7 +1305,7 @@ class AmpxHome extends HTMLElement {
         sel('peak_days','Peak applies on',['business','weekdays','everyday']),
         lst('bill_sensors','Retailer bill sensors'), n('bill_budget','Monthly bill budget (0 = off)','$')]},
       control:{title:'Control & limits', store:'opt', fields:[
-        sel('decision_engine','Who decides',['ampx','hermes','emhass','inverter']),
+        sel('decision_engine','Who decides',['ampx','inverter']),
         sel('autopilot_mode','Autopilot',['off','shadow','auto']),
         b('observe_only','Observe only (never write)'), b('auto_topup','Auto grid top-up'), b('auto_export','Auto evening export'),
         n('topup_kw','Top-up power','kW'), n('export_kw','Export power','kW'), n('export_floor_soc','Stop exporting at','%'),

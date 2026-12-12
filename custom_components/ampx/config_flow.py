@@ -198,8 +198,8 @@ CLEARABLE = {
 }
 
 
-# Energy settings that only matter when AmpX itself decides. Hidden while an external engine
-# (EMHASS, Hermes) is the brain and AmpX is only the face.
+# Energy settings that only matter when AmpX itself decides. Hidden while the inverter's own
+# schedule decides and AmpX is only the face.
 FACE_HIDDEN = frozenset({
     CONF_MODE, CONF_POWER, CONF_DURATION, CONF_CHARGE_TARGET, CONF_DISCHARGE_TARGET, CONF_STOP,
     CONF_EV_TARGET, CONF_EV_START, CONF_RESERVE, CONF_LOW_SOLAR, CONF_TOPUP_KW, CONF_EXPORT_KW,

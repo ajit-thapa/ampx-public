@@ -70,12 +70,12 @@ async def test_peak_pauses_the_car_even_below_minimum(hass: HomeAssistant):
     assert brain.sealion7.decision.action == "start" and len(presses) == 1
 
 
-async def test_hermes_or_observe_mode_blocks_the_car_buttons(hass: HomeAssistant):
+async def test_inverter_or_observe_mode_blocks_the_car_buttons(hass: HomeAssistant):
     presses = async_mock_service(hass, "button", "press")
-    brain = await _setup(hass, sl7_enabled=True, decision_engine="hermes")
+    brain = await _setup(hass, sl7_enabled=True, decision_engine="inverter")
     plugged_in(hass)
     await brain.sealion7._tick(when(10, 11))
-    assert not presses and brain.sealion7.status()["blocked"] == "hermes"
+    assert not presses and brain.sealion7.status()["blocked"] == "external"
     brain.opts["decision_engine"] = "ampx"
     brain.opts["observe_only"] = True
     await brain.sealion7._tick(when(10, 11))

@@ -30,6 +30,13 @@ def test_upgrade_keeps_own_values_adds_nothing_and_runs_once():
     assert upgrade(old, {"schema": SCHEMA}) is None
 
 
+def test_upgrade_turns_a_retired_planner_into_display_only():
+    for engine in ("hermes", "emhass"):
+        out = upgrade({"decision_engine": engine, "observe_only": True}, {"schema": 3})
+        assert out == {"decision_engine": "inverter", "observe_only": True}
+    assert upgrade({"decision_engine": "ampx"}, {"schema": 3}) == {"decision_engine": "ampx"}
+
+
 def test_peak_days():
     sat = datetime(2026, 11, 7, 17)
     assert tariff.period(sat, tariff.Plan()) == tariff.OFF_PEAK

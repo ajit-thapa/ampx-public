@@ -1,7 +1,7 @@
 """BYD Sealion 7 feature: reads the car and charger, runs sealion7.decide, optionally starts or stops charging.
 
 Observe mode (the default) only computes and shows decisions. Control mode also presses the
-start/stop entities, unless Hermes is the decision engine or AmpX as a whole is in observe mode.
+start/stop entities, unless the inverter's own schedule decides or AmpX as a whole is in observe mode.
 The cheap and peak windows follow the tariff unless set for the car. Logic lives in
 sealion7.py; this file only does Home Assistant I/O.
 """
@@ -115,7 +115,7 @@ class Sealion7Feature(Feature):
     def blocked(self) -> str | None:
         """Why AmpX may not press the car's buttons even in control mode."""
         if self.brain.face():
-            return "hermes" if self.brain.engine() == "hermes" else "external"
+            return "external"
         return "observe" if self.brain.observe() else None
 
     def config(self, now: datetime | None = None) -> Config:

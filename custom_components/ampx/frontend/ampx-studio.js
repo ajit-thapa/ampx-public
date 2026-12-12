@@ -834,7 +834,7 @@ class AmpXStudio extends HTMLElement {
     return `<div class="card w6"><h2>Control</h2>
       <div class="row"><span>Mode</span><div class="seg"><button data-sl7mode="observe" class="${s.enabled ? "" : "on"}">Observe</button><button data-sl7mode="control" class="${s.enabled ? "on" : ""}">Control</button></div></div>
       <div class="muted" style="margin:0 0 8px">Observe shows what AmpX would do. Control lets AmpX press the car's start and stop.</div>
-      ${s.blocked ? `<div class="evnote">${icon("home")}<span>${s.blocked === "hermes" || s.blocked === "external" ? "An external engine decides, so AmpX presses nothing on the car." : "AmpX is in observe mode (Battery, Observe only), so nothing is sent to the car."}</span></div>` : ""}
+      ${s.blocked ? `<div class="evnote">${icon("home")}<span>${s.blocked === "external" ? "The inverter's own schedule decides, so AmpX presses nothing on the car." : "AmpX is in observe mode (Battery, Observe only), so nothing is sent to the car."}</span></div>` : ""}
       <div class="row"><span>Charge to</span><b id="sl7-target-big">${t}%</b></div>
       <input type="range" id="sl7-target" min="20" max="100" step="1" value="${t}" class="slider">
       <div class="seg" style="margin:8px 0">${[60, 80, 90, 100].map(v => `<button data-sl7tgt="${v}">${v}%</button>`).join("")}</div>
@@ -1099,7 +1099,7 @@ class AmpXStudio extends HTMLElement {
   }
   /** Battery and inverter output settings, found on their devices so no entity ids are hard-coded. */
   _neoControls() { return this._disc().bt.controls; }
-  /** True when an external engine (EMHASS) is the brain and AmpX is only the face: no controls, no AmpX decisions. */
+  /** True when the inverter's own schedule decides and AmpX is only the face: no controls, no AmpX decisions. */
   _face() { return !!((this._data || {}).control || {}).face; }
   _engineName() {
     const c = (this._data || {}).control || {};
@@ -1108,18 +1108,12 @@ class AmpXStudio extends HTMLElement {
   }
   _inverterRuns() { return ((this._data || {}).control || {}).decision_engine === "inverter"; }
   _faceCard() {
-    const o = this._data.optimiser || {}, c = this._data.control || {}, eng = this._engineName();
-    const dm = c.mode_entity && this._hass.states[c.mode_entity], dispatch = (dm && dm.state) || o.dispatch_mode || "–";
+    const c = this._data.control || {}, eng = this._engineName();
+    const dm = c.mode_entity && this._hass.states[c.mode_entity], dispatch = (dm && dm.state) || "–";
     const dcol = /discharge/i.test(dispatch) ? C.off_peak : /charge/i.test(dispatch) ? C.grid : C.shoulder;
-    const armed = o.armed === true;
     return `<div class="card wide ctl"><h2>Battery control <span class="pill" style="--pc:${dcol}">dispatch: ${esc(dispatch)}</span></h2>
-      <div class="evnote">${icon("home")}<span><b>${esc(eng)} is the brain.</b> ${this._inverterRuns()
-        ? "The battery follows the schedule set in the Neovolt app; AmpX only shows what it does."
-        : `It plans and drives the battery; AmpX only shows what it does. ${armed ? "Control is armed." : "Control is not armed, so the battery runs on its own settings."}`}</span></div>
-      ${o.dispatch_status ? `<div class="row"><span>Battery now</span><b>${esc(o.dispatch_status)}</b></div>` : ""}
-      ${this._inverterRuns() ? "" : `<div class="row"><span>Plan now</span><b>${o.batt_w == null ? "–" : o.batt_w < -50 ? "charge " + fx(-o.batt_w / 1000, 1) + " kW" : o.batt_w > 50 ? "discharge " + fx(o.batt_w / 1000, 1) + " kW" : "hold"}</b></div>
-      <div class="row"><span>Optimiser</span><b>${esc(o.status || "no data")}</b></div>`}
-      <div class="rowend" style="margin-top:8px"><span class="muted">To take control back, set the decision engine to AmpX in AmpX options.</span>${this._inverterRuns() ? "" : '<button class="ghost" data-go="energy/plan">See plan ↗</button>'}</div></div>`;
+      <div class="evnote">${icon("home")}<span><b>${esc(eng)} decides.</b> The battery follows the schedule set in the inverter's own app; AmpX only shows what it does.</span></div>
+      <div class="rowend" style="margin-top:8px"><span class="muted">To let AmpX plan and control the battery, set the decision engine to AmpX.</span></div></div>`;
   }
   _ctlCards() {
     const d = this._data, c = d.control; if (!c) return "";
@@ -1149,8 +1143,7 @@ class AmpXStudio extends HTMLElement {
           ${slider("export_kw", "Export power", 0.5, 10, 0.5, "kW")}${slider("export_floor", "Export floor, battery stops at", 10, 90, 1, "%")}${slider("topup_kw", "Top-up power", 0.5, 10, 0.5, "kW")}
           <div class="evfirst"><label class="row"><span><b>Observe only</b><span class="muted">AmpX decides and logs every decision, but sends nothing to the battery or the car. Turn it off to let AmpX control them.</span></span>${this._toggle(`data-optobs="1"`, c.observe)}</label>
             ${c.observe ? `<div class="evnote">${icon("home")}<span>Observe mode: nothing is sent. The decision journal below shows what AmpX would do.</span></div>` : ""}</div>
-          <div class="evfirst"><div class="row"><span><b>Decision engine</b><span class="muted">AmpX decides and writes the battery and EV, or Hermes decides and writes; AmpX then only shows Hermes's decisions and suggests.</span></span><div class="seg"><button data-engine="ampx" class="${(c.decision_engine || "ampx") === "ampx" ? "on" : ""}">AmpX</button><button data-engine="hermes" class="${c.decision_engine === "hermes" ? "on" : ""}">Hermes</button></div></div>
-            ${c.decision_engine === "hermes" ? `<div class="evnote">${icon("home")}<span>Hermes is in control. AmpX does not write battery or EV settings. The house rule is watched and you get an alert on a breach.</span></div>` : ""}</div>
+          <div class="evfirst"><div class="row"><span><b>Decision engine</b><span class="muted">AmpX plans and writes the battery and EV, or the inverter follows its own schedule and AmpX only shows it.</span></span><div class="seg"><button data-engine="ampx" class="${(c.decision_engine || "ampx") === "ampx" ? "on" : ""}">AmpX</button><button data-engine="inverter" class="${c.decision_engine === "inverter" ? "on" : ""}">Inverter</button></div></div></div>
           <div class="evfirst"><label class="row"><span><b>House rule</b><span class="muted">Outside ${wl(this._rates().sw)} the house never buys grid power: exports stop at what the house needs until then, and an off-peak EV charges from the grid while the battery covers only the house.</span></span>${this._toggle(`data-optrule="1"`, c.house_rule)}</label>
             ${d.energy.house_note ? `<div class="evnote">${icon("home")}<span>${esc(d.energy.house_note)}</span></div>` : ""}</div>
           <div class="evfirst"><label class="row"><span><b>EV first</b><span class="muted">While the EV charges during an export, the battery feeds the car first. It exports until the daily supply charge is covered, then only ${Math.round((c.ev_trickle_kw ?? 0.2) * 1000)} W to cover the inverter.</span></span>${this._toggle(`data-optev="1"`, c.ev_priority)}</label>
@@ -1813,7 +1806,7 @@ class AmpXStudio extends HTMLElement {
     const bar = (v, label) => `<div class="hbar"><span>${label}</span><div><i style="width:${v === null ? 0 : Math.min(v / mx, 1) * 100}%;background:${C.solar}"></i></div><b>${v === null ? "–" : fx(v, 0) + " kWh"}</b></div>`;
     const face = this._face();
     return `<section class="grid">
-      ${face ? (this._inverterRuns() ? this._faceCard() : this._externalPlanCard()) : this._planCard()}
+      ${face ? this._faceCard() : this._planCard()}
       <div class="card wide"><h2>Today's rates <span class="legend"><b style="color:${C.shoulder}">■</b> shoulder <b style="color:${C.off_peak}">■</b> off-peak <b style="color:${C.peak}">■</b> peak <b style="color:#2e7d32">━</b> feed-in</span></h2>
         <div class="chart"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${grid}${bars}
         <path d="${pts}" fill="none" stroke="#2e7d32" stroke-width="2.5"/>${labels}</svg></div></div>
@@ -1856,50 +1849,7 @@ class AmpXStudio extends HTMLElement {
       <details class="more slots"><summary><b>Hour by hour</b><span class="muted">rate, action, house, solar, grid (+ buy / − sell), battery</span></summary>
         <div class="tblwrap"><table class="ptbl"><thead><tr><th>Time</th><th>Buy / sell</th><th>Action</th><th>House</th><th>Solar</th><th>Grid</th><th>Battery</th></tr></thead><tbody>${tbl}</tbody></table></div></details>
       <div class="muted" style="margin-top:8px">Re-planned every 15 min from ${esc(p.profile_source || "")}, solar forecast, your ${esc(this._name("plan"))} rates and ${p.candidates} candidate plans. EV charging isn't in the plan.${p.house_rule ? (p.house_grid > 0.2 ? ` <b class="bad">The battery can't carry the house to the next cheap window: ${fx(p.house_grid, 1)} kWh from the grid at least.</b>` : " House rule kept: no grid power for the house outside the cheap window.") : ""}</div>
-      <div class="toast" id="plan-msg"></div></div>${this._optimiserCard()}`;
-  }
-  /** The external engine's whole plan (face mode): battery level and what it does, slot by slot. */
-  _externalPlanCard() {
-    const o = this._data.optimiser, eng = this._engineName();
-    const rows = (o && o.horizon) || [];
-    if (!rows.length) return `<div class="card wide"><h2>${esc(eng)} plan</h2><div class="muted">No plan published yet.</div></div>${this._optimiserCard()}`;
-    const W = 900, H = 140, x = i => (i / Math.max(rows.length - 1, 1)) * W, y = v => H - 10 - (v / 100) * (H - 20);
-    const act = r => r.batt < -200 ? (r.grid > 200 ? "grid charge" : "solar charge") : r.batt > 200 ? (r.grid < -200 ? "export" : "self-use") : (r.grid > 200 ? "hold" : "idle");
-    const acol = { "grid charge": C.grid, export: C.off_peak, hold: C.peak, "solar charge": C.solar };
-    const line = rows.map((r, i) => (i ? "L" : "M") + x(i).toFixed(1) + " " + y(r.soc ?? 0).toFixed(1)).join("");
-    const bands = rows.map((r, i) => acol[act(r)] ? `<rect x="${x(i)}" y="0" width="${(W / rows.length + 0.5).toFixed(1)}" height="${H}" fill="${acol[act(r)]}" opacity=".16"/>` : "").join("");
-    const hm = t => String(t).slice(11, 16), kw = w => (w / 1000).toFixed(1);
-    const ticks = rows.map((r, i) => (hm(r.t) === "00:00" || hm(r.t) === "12:00") ? `<text x="${x(i)}" y="${H - 1}" class="ax" text-anchor="middle">${hm(r.t) === "00:00" ? new Date(String(r.t).replace(" ", "T")).toLocaleDateString([], { weekday: "short" }) : "noon"}</text>` : "").join("");
-    const sum = (f, pos) => rows.reduce((a, r) => a + (pos ? Math.max(f(r), 0) : Math.max(-f(r), 0)), 0) * 0.5 / 1000;
-    const socs = rows.map(r => r.soc).filter(v => v != null);
-    const stat = (v, l) => `<div><b>${v}</b><span>${l}</span></div>`;
-    const tbl = rows.map(r => `<tr class="${act(r) !== "self-use" && act(r) !== "idle" ? "act" : ""}"><td>${hm(r.t)}</td><td>${act(r)}</td><td>${r.batt > 0 ? "+" : ""}${kw(r.batt)}</td><td>${r.grid == null ? "–" : (r.grid > 0 ? "+" : "") + kw(r.grid)}</td><td>${r.soc == null ? "–" : Math.round(r.soc) + "%"}</td></tr>`).join("");
-    return `<div class="card wide plan48"><div class="chead"><h2>${esc(eng)} plan <span class="muted">next ${Math.round(rows.length / 2)} h</span></h2></div>
-      <div class="skstats">${stat(fx(sum(r => r.grid ?? 0, false), 1) + " kWh", "exported")}${stat(fx(sum(r => r.grid ?? 0, true), 1) + " kWh", "imported")}${stat(socs.length ? Math.round(Math.min(...socs)) + "%" : "–", "lowest battery")}${stat(socs.length ? Math.round(socs[socs.length - 1]) + "%" : "–", "battery at end")}</div>
-      <div class="chart" style="height:${H}px;margin-top:12px"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Planned battery level">${bands}<path d="${line}" fill="none" stroke="${C.batt}" stroke-width="2.4" vector-effect="non-scaling-stroke"/>${ticks}</svg></div>
-      <div class="lg"><span><b style="color:${C.batt}">━</b> battery %</span><span><b style="color:${C.solar}">■</b> solar charge</span><span><b style="color:${C.grid}">■</b> grid charge</span><span><b style="color:${C.off_peak}">■</b> export</span><span><b style="color:${C.peak}">■</b> hold</span></div>
-      <details class="more slots"><summary><b>Slot by slot</b><span class="muted">action, battery (+ discharge), grid (+ buy / − sell) kW, battery %</span></summary>
-        <div class="tblwrap"><table class="ptbl"><thead><tr><th>Time</th><th>Action</th><th>Battery</th><th>Grid</th><th>Level</th></tr></thead><tbody>${tbl}</tbody></table></div></details>
-      <div class="muted" style="margin-top:8px">Planned by ${esc(eng)}, shown by AmpX. AmpX makes no battery decisions of its own.</div></div>${this._optimiserCard()}`;
-  }
-  /** External EMHASS optimiser plan, shown when it has published data. */
-  _optimiserCard() {
-    const o = this._data.optimiser;
-    if (!o) return "";
-    const c = this._data.control || {};
-    const kw = o.batt_w == null ? null : o.batt_w / 1000;
-    const act = kw == null ? "—" : kw < -0.05 ? `charge ${Math.abs(kw).toFixed(1)} kW` : kw > 0.05 ? `discharge ${kw.toFixed(1)} kW` : "hold";
-    const ok = o.status === "Optimal";
-    const cost = o.cost == null ? "—" : (o.cost < 0 ? "−$" : "$") + Math.abs(o.cost).toFixed(2);
-    const soc = o.soc == null ? "—" : Math.round(o.soc) + "%";
-    const upd = o.updated ? new Date(o.updated).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
-    const armed = o.armed === true;
-    const armBadge = o.armed == null ? "" : `<span class="pill" style="background:${armed ? C.batt : "var(--surface3)"};color:${armed ? "#fff" : "var(--muted)"}">${armed ? "Controlling" : "Observing"}</span>`;
-    const live = o.dispatch_mode ? `<div class="muted" style="margin-top:6px">Battery now: <b style="color:var(--text)">${esc(o.dispatch_mode)}</b>${o.dispatch_status ? " · " + esc(o.dispatch_status) : ""}</div>` : "";
-    return `<div class="card w6"><div class="chead"><h2>Optimiser plan <span class="muted">EMHASS</span></h2><span>${armBadge} <span class="pill" style="background:${ok ? C.shoulder : C.peak};color:#fff">${esc(o.status)}</span></span></div>
-      <div class="skstats"><div><b>${act}</b><span>plan now</span></div><div><b>${soc}</b><span>target SOC</span></div><div><b>${cost}</b><span>cost, horizon</span></div></div>
-      ${live}
-      <div class="muted" style="margin-top:8px">External MILP optimiser. AmpX ${c.face ? "shows this; it makes no battery decisions" : "runs its own plan above; set the engine to EMHASS to defer to it"}.${upd ? " Updated " + esc(upd) + "." : ""}</div></div>`;
+      <div class="toast" id="plan-msg"></div></div>`;
   }
   _wirePlan() {
     if (this._face()) return;

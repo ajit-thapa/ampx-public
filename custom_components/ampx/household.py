@@ -35,8 +35,10 @@ RUNNING = {"on", "run", "running", "wash", "washing", "main_wash", "rinse", "rin
            "in_use", "active", "cycle", "heating", "cooling", "drain", "draining", "delay_start_running"}
 DONE = {"off", "idle", "finished", "finish", "complete", "completed", "end", "done", "ready", "standby", "stopped"}
 # Power sensors that belong to the energy system itself, not to an appliance.
-SYSTEM = re.compile(r"pv|solar|grid|batter|inverter|house|home_|load|consum|neovolt|ness_|neoess|sungrow|solcast|amber|meter|"
-                    r"feed|export|import|phase|total|forecast|wall_connector|charger|byd|sealion|sl7_|ev_|_ev|ampx|emhass|globird", re.I)
+# Common solar, battery and pricing integrations are named too; entities set in AmpX are skipped anyway.
+SYSTEM = re.compile(r"pv|solar|grid|batter|inverter|house|home_|load|consum|meter|feed|export|import|phase|total|"
+                    r"forecast|wall_connector|charger|ev_|_ev|ampx|sungrow|solcast|amber|fronius|enphase|solaredge|"
+                    r"goodwe|growatt|huawei|victron|powerwall|neovolt|alphaess|byte_watt", re.I)
 EVENT_HOURS = 6
 
 

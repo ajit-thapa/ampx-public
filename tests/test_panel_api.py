@@ -23,12 +23,12 @@ async def _setup(hass: HomeAssistant, **opts):
 
 
 async def test_overview_carries_engine_observe_and_journal(hass: HomeAssistant, hass_ws_client):
-    brain = await _setup(hass, decision_engine="hermes")
+    brain = await _setup(hass, decision_engine="inverter")
     brain.journal.add(ladder.HOUSE_RULE, ladder.STOP_DISCHARGE, "the house needs it")
     ws = await hass_ws_client(hass)
     await ws.send_json({"id": 1, "type": "ampx/overview"})
     result = (await ws.receive_json())["result"]
-    assert result["control"]["decision_engine"] == "hermes" and result["control"]["observe"] is False
+    assert result["control"]["decision_engine"] == "inverter" and result["control"]["observe"] is False
     assert result["journal"][0]["rule"] == ladder.HOUSE_RULE and result["journal"][0]["reason"] == "the house needs it"
 
 

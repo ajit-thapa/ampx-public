@@ -465,13 +465,9 @@ class AmpX:
         return self.opts.get(CONF_ENGINE) or ENGINE_AMPX
 
     def face(self) -> bool:
-        """True when an external engine (Hermes, EMHASS) is the brain and AmpX is only the face:
-        it shows, but never writes the battery or car, plans, or judges the external plan."""
+        """True when the inverter's own schedule decides and AmpX is only the face:
+        it shows, but never writes the battery or car, plans, or judges."""
         return self.engine() in EXTERNAL_ENGINES
-
-    def hermes(self) -> bool:
-        """Kept for the existing write gates: True whenever an external engine decides."""
-        return self.face()
 
     def observe(self) -> bool:
         """True when AmpX only watches: it decides and logs, but writes nothing to the battery or EV."""
@@ -659,7 +655,7 @@ class AmpX:
             self.timeline.record("soc_max", snap["battery_soc"])
         if snap.get("pv_today") is not None:
             self.timeline.record("pv_forecast", snap["pv_today"])
-        if self.hermes():
+        if self.face():
             self.hass.bus.async_fire(EVENT_SNAPSHOT, {
                 "snapshot": snap,
                 "flows": self.live_flows(),

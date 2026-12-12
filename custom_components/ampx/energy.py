@@ -14,7 +14,6 @@ from . import ladder, planner, safety, tariff
 from .const import (
     CONF_ENGINE,
     ENGINE_AMPX,
-    ENGINE_HERMES,
     ENGINE_LABELS,
     CONF_AP_PLANNER,
     CONF_BATT_MAX_KW,
@@ -476,7 +475,7 @@ class EnergyBrain:
         (default 200 W) so the inverter's own use never comes from the grid."""
         now = now or dt_util.now()
         o = self.brain.opts
-        if self.brain.hermes() or self.brain.observe():
+        if self.brain.face() or self.brain.observe():
             return None
         if not o.get(CONF_EV_PRIORITY):
             return None
@@ -531,23 +530,6 @@ class EnergyBrain:
         self._rule_told[key] = day
         self.brain.log("energy", msg)
         await self.brain.speaker.push(msg, title="AmpX energy")
-
-    async def _watch_house(self, now: datetime) -> str | None:
-        """Hermes decides: AmpX only checks the house rule and tells the owner on a breach."""
-        if not self.brain.opts.get(CONF_HOUSE_RULE):
-            return None
-        plan = self.plan()
-        per = tariff.period(now, plan, self.is_holiday(now.date()))
-        if per == tariff.SHOULDER:
-            return None
-        live = self.brain.live_flows()
-        house_import = live["grid"] - (live["ev"] if per == tariff.OFF_PEAK else 0.0)
-        if house_import > 0.5:
-            await self._tell_once("hermes_breach", f"House rule: {house_import:.1f} kW from the grid outside "
-                                                   f"{plan.shoulder_window[0]:02d}:00 to {plan.shoulder_window[1]:02d}:00. "
-                                                   "The external decision engine is in control; check its plan.")
-            return "breach"
-        return "ok"
 
     def stale_reason(self, now: datetime, forced: bool) -> str | None:
         """Why the readings can't be trusted right now, or None.
@@ -612,13 +594,11 @@ class EnergyBrain:
         the house, a forced export stops at the reserve and at the house's share, and nothing is
         exported while feed-in is low. Every verdict goes to the journal when it changes.
 
-        Under Hermes AmpX only watches the house rule. In observe mode the verdict is logged and
-        nothing is sent."""
+        While the inverter's own schedule decides, AmpX judges nothing. In observe mode the verdict
+        is logged and nothing is sent."""
         now = now or dt_util.now()
         if self.brain.face():
-            # Hermes is watched against the house rule; EMHASS optimises cost and may buy
-            # grid power on purpose, so AmpX (the face) does not judge its plan.
-            return await self._watch_house(now) if self.brain.engine() == ENGINE_HERMES else None
+            return None  # the inverter's own schedule decides; AmpX (the face) does not judge it
         inputs, ctx = self.ladder_inputs(now)
         verdict = self.verdict = ladder.evaluate(inputs)
         writes = verdict.action in ladder.WRITES
@@ -698,8 +678,8 @@ class EnergyBrain:
         return f"skipped: {ENGINE_LABELS.get(self.brain.engine(), self.brain.engine())} drives the battery"
 
     async def _set(self, domain: str, service: str, key: str, **data: Any) -> bool:
-        if self.brain.hermes():  # Hermes decides and writes; AmpX only shows and suggests
-            _LOGGER.debug("Decision engine is Hermes: not writing %s.%s", domain, service)
+        if self.brain.face():  # the inverter's own schedule decides; AmpX only shows and suggests
+            _LOGGER.debug("Display only: not writing %s.%s", domain, service)
             return False
         if self.brain.observe():
             _LOGGER.debug("Observe mode: not writing %s.%s", domain, service)

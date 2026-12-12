@@ -80,61 +80,6 @@ def _gateway(brain) -> dict[str, Any]:
     }
 
 
-def _emhass(hass: HomeAssistant) -> dict[str, Any] | None:
-    """Read the external EMHASS optimiser's published plan, if present.
-
-    EMHASS publishes a fixed set of sensors on each `publish-data`. We surface
-    them so the panel can show the optimiser's plan alongside AmpX's own.
-    Battery power convention: EMHASS positive = discharge, negative = charge."""
-    status = hass.states.get("sensor.optim_status")
-    if status is None:
-        return None
-
-    def num(entity_id: str) -> float | None:
-        s = hass.states.get(entity_id)
-        if s is None or s.state in ("unknown", "unavailable", ""):
-            return None
-        try:
-            return float(s.state)
-        except (TypeError, ValueError):
-            return None
-
-    def txt(entity_id: str) -> str | None:
-        s = hass.states.get(entity_id)
-        return s.state if s and s.state not in ("unknown", "unavailable", "") else None
-
-    def series(entity_id: str, attr: str, key: str) -> dict[str, float]:
-        s = hass.states.get(entity_id)
-        out: dict[str, float] = {}
-        for row in (s.attributes.get(attr) if s else None) or []:
-            try:
-                out[str(row["date"])] = float(row[key])
-            except (KeyError, TypeError, ValueError):
-                continue
-        return out
-
-    # The plan over the whole horizon, one row per optimiser slot (W, %), for the face to draw.
-    batt = series("sensor.p_batt_forecast", "battery_scheduled_power", "p_batt_forecast")
-    soc = series("sensor.soc_batt_forecast", "battery_scheduled_soc", "soc_batt_forecast")
-    grid = series("sensor.p_grid_forecast", "forecasts", "p_grid_forecast")
-    horizon = [{"t": t, "batt": w, "soc": soc.get(t), "grid": grid.get(t)} for t, w in batt.items()]
-
-    arm = hass.states.get("input_boolean.emhass_dispatch_control")
-    return {
-        "horizon": horizon,
-        "status": status.state,
-        "batt_w": num("sensor.p_batt_forecast"),
-        "soc": num("sensor.soc_batt_forecast"),
-        "cost": num("sensor.total_cost_fun_value"),
-        "updated": status.last_changed.isoformat() if status.last_changed else None,
-        # Live control state: whether EMHASS is armed to drive the battery, and
-        # what the inverter is actually doing right now.
-        "armed": (arm.state == "on") if arm is not None else None,
-        "dispatch_mode": txt("select.neovolt_local_dispatch_mode"),
-        "dispatch_status": txt("sensor.neovolt_local_dispatch_status"),
-    }
-
-
 def _json_snapshot(snap: dict[str, Any]) -> dict[str, Any]:
     out = dict(snap)
     if "next_change" in out:
@@ -291,7 +236,6 @@ async def ws_overview(hass: HomeAssistant, connection, msg) -> None:
             "alerts": list(getattr(brain, "alerts", [])),
             "plan": brain.energy.plan_result,
             "plans": brain.plans,
-            "optimiser": _emhass(hass),
             "gateway": _gateway(brain),
         "settings": {
                 "agent": brain.opts.get(CONF_AGENT) or "",
