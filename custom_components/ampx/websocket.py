@@ -1,0 +1,1069 @@
+"""WebSocket API for the sidebar panel."""
+
+from __future__ import annotations
+
+import base64
+import binascii
+from datetime import timedelta
+from pathlib import Path
+import re
+import secrets
+from typing import Any
+
+import voluptuous as vol
+
+from homeassistant.components import websocket_api
+from homeassistant.core import HomeAssistant
+from homeassistant.util import dt as dt_util
+
+from . import analysis
+
+
+def _frontend_version() -> str:
+    try:
+        from . import FRONTEND_VERSION
+        return FRONTEND_VERSION
+    except Exception:  # noqa: BLE001
+        return ""
+from .const import (
+    CONF_SOC,
+    CONF_ST_BATT,
+    CONF_ST_BATT_INVERT,
+    CONF_ST_GRID,
+    CONF_ST_GRID_INVERT,
+    CONF_ST_PV,
+    AP_MODES,
+    CONF_AGENT,
+    CONF_AI_PER_HOUR,
+    CONF_AS_NOTES,
+    CONF_AS_STYLE,
+    AS_STYLES,
+    CONF_AP_LLM,
+    CONF_AP_PLANNER,
+    CONF_AP_MODE,
+    CONF_AUTO_EXPORT,
+    CONF_AUTO_TOPUP,
+    CONF_EXPORT_FLOOR,
+    CONF_BATT_MAX_KW,
+    CONF_EV_PRIORITY,
+    CONF_EV_TRICKLE_KW,
+    CONF_EXPORT_KW,
+    CONF_HEALTH_IGNORE,
+    CONF_MUTE_PUSH,
+    PUSH_CATEGORIES,
+    CONF_TOPUP_KW,
+    DOMAIN,
+)
+from .const import *  # noqa: F403 - profile and setup option keys
+from .memory import CATEGORIES
+from .runtime import AmpX
+from . import tariff
+
+
+def _brain(hass: HomeAssistant) -> AmpX | None:
+    for value in hass.data.get(DOMAIN, {}).values():
+        if isinstance(value, AmpX):
+            return value
+    return None
+
+
+def _gateway(brain) -> dict[str, Any]:
+    """AI gateway summary for the panel. Never the key."""
+    o = brain.opts
+    return {
+        "configured": brain.gateway is not None,
+        "url": brain.gateway.base_url if brain.gateway else "",
+        "model": o.get(CONF_GW_MODEL) or "auto",
+        "task_model": o.get(CONF_GW_TASK_MODEL) or o.get(CONF_GW_MODEL) or "auto",
+        "agent": brain.gateway_agent or "",
+        "task": brain.gateway_task or "",
+    }
+
+
+def _emhass(hass: HomeAssistant) -> dict[str, Any] | None:
+    """Read the external EMHASS optimiser's published plan, if present.
+
+    EMHASS publishes a fixed set of sensors on each `publish-data`. We surface
+    them so the panel can show the optimiser's plan alongside AmpX's own.
+    Battery power convention: EMHASS positive = discharge, negative = charge."""
+    status = hass.states.get("sensor.optim_status")
+    if status is None:
+        return None
+
+    def num(entity_id: str) -> float | None:
+        s = hass.states.get(entity_id)
+        if s is None or s.state in ("unknown", "unavailable", ""):
+            return None
+        try:
+            return float(s.state)
+        except (TypeError, ValueError):
+            return None
+
+    def txt(entity_id: str) -> str | None:
+        s = hass.states.get(entity_id)
+        return s.state if s and s.state not in ("unknown", "unavailable", "") else None
+
+    def series(entity_id: str, attr: str, key: str) -> dict[str, float]:
+        s = hass.states.get(entity_id)
+        out: dict[str, float] = {}
+        for row in (s.attributes.get(attr) if s else None) or []:
+            try:
+                out[str(row["date"])] = float(row[key])
+            except (KeyError, TypeError, ValueError):
+                continue
+        return out
+
+    # The plan over the whole horizon, one row per optimiser slot (W, %), for the face to draw.
+    batt = series("sensor.p_batt_forecast", "battery_scheduled_power", "p_batt_forecast")
+    soc = series("sensor.soc_batt_forecast", "battery_scheduled_soc", "soc_batt_forecast")
+    grid = series("sensor.p_grid_forecast", "forecasts", "p_grid_forecast")
+    horizon = [{"t": t, "batt": w, "soc": soc.get(t), "grid": grid.get(t)} for t, w in batt.items()]
+
+    arm = hass.states.get("input_boolean.emhass_dispatch_control")
+    return {
+        "horizon": horizon,
+        "status": status.state,
+        "batt_w": num("sensor.p_batt_forecast"),
+        "soc": num("sensor.soc_batt_forecast"),
+        "cost": num("sensor.total_cost_fun_value"),
+        "updated": status.last_changed.isoformat() if status.last_changed else None,
+        # Live control state: whether EMHASS is armed to drive the battery, and
+        # what the inverter is actually doing right now.
+        "armed": (arm.state == "on") if arm is not None else None,
+        "dispatch_mode": txt("select.neovolt_local_dispatch_mode"),
+        "dispatch_status": txt("sensor.neovolt_local_dispatch_status"),
+    }
+
+
+def _json_snapshot(snap: dict[str, Any]) -> dict[str, Any]:
+    out = dict(snap)
+    if "next_change" in out:
+        out["next_change"] = out["next_change"].isoformat()
+    return out
+
+
+def async_register_websocket(hass: HomeAssistant) -> None:
+    websocket_api.async_register_command(hass, ws_overview)
+    websocket_api.async_register_command(hass, ws_analysis)
+    websocket_api.async_register_command(hass, ws_bills)
+    websocket_api.async_register_command(hass, ws_ui_get)
+    websocket_api.async_register_command(hass, ws_car)
+    websocket_api.async_register_command(hass, ws_ui_set)
+    websocket_api.async_register_command(hass, ws_orb)
+    websocket_api.async_register_command(hass, ws_orb_ask)
+    websocket_api.async_register_command(hass, ws_bins_note)
+    websocket_api.async_register_command(hass, ws_solar_seed)
+    websocket_api.async_register_command(hass, ws_load_seed)
+    websocket_api.async_register_command(hass, ws_consumption_report)
+    websocket_api.async_register_command(hass, ws_readiness)
+    websocket_api.async_register_command(hass, ws_memory_add)
+    websocket_api.async_register_command(hass, ws_memory_delete)
+    websocket_api.async_register_command(hass, ws_hush)
+    websocket_api.async_register_command(hass, ws_cancel)
+    websocket_api.async_register_command(hass, ws_action)
+    websocket_api.async_register_command(hass, ws_set_options)
+    websocket_api.async_register_command(hass, ws_plans_save)
+    websocket_api.async_register_command(hass, ws_upload)
+
+
+def _profile(brain: AmpX) -> dict[str, Any]:
+    """Everything the panel needs to know about this home: names, photos, entities, tariff."""
+    o, p = brain.opts, brain.energy.plan()
+    f = lambda k, d=0.0: float(o.get(k) or d)  # noqa: E731
+    lst = lambda k: [x for x in (o.get(k) or []) if isinstance(x, str) and x]  # noqa: E731
+    return {
+        "names": {"battery": o.get(CONF_NAME_BATTERY) or "Home battery", "ev": o.get(CONF_NAME_EV) or "EV",
+                  "charger": o.get(CONF_NAME_CHARGER) or "EV charger", "plan": o.get(CONF_PLAN_NAME) or "My plan"},
+        "photos": {k: o.get(v) or "" for k, v in PHOTO_KINDS.items()},
+        "battery": {"soc": o.get(CONF_SOC) or "", "power": o.get(CONF_ST_BATT) or "", "mode": o.get(CONF_MODE) or "",
+                    "capacity": f(CONF_BATTERY_KWH, 10), "reserve": f(CONF_RESERVE), "efficiency": f(CONF_EFFICIENCY, 90)},
+        "ev": {"soc": o.get(CONF_EV_SOC) or "", "plug": o.get(CONF_EV_PLUG) or "", "target": o.get(CONF_EV_TARGET) or "",
+               "start": o.get(CONF_EV_START) or "", "capacity": f(CONF_EV_KWH, 60), "charger_kw": f(CONF_EV_CHARGER_KW, 7)},
+        "charger": {"power": o.get(CONF_ST_EV) or "", "energy": o.get(CONF_EV_ENERGY) or ""},
+        "solar": {"power": o.get(CONF_ST_PV) or "", "forecast_now": o.get(CONF_PV_NOW) or "",
+                  "today": o.get(CONF_PV_TODAY) or "", "tomorrow": o.get(CONF_PV_TOMORROW) or ""},
+        "grid": o.get(CONF_ST_GRID) or "",
+        "load": o.get(CONF_ST_LOAD) or "",
+        "day": {"pv": o.get(CONF_ST_DAY_PV) or "", "load": o.get(CONF_ST_DAY_LOAD) or "", "export": o.get(CONF_ST_DAY_EXPORT) or "",
+                "import": o.get(CONF_ST_DAY_IMPORT) or "", "charge": o.get(CONF_ST_DAY_CHARGE) or "",
+                "discharge": o.get(CONF_ST_DAY_DISCHARGE) or ""},
+        "holidays": o.get(CONF_HOLIDAYS) or "", "notify": o.get(CONF_NOTIFY) or "",
+        "summary": o.get(CONF_SUMMARY) or "", "best_time": o.get(CONF_BEST_TIME) or "", "weather": o.get(CONF_WEATHER) or "",
+        "house": lst(CONF_HOUSE_SENSORS), "bills": lst(CONF_BILL_SENSORS), "automations": lst(CONF_AUTOMATIONS),
+        "tariff": {
+            "shoulder": p.shoulder, "off": p.off_peak, "hi": p.high_season_peak, "lo": p.low_season_peak,
+            "fitE": p.fit_evening, "fitM": p.fit_morning, "fitO": p.fit_off_peak, "supply": p.supply_charge,
+            "sw": list(p.shoulder_window), "pw": list(p.peak_window), "few": list(p.fit_evening_window),
+            "fmw": list(p.fit_morning_window), "months": list(p.high_months), "peak_days": p.peak_days,
+        },
+    }
+
+
+@websocket_api.websocket_command({vol.Required("type"): "ampx/overview"})
+@websocket_api.async_response
+async def ws_overview(hass: HomeAssistant, connection, msg) -> None:
+    brain = _brain(hass)
+    if brain is None:
+        connection.send_error(msg["id"], "not_loaded", "AmpX is not set up")
+        return
+    brain.refresh()
+    now = dt_util.now()
+    hushed = brain.gate.hushed_until
+    connection.send_result(
+        msg["id"],
+        {
+            "energy": _json_snapshot(brain.snapshot),
+            "schedule": [
+                {"hour": h, "import": i, "feed_in": f}
+                for h, i, f in tariff.schedule(now.date(), brain.energy.plan(), brain.energy.is_holiday(now.date()))
+            ],
+            "hour": now.hour,
+            "memories": [vars(m) for m in brain.book.items],
+            "categories": list(CATEGORIES),
+            "watches": brain.watches,
+            "reminders": brain.reminders,
+            "health": brain.health,
+            "speech": list(brain.speaker.log),
+            "pushes": list(brain.speaker.push_log),
+            "mute_push": list(brain.opts.get(CONF_MUTE_PUSH) or []),
+            "hushed": bool(hushed and hushed > now),
+            "routines": list(brain.routines.items.values()),
+            "motion_lights": list(brain.motion_lights.rules.values()),
+            "heating": list(brain.heating.rules.values()),
+            "sealion7": brain.sealion7.status(),
+            "suggestions": [x for x in brain.learning.suggestions if x["status"] == "new"],
+            "visitors": {
+                "log": brain.visitors.log[-15:][::-1],
+                "parcels": brain.visitors.parcels_waiting,
+                "today": brain.visitors.today_count(),
+                "spots": brain.visitors.spots,
+                "cameras": sorted(s.entity_id for s in hass.states.async_all("camera")),
+            },
+            "timeline": list(brain.timeline.items)[:30],
+            "journal": list(brain.journal.items)[:30],
+            "week": brain.timeline.week(),
+            "security": brain.security.check(),
+            "household": brain.household.status(),
+            "backups": await brain.backup.list(),
+            "profile": _profile(brain),
+            "studio": {
+                "pv": brain.opts.get("studio_pv"),
+                "grid": brain.opts.get("studio_grid"),
+                "battery": brain.opts.get("studio_battery"),
+                "ev": brain.opts.get("studio_ev"),
+                "grid_invert": bool(brain.opts.get("studio_grid_invert")),
+                "battery_invert": bool(brain.opts.get("studio_battery_invert")),
+                "soc": brain.opts.get("battery_soc"),
+                "ev_soc": brain.opts.get("ev_soc"),
+                "day_pv": brain.opts.get("studio_day_pv"),
+                "day_load": brain.opts.get("studio_day_load"),
+                "day_export": brain.opts.get("studio_day_export"),
+                "day_import": brain.opts.get("studio_day_import"),
+            },
+            # every setting one screen may change, flat; secrets (API keys) are not in CONTROL_OPTIONS
+            "options": {k: brain.opts.get(k) for k in CONTROL_OPTIONS},
+            "control": {
+                "autopilot_mode": brain.autopilot.mode,
+                "use_ai": bool(brain.opts.get(CONF_AP_LLM)),
+                "use_planner": bool(brain.opts.get(CONF_AP_PLANNER)),
+                "auto_topup": bool(brain.opts[CONF_AUTO_TOPUP]),
+                "auto_export": bool(brain.opts[CONF_AUTO_EXPORT]),
+                "topup_kw": float(brain.opts[CONF_TOPUP_KW]),
+                "export_kw": float(brain.opts[CONF_EXPORT_KW]),
+                "export_floor": float(brain.opts[CONF_EXPORT_FLOOR]),
+                "mode_entity": brain.opts.get("dispatch_mode"),
+                "ev_priority": bool(brain.opts.get(CONF_EV_PRIORITY)),
+                "house_rule": bool(brain.opts.get(CONF_HOUSE_RULE)),
+                "decision_engine": brain.engine(),
+                "face": brain.face(),
+                "engine_label": ENGINE_LABELS.get(brain.engine(), "AmpX"),
+                "observe": brain.observe(),
+                "batt_max_kw": float(brain.opts.get(CONF_BATT_MAX_KW) or 10),
+                "ev_trickle_kw": float(brain.opts.get(CONF_EV_TRICKLE_KW) or 0),
+            },
+            "autopilot": {
+                "mode": brain.autopilot.mode,
+                "active": brain.autopilot.active,
+                "decisions": brain.autopilot.decisions[-6:][::-1],
+            },
+            "version": _frontend_version(),
+            "advice": brain.advice(),
+            "alerts": list(getattr(brain, "alerts", [])),
+            "plan": brain.energy.plan_result,
+            "plans": brain.plans,
+            "optimiser": _emhass(hass),
+            "gateway": _gateway(brain),
+        "settings": {
+                "agent": brain.opts.get(CONF_AGENT) or "",
+                "ai_per_hour": int(brain.opts.get(CONF_AI_PER_HOUR) or 0),
+                "style": brain.opts.get(CONF_AS_STYLE) or "brief",
+                "notes": brain.opts.get(CONF_AS_NOTES) or "",
+                "speakers": bool(brain.opts.get("speakers")),
+                "ai_task": bool(brain.opts.get("ai_task")),
+                "health_ignore": list(brain.opts.get(CONF_HEALTH_IGNORE) or []),
+            },
+            "automation": {
+                "topup": brain.opts["auto_topup"],
+                "export": brain.opts["auto_export"],
+                "ev_gate": brain.opts["ev_gate"],
+            },
+        },
+    )
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "ampx/memory_add",
+        vol.Required("text"): str,
+        vol.Optional("category", default="fact"): str,
+    }
+)
+@websocket_api.async_response
+async def ws_memory_add(hass: HomeAssistant, connection, msg) -> None:
+    brain = _brain(hass)
+    if brain is None:
+        connection.send_error(msg["id"], "not_loaded", "AmpX is not set up")
+        return
+    memory = brain.remember(msg["text"], msg["category"], "panel")
+    connection.send_result(msg["id"], vars(memory))
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "ampx/memory_delete", vol.Required("target"): str}
+)
+@websocket_api.async_response
+async def ws_memory_delete(hass: HomeAssistant, connection, msg) -> None:
+    brain = _brain(hass)
+    gone = brain.forget(msg["target"]) if brain else None
+    connection.send_result(msg["id"], {"deleted": bool(gone)})
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "ampx/hush", vol.Required("minutes"): vol.All(int, vol.Range(min=0))}
+)
+@websocket_api.async_response
+async def ws_hush(hass: HomeAssistant, connection, msg) -> None:
+    brain = _brain(hass)
+    if brain:
+        minutes = msg["minutes"]
+        brain.gate.hush(dt_util.now() + timedelta(minutes=minutes) if minutes else None)
+        brain.notify_update()
+    connection.send_result(msg["id"], {"ok": True})
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "ampx/cancel", vol.Required("kind"): vol.In(["reminder", "watch"]), vol.Required("target"): str}
+)
+@websocket_api.async_response
+async def ws_cancel(hass: HomeAssistant, connection, msg) -> None:
+    brain = _brain(hass)
+    ok = False
+    if brain:
+        ok = brain.cancel_reminder(msg["target"]) if msg["kind"] == "reminder" else brain.remove_watch(msg["target"])
+    connection.send_result(msg["id"], {"ok": ok})
+
+
+ACTIONS = (
+    "autopilot_topup", "autopilot_export",
+    "accept_suggestion", "dismiss_suggestion", "run_routine", "delete_routine",
+    "set_spot", "parcels_collected", "security_check", "backup", "weekly_report",
+    "manual_export", "manual_topup", "manual_stop",
+)
+
+# Actions that would make AmpX drive the battery: refused while an external engine is the brain.
+ENERGY_ACTIONS = ("autopilot_topup", "autopilot_export", "manual_export", "manual_topup", "manual_stop")
+
+# Options the panel may change. Anything else is rejected.
+CONTROL_OPTIONS = {
+    CONF_AP_MODE: vol.In(AP_MODES),
+    CONF_AP_LLM: bool,
+    CONF_AP_PLANNER: bool,
+    CONF_AUTO_TOPUP: bool,
+    CONF_AUTO_EXPORT: bool,
+    CONF_TOPUP_KW: vol.All(vol.Coerce(float), vol.Range(min=0.5, max=15)),
+    CONF_EXPORT_KW: vol.All(vol.Coerce(float), vol.Range(min=0.5, max=15)),
+    CONF_EXPORT_FLOOR: vol.All(vol.Coerce(float), vol.Range(min=5, max=90)),
+    CONF_HEALTH_IGNORE: vol.All([str], vol.Length(max=500)),
+    CONF_MUTE_PUSH: vol.Schema([vol.In(PUSH_CATEGORIES)]),
+    CONF_AGENT: vol.Any(None, "", str),
+    CONF_AI_PER_HOUR: vol.All(vol.Coerce(int), vol.Range(min=0, max=120)),
+    CONF_AS_STYLE: vol.In(AS_STYLES),
+    CONF_EV_PRIORITY: bool,
+    CONF_HOUSE_RULE: bool,
+    CONF_ENGINE: vol.In(ENGINES),
+    CONF_OBSERVE: vol.Schema(bool),  # a real true/false only: this switch decides whether AmpX writes at all
+    CONF_EV_TRICKLE_KW: vol.All(vol.Coerce(float), vol.Range(min=0, max=2)),
+    CONF_BATT_MAX_KW: vol.All(vol.Coerce(float), vol.Range(min=1, max=50)),
+    CONF_AS_NOTES: vol.All(str, vol.Length(max=600)),
+    CONF_SL7_ENABLED: bool,
+    CONF_SL7_TARGET: vol.All(vol.Coerce(float), vol.Range(min=20, max=100)),
+    CONF_SL7_MIN: vol.All(vol.Coerce(float), vol.Range(min=0, max=50)),
+    CONF_SL7_KWH: vol.All(vol.Coerce(float), vol.Range(min=10, max=120)),
+    CONF_SL7_WINDOW: vol.Any("", vol.Match(r"^\s*\d{1,2}\s*-\s*\d{1,2}\s*$")),  # blank: follow the tariff
+    CONF_SL7_PEAK: vol.Any("", vol.Match(r"^\s*\d{1,2}\s*-\s*\d{1,2}\s*$")),
+    **{k: vol.All(str, vol.Length(max=120)) for k in (
+        CONF_SL7_POWER, CONF_SL7_VOLTAGE, CONF_SL7_CURRENT, CONF_SL7_CHARGING, CONF_SL7_PURE_RANGE,
+        CONF_SL7_TOTAL_RANGE, CONF_SL7_FUEL, CONF_SL7_SCHEDULE, CONF_SL7_STOP, CONF_EV_SOC, CONF_EV_PLUG, CONF_EV_START)},
+}
+
+
+# What the panel may not change while an external engine is the brain: AmpX's own energy
+# decisions and limits. Display, house and assistant options stay editable, and so does the
+# engine itself, which is the way back.
+FACE_LOCKED = frozenset({
+    CONF_AP_MODE, CONF_AP_LLM, CONF_AP_PLANNER, CONF_AUTO_TOPUP, CONF_AUTO_EXPORT,
+    CONF_TOPUP_KW, CONF_EXPORT_KW, CONF_EXPORT_FLOOR, CONF_EV_PRIORITY, CONF_HOUSE_RULE,
+    CONF_OBSERVE, CONF_EV_TRICKLE_KW, CONF_BATT_MAX_KW, CONF_SL7_ENABLED, CONF_SL7_TARGET,
+    CONF_SL7_MIN, CONF_SL7_WINDOW, CONF_SL7_PEAK, CONF_SL7_STOP, CONF_EV_START,
+})
+
+
+def _hour_opt(value: Any) -> str:
+    """0-24 or "HH:MM[:SS]" -> "HH:00:00" (24 means midnight)."""
+    if isinstance(value, str) and ":" in value:
+        value = value.split(":")[0]
+    h = int(vol.Coerce(int)(value))
+    if not 0 <= h <= 24:
+        raise vol.Invalid("hour must be 0 to 24")
+    return f"{h % 24:02d}:00:00"
+
+
+def _months_opt(value: Any) -> list[str]:
+    out = sorted({int(vol.Coerce(int)(m)) for m in value})
+    if any(not 1 <= m <= 12 for m in out):
+        raise vol.Invalid("months are 1 to 12")
+    return [str(m) for m in out]
+
+
+def _photo_opt(value: Any) -> str:
+    value = str(value or "").strip()
+    if value and not re.match(r"^(/|https?://)", value):
+        raise vol.Invalid("photo must be a path or http(s) address")
+    return value[:400]
+
+
+_NAME = vol.All(str, vol.Strip, vol.Length(min=1, max=40))
+_RATE = vol.All(vol.Coerce(float), vol.Range(min=-200, max=500))
+CONTROL_OPTIONS.update({
+    CONF_NAME_BATTERY: _NAME, CONF_NAME_EV: _NAME, CONF_NAME_CHARGER: _NAME, CONF_PLAN_NAME: _NAME,
+    **{key: _photo_opt for key in PHOTO_KINDS.values()},
+    CONF_BATTERY_KWH: vol.All(vol.Coerce(float), vol.Range(min=1, max=500)),
+    CONF_EV_KWH: vol.All(vol.Coerce(float), vol.Range(min=1, max=300)),
+    CONF_EV_CHARGER_KW: vol.All(vol.Coerce(float), vol.Range(min=1, max=50)),
+    CONF_RESERVE: vol.All(vol.Coerce(float), vol.Range(min=0, max=100)),
+    CONF_EFFICIENCY: vol.All(vol.Coerce(float), vol.Range(min=50, max=100)),
+    CONF_RATE_SHOULDER: _RATE, CONF_RATE_OFF_PEAK: _RATE, CONF_RATE_HIGH_PEAK: _RATE, CONF_RATE_LOW_PEAK: _RATE,
+    CONF_FIT_EVENING: _RATE, CONF_FIT_MORNING: _RATE, CONF_FIT_OTHER: _RATE,
+    CONF_SUPPLY: vol.All(vol.Coerce(float), vol.Range(min=0, max=2000)),
+    **{key: _hour_opt for key in WINDOW_KEYS},
+    CONF_PEAK_DAYS: vol.In(PEAK_DAYS),
+    CONF_HIGH_MONTHS: _months_opt,
+})
+
+# Every entity AmpX reads, so one settings screen can wire the whole system (the config flow still works).
+_ENT = vol.All(vol.Coerce(str), vol.Strip, vol.Length(max=120))
+_ENT_LIST = vol.All([vol.All(vol.Coerce(str), vol.Strip, vol.Length(max=120))], vol.Length(max=60))
+WIRING_OPTIONS = {
+    **{k: _ENT for k in (
+        CONF_ST_PV, CONF_ST_GRID, CONF_ST_BATT, CONF_ST_EV, CONF_ST_LOAD,
+        CONF_ST_DAY_PV, CONF_ST_DAY_LOAD, CONF_ST_DAY_EXPORT, CONF_ST_DAY_IMPORT,
+        CONF_ST_DAY_CHARGE, CONF_ST_DAY_DISCHARGE,
+        CONF_SOC, CONF_MODE, CONF_PV_NOW, CONF_PV_TODAY, CONF_PV_TOMORROW,
+        CONF_EV_ENERGY, CONF_EV_TARGET, CONF_WEATHER, CONF_NOTIFY,
+        CONF_SUMMARY, CONF_BEST_TIME, CONF_HOLIDAYS,
+        CONF_PV_TODAY_ALT, CONF_PV_TOMORROW_ALT)},
+    CONF_PV_SOURCE: vol.In(("primary", "alt", "blend")),
+    CONF_PV_AUTO_SCALE: bool,
+    CONF_PV_SCALE: vol.All(vol.Coerce(float), vol.Range(min=0, max=3)),
+    CONF_SL7_READY: vol.All(vol.Coerce(str), vol.Strip, vol.Length(max=8)),
+    CONF_BILL_BUDGET: vol.All(vol.Coerce(float), vol.Range(min=0, max=100000)),
+    CONF_ST_GRID_INVERT: bool,
+    CONF_ST_BATT_INVERT: bool,
+    CONF_HOUSE_SENSORS: _ENT_LIST,
+    CONF_BILL_SENSORS: _ENT_LIST,
+    CONF_AUTOMATIONS: _ENT_LIST,
+}
+# The AI gateway's address and model are settings like any other; the API key stays in the integration page.
+WIRING_OPTIONS[CONF_GW_URL] = vol.All(vol.Coerce(str), vol.Strip, vol.Length(max=300))
+WIRING_OPTIONS[CONF_GW_MODEL] = vol.All(vol.Coerce(str), vol.Strip, vol.Length(max=120))
+CONTROL_OPTIONS.update(WIRING_OPTIONS)
+
+_BAND = vol.Schema({
+    vol.Required("from"): vol.All(vol.Coerce(int), vol.Range(min=0, max=23)),
+    vol.Required("to"): vol.All(vol.Coerce(int), vol.Range(min=1, max=24)),
+    vol.Required("rate"): vol.All(vol.Coerce(float), vol.Range(min=-200, max=500)),
+    vol.Optional("days", default="all"): vol.In(["all", "weekday", "weekend"]),
+})
+PLAN_SCHEMA = vol.Schema({
+    vol.Required("id"): vol.All(str, vol.Length(min=1, max=40)),
+    vol.Required("name"): vol.All(str, vol.Length(min=1, max=40)),
+    vol.Required("supply"): vol.All(vol.Coerce(float), vol.Range(min=0, max=1000)),
+    vol.Required("import_default"): vol.All(vol.Coerce(float), vol.Range(min=-200, max=500)),
+    vol.Optional("import", default=[]): vol.All([_BAND], vol.Length(max=12)),
+    vol.Required("fit_default"): vol.All(vol.Coerce(float), vol.Range(min=-200, max=500)),
+    vol.Optional("fit", default=[]): vol.All([_BAND], vol.Length(max=12)),
+}, extra=vol.REMOVE_EXTRA)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "ampx/action",
+        vol.Required("action"): vol.In(ACTIONS),
+        # "id" is reserved by the websocket protocol for the message number, so the object goes in "target"
+        vol.Optional("target"): str,
+        vol.Optional("camera"): str,
+        vol.Optional("spot"): str,
+        vol.Optional("kw"): vol.All(vol.Coerce(float), vol.Range(min=0.5, max=15)),
+        vol.Optional("soc"): vol.All(vol.Coerce(float), vol.Range(min=5, max=100)),
+    }
+)
+@websocket_api.async_response
+async def ws_action(hass: HomeAssistant, connection, msg) -> None:
+    brain = _brain(hass)
+    if brain is None:
+        connection.send_error(msg["id"], "not_loaded", "AmpX is not set up")
+        return
+    action, ident = msg["action"], msg.get("target", "")
+    if action in ENERGY_ACTIONS and brain.face():
+        connection.send_error(msg["id"], "external_engine", f"{ENGINE_LABELS.get(brain.engine(), brain.engine())} drives the battery; AmpX only shows it")
+        return
+    try:
+        if action == "accept_suggestion":
+            result: Any = brain.learning.accept(ident)
+        elif action == "dismiss_suggestion":
+            result = brain.learning.dismiss(ident)
+        elif action == "run_routine":
+            result = await brain.routines.run(ident)
+        elif action == "delete_routine":
+            result = brain.routines.delete(ident)
+        elif action == "set_spot":
+            brain.visitors.set_spot(msg.get("camera", ""), msg.get("spot", ""))
+            result = True
+        elif action == "parcels_collected":
+            brain.visitors.collected()
+            result = True
+        elif action == "security_check":
+            result = brain.security.check()
+        elif action in ("autopilot_topup", "autopilot_export"):
+            result = await brain.autopilot.decide(action.split("_", 1)[1], False)
+        elif action == "manual_export":
+            result = await brain.energy.start_export(True, msg.get("kw"), msg.get("soc"))
+        elif action == "manual_topup":
+            result = await brain.energy.start_topup(True, msg.get("kw"), msg.get("soc"))
+        elif action == "manual_stop":
+            brain.autopilot.active = None  # a manual stop ends whatever Autopilot started too
+            result = await brain.energy.stop()
+        elif action == "backup":
+            result = await brain.backup.create()
+        else:
+            result = await brain.briefing.weekly_report()
+    except Exception as err:  # noqa: BLE001 - report to the panel instead of a stack trace
+        connection.send_error(msg["id"], "failed", str(err))
+        return
+    connection.send_result(msg["id"], {"result": result})
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "ampx/set_options", vol.Required("options"): dict}
+)
+@websocket_api.async_response
+async def ws_set_options(hass: HomeAssistant, connection, msg) -> None:
+    """Change battery control settings (automatic or manual) from the panel."""
+    brain = _brain(hass)
+    if brain is None:
+        connection.send_error(msg["id"], "not_loaded", "AmpX is not set up")
+        return
+    changes: dict[str, Any] = {}
+    try:
+        for key, value in msg["options"].items():
+            if key not in CONTROL_OPTIONS:
+                raise vol.Invalid(f"{key} cannot be changed here")
+            changes[key] = CONTROL_OPTIONS[key](value)
+    except vol.Invalid as err:
+        connection.send_error(msg["id"], "invalid", str(err))
+        return
+    engine = changes.get(CONF_ENGINE, brain.engine())
+    locked = sorted(k for k in changes if k in FACE_LOCKED)
+    if engine in EXTERNAL_ENGINES and locked:
+        connection.send_error(msg["id"], "external_engine", f"{ENGINE_LABELS.get(engine, engine)} is the brain; AmpX cannot change {', '.join(locked)}")
+        return
+    entry = brain.entry
+    hass.config_entries.async_update_entry(entry, options={**entry.options, **changes})  # reloads AmpX
+    connection.send_result(msg["id"], {"saved": changes})
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "ampx/plans_save", vol.Required("plans"): vol.All(list, vol.Length(max=8))}
+)
+@websocket_api.async_response
+async def ws_plans_save(hass: HomeAssistant, connection, msg) -> None:
+    """Store the tariffs the panel compares the current plan against."""
+    brain = _brain(hass)
+    if brain is None:
+        connection.send_error(msg["id"], "not_loaded", "AmpX is not set up")
+        return
+    try:
+        plans = [PLAN_SCHEMA(p) for p in msg["plans"]]
+    except vol.Invalid as err:
+        connection.send_error(msg["id"], "invalid", str(err))
+        return
+    brain.plans = plans
+    brain.save()
+    connection.send_result(msg["id"], {"plans": plans})
+
+
+# ---- EV running costs ------------------------------------------------------------
+@websocket_api.websocket_command(
+    {vol.Required("type"): "ampx/car", vol.Required("odometer"): str, vol.Required("soc"): str,
+     vol.Optional("charger_energy"): str, vol.Optional("days", default=365): vol.All(int, vol.Range(min=1, max=1830)),
+     vol.Optional("l_per_100", default=7.0): vol.Coerce(float), vol.Optional("fuel_price", default=1.8): vol.Coerce(float),
+     vol.Optional("capacity"): vol.Coerce(float)}
+)
+@websocket_api.async_response
+async def ws_car(hass: HomeAssistant, connection, msg) -> None:
+    """Distance, efficiency, home charging cost and petrol comparison from hourly statistics."""
+    from datetime import datetime as dtm
+
+    from . import car
+
+    brain = _brain(hass)
+    if brain is None:
+        connection.send_error(msg["id"], "not_loaded", "AmpX is not set up")
+        return
+    o = brain.opts
+    ids = {"km": msg["odometer"], "soc": msg["soc"], "kwh": msg.get("charger_energy") or o.get("ev_energy") or "",
+           "grid": o.get("studio_day_import") or ""}
+    ids = {k: v for k, v in ids.items() if v}
+    end = dt_util.now()
+    start = end - timedelta(days=msg["days"])
+    try:
+        from homeassistant.components.recorder import get_instance
+        from homeassistant.components.recorder.statistics import statistics_during_period
+
+        stats = await get_instance(hass).async_add_executor_job(
+            statistics_during_period, hass, start, end, set(ids.values()), "hour", None, {"change", "mean"}
+        )
+    except Exception as err:  # noqa: BLE001
+        connection.send_error(msg["id"], "no_history", str(err))
+        return
+    tz = dt_util.get_default_time_zone()
+    rows: dict[float, car.Hour] = {}
+    for key, eid in ids.items():
+        for r in stats.get(eid, []):
+            ts = r["start"] if isinstance(r["start"], (int, float)) else r["start"].timestamp()
+            h = rows.setdefault(ts, car.Hour(dt_util.as_local(dtm.fromtimestamp(ts, tz))))
+            if key == "soc":
+                h.soc = r.get("mean")
+            else:
+                v = r.get("change")
+                if v is not None and 0 <= v < 1000:
+                    setattr(h, key, v)
+    plan = brain.energy.plan()
+    for h in rows.values():
+        h.rate = tariff.import_rate(h.start, plan, brain.energy.is_holiday(h.start.date()))
+    cap = msg.get("capacity") or float(o.get("ev_kwh") or 60)
+    out = car.summarise(rows.values(), cap, msg["l_per_100"], msg["fuel_price"])
+    out.update(days=msg["days"], since=min((h.start for h in rows.values()), default=end).date().isoformat(), capacity=cap)
+    connection.send_result(msg["id"], out)
+
+
+# ---- dashboard tile settings -------------------------------------------------
+UI_MAX = 32 * 1024
+
+
+@websocket_api.websocket_command({vol.Required("type"): "ampx/ui_get"})
+@websocket_api.async_response
+async def ws_ui_get(hass: HomeAssistant, connection, msg) -> None:
+    brain = _brain(hass)
+    if brain is None:
+        connection.send_error(msg["id"], "not_loaded", "AmpX is not set up")
+        return
+    connection.send_result(msg["id"], {"ui": brain.ui})
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "ampx/ui_set", vol.Required("tile"): vol.All(str, vol.Match(r"^[a-z0-9_]{1,32}$")),
+     vol.Required("settings"): vol.Any(dict, None)}
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_ui_set(hass: HomeAssistant, connection, msg) -> None:
+    """Save (or with None, reset) one tile's settings for every screen."""
+    import json
+
+    brain = _brain(hass)
+    if brain is None:
+        connection.send_error(msg["id"], "not_loaded", "AmpX is not set up")
+        return
+    ui = dict(brain.ui)
+    if msg["settings"] is None:
+        ui.pop(msg["tile"], None)
+    else:
+        ui[msg["tile"]] = msg["settings"]
+    if len(json.dumps(ui)) > UI_MAX:
+        connection.send_error(msg["id"], "too_big", "Tile settings are too large")
+        return
+    brain.ui = ui
+    brain.save()
+    connection.send_result(msg["id"], {"ui": ui})
+
+
+# ---- analysis ----------------------------------------------------------------
+PERIODS = ("day", "week", "month", "year", "total")
+
+
+def period_range(period: str, day):
+    """[start, end) local dates for the period that contains ``day``; weeks start Monday."""
+    from datetime import date
+
+    if period == "day":
+        return day, day + timedelta(days=1)
+    if period == "week":
+        start = day - timedelta(days=day.weekday())
+        return start, start + timedelta(days=7)
+    if period == "month":
+        start = day.replace(day=1)
+        return start, (start + timedelta(days=32)).replace(day=1)
+    if period == "year":
+        return date(day.year, 1, 1), date(day.year + 1, 1, 1)
+    return date(day.year - 4, 1, 1), date(day.year + 1, 1, 1)
+
+
+def _kw(value: float, unit: str | None) -> float:
+    return value / 1000 if (unit or "").lower() == "w" else value
+
+
+def _power_series(hass, o, powers, hist, start, end, step_min: int = 5) -> list[dict[str, Any]]:
+    """Raw state history resampled to one point every ``step_min`` minutes (last known value).
+    kW with AmpX signs flipped to the chart's: grid + import, battery + discharge."""
+    if not hist:
+        return []
+    units = {k: (hass.states.get(v).attributes.get("unit_of_measurement") if hass.states.get(v) else None) for k, v in powers.items()}
+    sign = {"grid": -1 if o.get(CONF_ST_GRID_INVERT) else 1, "battery": 1 if o.get(CONF_ST_BATT_INVERT) else -1, "pv": 1}
+    tracks: dict[str, list[tuple[float, float]]] = {}
+    for key, eid in powers.items():
+        pts = []
+        for st in hist.get(eid, []):
+            # minimal_response: the first row is a State, later rows are {"state", "last_changed"} dicts
+            raw, when = (st.get("state"), st.get("last_changed")) if isinstance(st, dict) else (st.state, st.last_changed)
+            try:
+                v = float(raw)
+            except (TypeError, ValueError):
+                continue
+            ts = when.timestamp() if hasattr(when, "timestamp") else (dt_util.parse_datetime(str(when)) or start).timestamp()
+            pts.append((ts, v if key == "soc" else _kw(v, units[key]) * sign[key]))
+        tracks[key] = pts
+    out, t, idx = [], start.timestamp(), {k: 0 for k in tracks}
+    last: dict[str, float | None] = {k: None for k in tracks}
+    stop, day_end = end.timestamp(), start.timestamp() + 86400 - step_min * 60
+    while t <= day_end:
+        if t > stop:  # rest of today: empty slots so the chart keeps a 24-hour axis
+            out.append({"t": dt_util.as_local(dt_util.utc_from_timestamp(t)).strftime("%H:%M"),
+                        "pv": None, "grid": None, "battery": None, "load": None, "soc": None})
+            t += step_min * 60
+            continue
+        for k, pts in tracks.items():
+            while idx[k] < len(pts) and pts[idx[k]][0] <= t:
+                last[k] = pts[idx[k]][1]
+                idx[k] += 1
+        pv, grid, bat = last.get("pv"), last.get("grid"), last.get("battery")
+        load = None if pv is None and grid is None and bat is None else max((pv or 0) + (grid or 0) + (bat or 0), 0)
+        rnd = lambda v, n=3: None if v is None else round(v, n)  # noqa: E731
+        out.append({"t": dt_util.as_local(dt_util.utc_from_timestamp(t)).strftime("%H:%M"), "pv": rnd(pv), "grid": rnd(grid),
+                    "battery": rnd(bat), "load": rnd(load), "soc": rnd(last.get("soc"), 1)})
+        t += step_min * 60
+    return out
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "ampx/analysis", vol.Required("period"): vol.In(PERIODS), vol.Optional("date"): str}
+)
+@websocket_api.async_response
+async def ws_analysis(hass: HomeAssistant, connection, msg) -> None:
+    """Energy, Sankey flows and savings from the daily energy counters' hourly statistics;
+    for a day also the power and SoC curves from raw state history."""
+    from datetime import datetime as dtm
+
+    brain = _brain(hass)
+    if brain is None:
+        connection.send_error(msg["id"], "not_loaded", "AmpX is not set up")
+        return
+    o = brain.opts
+    counters = {k: o.get(c) for k, c in (("pv", "studio_day_pv"), ("imp", "studio_day_import"), ("exp", "studio_day_export"),
+                                          ("chg", "studio_day_charge"), ("dis", "studio_day_discharge"), ("load", "studio_day_load"))}
+    counters = {k: v for k, v in counters.items() if v}
+    powers = {k: o.get(c) for k, c in (("pv", CONF_ST_PV), ("grid", CONF_ST_GRID), ("battery", CONF_ST_BATT), ("soc", CONF_SOC))}
+    powers = {k: v for k, v in powers.items() if v}
+    if not counters and not powers:
+        connection.send_error(msg["id"], "no_sensors", "Pick the energy sensors in AmpX options")
+        return
+    tz = dt_util.get_default_time_zone()
+    try:
+        day = dt_util.parse_date(msg.get("date") or "") or dt_util.now().date()
+    except ValueError:
+        day = dt_util.now().date()
+    period = msg["period"]
+    first, last = period_range(period, day)
+    start = dtm.combine(first, dtm.min.time(), tz)
+    end = min(dtm.combine(last, dtm.min.time(), tz), dt_util.now())
+    tar = brain.energy.plan()
+    try:
+        from homeassistant.components.recorder import get_instance
+        from homeassistant.components.recorder.history import get_significant_states
+        from homeassistant.components.recorder.statistics import statistics_during_period
+
+        rec = get_instance(hass)
+        stats = await rec.async_add_executor_job(
+            statistics_during_period, hass, start, end, set(counters.values()), "hour", None, {"change"}
+        ) if counters else {}
+        hist = await rec.async_add_executor_job(
+            lambda: get_significant_states(hass, start, end, list(powers.values()), None, True, False, True, True)
+        ) if period == "day" and powers and start < end else {}
+    except Exception as err:  # noqa: BLE001 - no recorder means no analysis, not a crash
+        connection.send_error(msg["id"], "no_history", str(err))
+        return
+
+    hourly: dict[float, dict[str, float]] = {}
+    for key, eid in counters.items():
+        for r in stats.get(eid, []):
+            ts = r["start"] if isinstance(r["start"], (int, float)) else r["start"].timestamp()
+            ch = r.get("change")
+            if ch is not None and 0 <= ch < 1000:  # a counter reset reads as a big negative change
+                hourly.setdefault(ts, {})[key] = ch
+    rows = []
+    for ts in sorted(hourly):
+        at = dt_util.as_local(dtm.fromtimestamp(ts, tz))
+        hol = brain.energy.is_holiday(at.date())
+        rows.append(analysis.Row(at, 1.0, energy=hourly[ts], buy=tariff.import_rate(at, tar, hol), sell=tariff.feed_in_rate(at, tar)))
+
+    bucket = {"day": lambda s: s.strftime("%H:00"), "week": lambda s: s.date().isoformat(),
+              "month": lambda s: s.date().isoformat(), "year": lambda s: s.strftime("%Y-%m"),
+              "total": lambda s: s.strftime("%Y")}[period]
+    total, buckets = analysis.summarise(rows, bucket)
+    out: dict[str, Any] = {"period": period, "date": day.isoformat(), "start": first.isoformat(),
+                           "end": last.isoformat(), "total": total.as_dict(), "buckets": buckets}
+    if period == "day":
+        out["series"] = _power_series(hass, o, powers, hist, start, end)
+        out["cumulative"] = analysis.cumulative_savings(rows)
+        out["prices"] = [{"hour": h, "import": i, "feed_in": f}
+                         for h, i, f in tariff.schedule(day, tar, brain.energy.is_holiday(day))]
+    connection.send_result(msg["id"], out)
+
+
+# ---- bills (Trends view) -------------------------------------------------------
+@websocket_api.websocket_command({vol.Required("type"): "ampx/bills", vol.Optional("year"): vol.All(int, vol.Range(min=2000, max=2100))})
+@websocket_api.async_response
+async def ws_bills(hass: HomeAssistant, connection, msg) -> None:
+    """Monthly change of each configured bill sensor (gas, AGL...) from long-term statistics."""
+    from datetime import datetime as dtm
+
+    brain = _brain(hass)
+    if brain is None:
+        connection.send_error(msg["id"], "not_loaded", "AmpX is not set up")
+        return
+    ids = [e for e in (brain.opts.get(CONF_BILL_SENSORS) or []) if isinstance(e, str)]
+    tz = dt_util.get_default_time_zone()
+    year = msg.get("year") or dt_util.now().year
+    start, end = dtm(year, 1, 1, tzinfo=tz), min(dtm(year + 1, 1, 1, tzinfo=tz), dt_util.now())
+    stats: dict = {}
+    if ids and start < end:
+        try:
+            from homeassistant.components.recorder import get_instance
+            from homeassistant.components.recorder.statistics import statistics_during_period
+
+            stats = await get_instance(hass).async_add_executor_job(
+                statistics_during_period, hass, start, end, set(ids), "month", None, {"change"})
+        except Exception as err:  # noqa: BLE001 - no recorder means no bills, not a crash
+            connection.send_error(msg["id"], "no_history", str(err))
+            return
+    out = []
+    for eid in ids:
+        st = hass.states.get(eid)
+        attrs = st.attributes if st else {}
+        name = attrs.get("friendly_name") or eid
+        unit = attrs.get("unit_of_measurement")
+        kind, what = analysis.classify_bill(eid, name, attrs.get("device_class"), unit)
+        changes: dict[str, float] = {}
+        for r in stats.get(eid, []):
+            ts = r["start"] if isinstance(r["start"], (int, float)) else r["start"].timestamp()
+            ch = r.get("change")
+            if ch is not None:
+                key = dt_util.as_local(dtm.fromtimestamp(ts, tz)).strftime("%Y-%m")
+                changes[key] = changes.get(key, 0.0) + (analysis.to_kwh(ch, unit) if what == "usage" else ch)
+        out.append({"entity_id": eid, "name": name, "kind": kind, "what": what,
+                    "months": [{"key": k, "v": v} for k, v in analysis.month_rows(year, changes)]})
+    connection.send_result(msg["id"], {"year": year, "sensors": out})
+
+
+# ---- photos ------------------------------------------------------------------
+MAX_PHOTO = 4 * 1024 * 1024
+_MAGIC = ((b"\x89PNG", "png"), (b"\xff\xd8\xff", "jpg"), (b"GIF8", "gif"), (b"RIFF", "webp"))
+
+
+def _photo_ext(raw: bytes) -> str | None:
+    for magic, ext in _MAGIC:
+        if raw.startswith(magic) and (ext != "webp" or raw[8:12] == b"WEBP"):
+            return ext
+    return None
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "ampx/upload",
+        vol.Required("kind"): vol.In(list(PHOTO_KINDS)),
+        vol.Optional("data"): vol.Any(None, str),  # base64 or a data: URL; leave out to remove the photo
+    }
+)
+@websocket_api.async_response
+async def ws_upload(hass: HomeAssistant, connection, msg) -> None:
+    """Save a photo (car, battery or background) under <config>/ampx and point the option at it."""
+    brain = _brain(hass)
+    if brain is None:
+        connection.send_error(msg["id"], "not_loaded", "AmpX is not set up")
+        return
+    key, url = PHOTO_KINDS[msg["kind"]], ""
+    folder = Path(hass.config.path(DOMAIN))
+    old = str(brain.opts.get(key) or "")
+    data = msg.get("data")
+    if data:
+        try:
+            raw = base64.b64decode(data.split(",", 1)[1] if data.startswith("data:") else data, validate=True)
+        except (binascii.Error, ValueError, IndexError):
+            connection.send_error(msg["id"], "invalid", "Not a valid image")
+            return
+        ext = _photo_ext(raw)
+        if not ext or len(raw) > MAX_PHOTO:
+            connection.send_error(msg["id"], "invalid", "Use a PNG, JPEG, WebP or GIF under 4 MB")
+            return
+        name = f"{msg['kind']}-{secrets.token_hex(6)}.{ext}"
+
+        def write() -> None:
+            folder.mkdir(exist_ok=True)
+            (folder / name).write_bytes(raw)
+
+        await hass.async_add_executor_job(write)
+        url = f"/{DOMAIN}_files/{name}"
+    prefix = f"/{DOMAIN}_files/"
+    if old.startswith(prefix):  # remove the photo this one replaces
+        stale = folder / Path(old[len(prefix):]).name
+        await hass.async_add_executor_job(lambda: stale.unlink(missing_ok=True))
+    entry = brain.entry
+    hass.config_entries.async_update_entry(entry, options={**entry.options, key: url})
+    connection.send_result(msg["id"], {"url": url})
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "ampx/orb", vol.Optional("vibe"): dict, vol.Optional("force", default=False): bool}
+)
+@websocket_api.async_response
+async def ws_orb(hass: HomeAssistant, connection, msg) -> None:
+    """The orb's current read of the home (AI when available)."""
+    brain = _brain(hass)
+    if brain is None:
+        connection.send_error(msg["id"], "not_loaded", "AmpX is not set up")
+        return
+    connection.send_result(msg["id"], await brain.orb_read(msg.get("vibe"), msg["force"]))
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "ampx/orb_ask", vol.Required("question"): vol.All(str, vol.Length(min=1, max=500)), vol.Optional("vibe"): dict}
+)
+@websocket_api.async_response
+async def ws_orb_ask(hass: HomeAssistant, connection, msg) -> None:
+    """Ask the home a question; the answer comes from the conversation agent with live context."""
+    brain = _brain(hass)
+    if brain is None:
+        connection.send_error(msg["id"], "not_loaded", "AmpX is not set up")
+        return
+    try:
+        connection.send_result(msg["id"], {"answer": await brain.orb_ask(msg["question"], msg.get("vibe"))})
+    except Exception as err:  # noqa: BLE001 - surface to the panel
+        connection.send_error(msg["id"], "orb_failed", str(err))
+
+
+@websocket_api.websocket_command({vol.Required("type"): "ampx/bins_note", vol.Optional("force", default=False): bool})
+@websocket_api.async_response
+async def ws_bins_note(hass: HomeAssistant, connection, msg) -> None:
+    """Domu's short note about waste for bin day."""
+    brain = _brain(hass)
+    if brain is None:
+        connection.send_error(msg["id"], "not_loaded", "AmpX is not set up")
+        return
+    connection.send_result(msg["id"], await brain.bins_note(msg["force"]))
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "ampx/solar_seed",
+    vol.Required("days"): [{vol.Required("d"): str, vol.Optional("forecast"): vol.Any(float, int, None), vol.Optional("actual"): vol.Any(float, int, None)}],
+})
+@websocket_api.async_response
+async def ws_solar_seed(hass: HomeAssistant, connection, msg) -> None:
+    """Backfill the solar forecast-vs-actual history (admin)."""
+    brain = _brain(hass)
+    if brain is None:
+        connection.send_error(msg["id"], "not_loaded", "AmpX is not set up")
+        return
+    for row in msg["days"]:
+        entry = brain.solar.days.setdefault(row["d"], {})
+        if row.get("forecast") is not None:
+            entry["forecast"] = round(float(row["forecast"]), 2)
+        if row.get("actual") is not None:
+            entry["actual"] = round(float(row["actual"]), 2)
+    brain.save()
+    connection.send_result(msg["id"], {"days": len(brain.solar.days), "factor": brain.solar.factor})
+
+
+_ROW = {vol.Required("t"): str, vol.Required("v"): vol.Any(float, int)}
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({
+    vol.Required("type"): "ampx/load_seed",
+    vol.Required("temp"): [_ROW],
+    vol.Required("load"): [_ROW],
+    vol.Optional("slot_h", default=1.0): vol.All(vol.Coerce(float), vol.Range(min=0.05, max=24)),
+})
+@websocket_api.async_response
+async def ws_load_seed(hass: HomeAssistant, connection, msg) -> None:
+    """Backfill daily house load against outdoor temperature (admin). Rows are {t: ISO local time, v}."""
+    brain = _brain(hass)
+    if brain is None:
+        connection.send_error(msg["id"], "not_loaded", "AmpX is not set up")
+        return
+    n = brain.consumption.seed(msg["temp"], msg["load"], slot_h=msg["slot_h"])
+    brain.save()
+    model = brain.consumption.model()
+    connection.send_result(msg["id"], {
+        "days": n, "fitted": model is not None,
+        "mape": round(model.mape, 3) if model else None, "rmse": round(model.rmse, 2) if model else None,
+    })
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "ampx/consumption_report",
+    vol.Optional("now_temp"): vol.Any(float, int),
+})
+@websocket_api.async_response
+async def ws_consumption_report(hass: HomeAssistant, connection, msg) -> None:
+    """The 'Your house's needs' report; null until enough history is seeded."""
+    brain = _brain(hass)
+    if brain is None:
+        connection.send_error(msg["id"], "not_loaded", "AmpX is not set up")
+        return
+    series = [brain.consumption.days[k] for k in sorted(brain.consumption.days)]
+    now_temp = msg.get("now_temp")
+    if now_temp is None and series:
+        now_temp = series[-1]["temp_c"]
+    connection.send_result(msg["id"], {"report": brain.consumption.report(float(now_temp)) if now_temp is not None else None,
+                                       "status": brain.consumption.status()})
+
+
+@websocket_api.websocket_command({vol.Required("type"): "ampx/readiness"})
+@websocket_api.async_response
+async def ws_readiness(hass: HomeAssistant, connection, msg) -> None:
+    """Engine readiness: data collected, backtest results, and what still blocks MPC."""
+    brain = _brain(hass)
+    if brain is None:
+        connection.send_error(msg["id"], "not_loaded", "AmpX is not set up")
+        return
+    connection.send_result(msg["id"], brain.readiness.status())

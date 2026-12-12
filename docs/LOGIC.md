@@ -1,0 +1,107 @@
+# AmpX — logic & backend reference
+
+How the "brain" works: the poll loop, the module map, the feature pattern, the decision/AI chains. Companion to `docs/UI.md` (frontend) and `CLAUDE.md` (architecture).
+
+Backend is the Python integration under `custom_components/ampx/`. Pure-logic modules are unit-tested (`tests/`, TDD, no HA imports).
+
+---
+
+## 1. Data flow
+
+```
+APScheduler (every POLL_INTERVAL ~15s)
+   → runtime.poll_all()
+       → fetch prices / tariff period        (tariff.py)
+       → read device state from hass          (energy.py, sealion7.py …)
+       → run each feature.start()/snapshot()  (runtime.features)
+       → evaluate decisions                   (autopilot.py, planner.py)
+       → build the consolidated snapshot      (energy.py + feature snapshots)
+   → written to the AmpX sensors / served over WS (ampx/overview)
+   → frontend (ampx-home, ampx-flow-card) renders it
+```
+
+Everything the panel shows comes from one `ampx/overview` snapshot plus live `hass` state. Control flows the other way via `ampx/action` / `ampx/set_options` WebSocket commands (`websocket.py`).
+
+---
+
+## 2. The brain (`runtime.py`)
+
+Holds the shared state and the `features` registry. Each **feature** is a class with the same shape:
+
+```
+name            unique key
+load(data)      restore persisted state
+dump() -> data  state to persist
+start(...)      run once per poll (compute, act)
+snapshot()      dict merged into the overview
+```
+
+Register a new feature in `runtime.features` and in `__init__`. Current features include Solar, SeaLion7, and the other domain modules below.
+
+---
+
+## 3. Module map
+
+**Energy & money**
+- `tariff.py` — plan periods (peak/shoulder/off-peak, FiT), current rate, windows, seasons
+- `energy.py` — the energy snapshot: PV (corrected), battery, grid, load, budget, runtime; summary string
+- `planner.py` — 48h half-hourly plan rows (self-use / export / top-up), cost vs baseline, savings
+- `autopilot.py` + `autopilot_rules.py` — decisions (export/top-up windows); respects observe-only and whether AmpX (vs the inverter) is the engine
+- `solar.py` (pure) + `solar_feature.py` — self-tuning solar forecast: median(actual/forecast) scale factor, blend of Solcast + Helios, accuracy (MAPE); seeded from recorder history via `ampx/solar_seed`
+
+**Car (SL7)**
+- `car.py` — EV stats: efficiency (kWh/100km), cost/100km, cumulative vs petrol, drain
+- `ev_plan.py` (pure) — `cheapest_window(...)`: pick the cheapest whole hours before a ready-by deadline
+- `sealion7.py` / `sealion7_feature.py` — SL7 charge state, target/min SoC, ready-by plan
+
+**AI**
+- `gateway.py`, `gateway_entity.py`, `gateway_llm.py`, `llm_api.py` — the AI gateway (OpenRouter free models; HTTP-Referer; cheap `/key` health probe)
+- `conversation.py` — the AmpX conversation agent (tools: assist + ampx)
+- `advisor.py` — tips; `orb.py` — ambient "vibe" + bins waste note. Fallback chain: **gateway → conversation agent → rules**
+- `ai_task.py` — background AI tasks
+
+**Home**
+- `household.py` — bins schedule, appliances, whole-home power **spike** naming (`appliances.py`, pure)
+- `appliances.py` (pure) — `guess_spike(delta_kw)`: name a step-up in home power from typical draw bands
+- `heating.py`, `motion_lights.py`, `security.py`, `visitors.py` — domain features
+- `learning.py` — routine + chain detection, suggestion queue (pattern memory)
+- `alerts.py` — low SoC, off-window import/feed-in, bill-over-budget
+- `briefing.py` — morning/evening briefings; `speech.py` — spoken summaries
+
+**Platform / plumbing**
+- `__init__.py` — setup, `FRONTEND_VERSION`; `const.py` — config keys + defaults; `config_flow.py` — options flow (categories)
+- `sensor.py` — the AmpX entities; `services.py` — HA services; `websocket.py` — `ampx/*` commands
+- `feature.py` — base class; `gate.py` — rate/permission gates; `ladder.py` — decision ladder keys
+- `journal.py` + `timeline.py` — decision/event logs; `memory.py` — persisted store; `backup.py` — JSON backups; `migrate.py` — schema migrations
+- `analysis.py` (pure) — shared numeric helpers
+- `dashboard.py` — Aura tile settings (flatten/unflatten) exposed as integration options
+- `safety.py` — safety checks
+
+---
+
+## 4. Decision & control model
+
+- **observe_only**: when true, decisions are logged as advice; no device writes.
+- **engine**: when the inverter runs the battery (`decision_engine = inverter`, `face()` true), AmpX advises only. When AmpX is the engine and observe is off, it acts.
+- `ampx/action` supports advice actions (`autopilot_export` → log) and real actions (`manual_export` → enact, blocked under an external engine). The panel's plan **Approve** button picks the right one from `control.face` / `control.observe`.
+
+Irreversible/control paths always respect these flags — they never flip a safety setting on their own.
+
+---
+
+## 5. Backend routes / WS
+
+HTTP (`main`/integration): `/api/health`, `/api/refresh`, `/api/control`, `/api/test-device`, `/api/advisor`.
+WebSocket (`websocket.py`): `ampx/overview` (full snapshot), `ampx/action`, `ampx/set_options`, `ampx/ui_set`, `ampx/solar_seed`, and the control options.
+
+---
+
+## 6. Tests
+
+Pure modules are TDD'd in `tests/` (e.g. `test_appliances.py`, `test_ev_plan.py`, `test_household.py`, solar scale tests). Run `python -m pytest -q`. Keep new logic in a pure module with HA-free tests, then wire it into a feature.
+
+## Readiness and backtest (P1)
+
+- `backtest.py` replays each stored day (house kWh from the nightly record, actual and forecast solar from `solar.days`) over 48 h from a fixed 50% charge. Strategies: self-use, rules (today's planner deciding from forecast, scored on the actuals), oracle (hindsight best of the plans searched), and an optional MPC callable (P2). Figures compare strategies; they are not a bill.
+- `readiness.py` is the gate: 90 days of telemetry, load error ≤ 15%, 8 backtest weeks, MPC beating rules by ≥ 10%, zero SoC-floor breaches. A missing number is a blocker. States: `not_ready`, `ready`, `soaking`, `promoted` (the last two arrive with P2.5).
+- `Readiness` feature re-runs the backtest nightly at 03:30; `sensor.ampx_mpc_readiness` and `ampx/readiness` expose the result. Nothing here controls the battery.

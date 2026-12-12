@@ -1,0 +1,28 @@
+{
+  "domain": "ampx",
+  "name": "AmpX",
+  "after_dependencies": [
+    "ai_task",
+    "assist_pipeline",
+    "assist_satellite",
+    "conversation",
+    "frontend",
+    "http",
+    "intent",
+    "panel_custom",
+    "tts"
+  ],
+  "codeowners": [
+    "@ajit-thapa"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "websocket_api"
+  ],
+  "documentation": "https://github.com/ajit-thapa/ampx-public",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/ajit-thapa/ampx-public/issues",
+  "requirements": [],
+  "version": "0.52.0"
+}

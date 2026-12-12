@@ -1,0 +1,169 @@
+# AmpX / Aura Domu — changelog
+
+## 0.52.0
+
+- Upgrade step no longer carries one home's entities, names, rates, photos or automations; new and old installs keep only their own options
+- Tests use a generic sample home (`tests/home.py`) instead of real entity ids
+- Docs describe any home; internal planning notes removed
+- Repository links point to ampx-public
+
+## 0.51.3
+
+- AmpX panel > Energy > Analysis: new **Trends** tab with a year picker
+- Monthly spend (stacked electricity + gas, total line), energy use (grid, solar used at home, gas), net zero (solar vs consumption), solar utilisation (used vs exported) and effective grid price
+- Real bills: pick your AGL and GloBird gas sensors under Bills in AmpX options. Without them spend is the estimated grid import cost
+- New websocket command `ampx/bills` returns the monthly change of each bill sensor (gas MJ shown as kWh)
+- Chart layout inspired by jzhobes/home-energy-dashboard (ISC); drawn as inline SVG, no Chart.js
+
+## 0.51.2
+
+- Energy tab: **Your house's needs** and **engine readiness** moved to sit directly below the energy flow
+
+## 0.51.1
+
+- Home tab: new **How AmpX decides** card
+- Shows who is in charge (inverter, external engine, or AmpX; advice-only in observe mode)
+- Shows the last decision with its rule, reason and time
+- Shows the next planned move and the plan saving
+- Shows the 10-rule priority ladder with the rule deciding now marked
+
+## 0.51.0
+- New "Engine readiness" card (Energy tab, read-only): telemetry days, load error, backtest weeks, MPC vs rules, SoC floor — what must be green before AmpX can run the battery
+- New nightly backtest: replays stored days to compare plain self-use, today's rules and a hindsight best
+- New sensor `sensor.ampx_mpc_readiness` and `ampx/readiness` command; no change to battery control
+
+## 0.50.3
+- "Your house's needs": cold / cool / warm / hot scenarios (5, 15, 25, 35 °C), a ● marking the band you are in now, days behind each band, vs-last-month in the header, and a "Show data table" fold
+
+## 0.50.2
+- "Your house's needs" card shows learning progress ("N of 14 days collected") until there is enough history, instead of staying hidden
+
+## 0.50.1
+- House's-needs history now builds itself: each night AmpX records the day's house use against the day's mean outdoor temperature (weather entity)
+- Load model works with warm-only (or cold-only) history instead of failing; partial days are ignored when backfilling
+
+## 0.50.0
+- New "Your house's needs" card (Energy tab): typical daily use by outdoor temperature, today's expected kWh, cold/hot sensitivity, fit quality
+- New `ampx/load_seed` (admin) and `ampx/consumption_report` WebSocket commands
+- Plan now carries `source` and `degraded` (rules engine; no change to the plan card or battery control)
+- Internal: pure modules `battery`, `load_model`, `consumption_analysis`; analysis unit validators; plan-contract tests
+
+## 0.49.12
+- F1 tab wired to the current F1 Sensor integration entity names (race control, session time remaining, driver positions/list) — fixes the tab now that F1 Sensor is installed
+
+## 0.49.11
+- Accessibility: visible keyboard focus ring now covers links, disclosure summaries and role=button controls, not just buttons/inputs (Apple HIG)
+
+## 0.49.10
+- Numbers use en-AU (dot decimal) — formatter was stuck on pl-PL after the English switch
+- SL7: bigger car image; SoC shown as a broken-circle gauge, colour by level (red <20, amber <50, else green), % in the middle, real/est range below
+
+## 0.49.9
+- Aura forced to metric / Australian units: wind always km/h (converts m/s and mph), temperature always °C — race-weather wind no longer shown in m/s
+
+## 0.49.8
+- Reverted the power flow to the original star layout (home centre, animated links) — the dot-cloud and the redesign are out
+
+## 0.49.7
+- Power flow redesigned: home in the centre, solar/grid/battery/car around it, particles that travel each link in the real direction (import, export, charge, discharge) with speed + count scaled by power
+- Clearer node icons (grid shows a plug) and consistent fonts
+- Stat row below: self-sufficiency, self-consumption, saved/h, grid cost/h
+- Self-sufficiency = (house − grid import) ÷ house; self-consumption = (solar − export) ÷ solar, from today's counters
+- Same card drives both the AmpX card and the Aura Domu panel
+
+## 0.49.5
+- First-run setup card: shows until the core power/battery sensors are set, with a checklist and a button into the right settings
+- Plan card: Approve button — applies the plan when AmpX drives the battery, otherwise logs it (respects observe mode / an external inverter engine)
+
+## 0.49.4
+- Names a sudden jump in home power ("looks like the kettle just turned on") on the Energy tab
+
+## 0.49.3
+- Settings hub: red dot on a category whose entity is missing/unavailable, so broken config is obvious
+- Settings hub: Export / Import buttons — back up all AmpX + dashboard settings to a JSON file and restore them
+- Phone: Energy tab tucks Forecast & history behind a collapsible so it isn't a mile long
+
+## 0.49.2
+- Offline devices now grey out in tiles instead of looking live
+- "Stale" badge on a sensor that stopped updating (no change for 6h+)
+
+## 0.49.1
+- Panel is English-only now; Polish retired (removed the language picker from Settings)
+
+## 0.49.0
+- EV ready-by charging: set an hour you want the SL7 charged by (Settings → Car); car hero shows the cheapest charge window to hit it
+- Bill budget alert: set a monthly $ budget (Settings → Tariff); alerts when the projected bill goes over
+- Version footer on the panel: shows the running AmpX version, taps to refresh when a new build is live (cache-bust)
+- Clearer AI advice text when the gateway/agent is down
+
+## 0.48.0
+- Solar forecast self-tuning: AmpX learns how far each day's forecast sat from actual production and corrects what it plans with
+- Pick the forecast source: Solcast, Helios, or a blend of both (Settings → Solar forecast)
+- New "Solar forecast accuracy" card on the Energy tab: forecast vs actual, the correction applied, and average error
+- Disabled unused/offline entities (Starlink sleep times, dead AmpX assistant/AI-task); Domu voice now uses the free OpenRouter agent
+
+## 0.47.1
+- Domu's waste note moved into the empty slot of the bins schedule
+
+## 0.47.0
+- Bins tab: a short note from Domu about waste (landfill, recycling, cutting waste), new topic each day
+- Written by the AI when one is set up, otherwise from a built-in rotation; hide it under Settings → Bins
+
+## 0.46.2
+- OpenRouter: AmpX never picks a paid model; it defaults to the free router
+- Both OpenRouter agents (chat and AI task) set to a free model
+
+## 0.46.1
+- AI falls back gateway → conversation agent → rules, so a dead gateway no longer stops Domu
+- Gateway URL and model editable in the settings hub (the API key stays on the integration page)
+
+## 0.46.0
+- Aura type larger (14 → 15.5 px base, bigger small print)
+- Per-widget gears removed; settings live in one place
+- Integration options gained Aura categories: energy alerts, car tab, dashboard tiles
+
+## 0.45.1
+- One house style across every screen, taken from the weather page: lighter numerals, convex cards
+- Gear buttons all 32 px with the symbol colour
+
+## 0.45.0
+- One settings hub: every AmpX option and every dashboard tile in one searchable window
+- The panel can now wire every entity AmpX reads (was integration-page only)
+
+## 0.44.1
+- OpenRouter support: its own auto router, cheap /key health probe, HTTP-Referer header
+- Health checks only run while the gateway looks down
+
+## 0.44.0
+- Energy tab: plan timeline for the next 24 h, bill vs last month, 7/30-day history charts
+- Alerts for big house loads and an offline AI gateway
+- Phone: approve EV charging in the cheap window, live charging notification
+- Widget builder: hide sections on phones, back up and restore, what's new
+- EV power read from the charger when the studio EV is a placeholder
+
+## 0.43.0
+- Domu: the orb reads the home with AI (rules when no AI), with insight and suggested actions
+- Tap the orb to ask the home a question
+- Pop-up panels fixed in dark mode
+
+## 0.42.1
+- Compact, snoozable alerts on Home; gear placement fixed; flow power to one decimal
+
+## 0.42.0
+- Widget builder: show, hide, reorder sections and add your own tiles
+- Energy flow gained its own entity settings
+- Energy alerts: low state of charge, grid import and cheap feed-in outside the window
+
+## 0.41.0
+- SL7 tab redesigned: status hero with battery ring and range ladder, sparkline figures,
+  driving chart, charge-source ring, efficiency gauge, cumulative cost vs petrol
+
+## 0.40.0
+- SL7 year stats: headline numbers, cost per 100 km, monthly records and charts, insights
+
+## 0.39.1
+- Energy flow: the EV node used the charger's kWh counter as power; energy units now refused
+
+## 0.39.0
+- New SL7 tab: efficiency and running cost vs petrol
+- Inter Tight served from Home Assistant instead of Google Fonts
