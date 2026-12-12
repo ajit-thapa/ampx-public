@@ -78,10 +78,11 @@ async def test_new_install_profile_windows_and_photo(hass: HomeAssistant, hass_w
     assert not os.path.exists(path) and hass.config_entries.async_entries(DOMAIN)[0].options["photo_ev"] == ""
 
 
-async def test_older_install_keeps_its_setup(hass: HomeAssistant):
+async def test_older_install_keeps_only_its_own_setup(hass: HomeAssistant):
     entry = MockConfigEntry(domain=DOMAIN, title="AmpX", data={}, options={"battery_soc": "sensor.inverter_soc"})
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     assert entry.data["schema"] == SCHEMA
-    assert entry.options["ev_name"] == "BYD Sealion 7" and entry.options["rate_shoulder"] == 11.11
+    assert entry.options["battery_soc"] == "sensor.inverter_soc"
+    assert "ev_name" not in entry.options and "rate_shoulder" not in entry.options  # nothing copied in
