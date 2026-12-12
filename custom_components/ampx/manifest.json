@@ -10,6 +10,7 @@
     "http",
     "intent",
     "panel_custom",
+    "recorder",
     "tts"
   ],
   "codeowners": [
