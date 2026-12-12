@@ -16,6 +16,7 @@ from .const import (
     ENGINE_AMPX,
     ENGINE_LABELS,
     CONF_AP_PLANNER,
+    CONF_MPC,
     CONF_BATT_MAX_KW,
     CONF_CYCLE_COST,
     CONF_EV_ENERGY,
@@ -407,7 +408,7 @@ class EnergyBrain:
         profile = self.profile or [self.house_kwh_day / 24] * 24
         tar = tariff.FixedTOU(self.plan(), self.is_holiday)
         result = planner.current_plan((now, tar, soc, self.spec(), profile, left, tomorrow if tomorrow is not None else (fc_today or 0.0)),
-                                      mpc_enabled=bool(o.get("mpc_enabled")))
+                                      mpc_enabled=bool(o.get(CONF_MPC)))
         result["follow"] = bool(o.get(CONF_AP_PLANNER))
         result["profile_source"] = "history, EV removed" if self.profile else "average daily use"
         self.plan_result = result

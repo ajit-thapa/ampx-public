@@ -161,6 +161,7 @@
           "observe_only": "Observe only (AmpX decides and logs, but sends nothing to the battery or EV)",
           "autopilot_mode": "Mode",
           "autopilot_planner": "Follow the 48-hour plan (off = plan is shown only)",
+          "mpc_enabled": "Plan with the built-in optimiser (off = the simpler rules)",
           "cycle_cost_c": "Battery wear cost per kWh discharged",
           "autopilot_use_ai": "Ask the conversation agent (otherwise rules only)",
           "autopilot_night_share": "Share of daily use that happens overnight",

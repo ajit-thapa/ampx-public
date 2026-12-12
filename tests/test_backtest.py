@@ -43,7 +43,7 @@ def test_rules_vs_self_use_pct_sign():
 
 
 def test_pluggable_mpc_strategy_is_scored_against_rules():
-    plug = lambda day, slots, load, pv, soc0, spec: (0, 0, 18)  # noqa: E731  (topup, floor, start)
+    plug = lambda day, now, tariff, soc0, spec, load, pv_fc: (0, 0, 18)  # noqa: E731  (topup, floor, start)
     r = _run([_day(i) for i in range(7)], mpc=plug)
     assert "mpc" in r["cost_c"] and r["mpc_beats_rules_pct"] is not None
 

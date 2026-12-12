@@ -1,5 +1,12 @@
 # AmpX / Aura Domu — changelog
 
+## 0.54.0
+
+- Built-in optimiser plans the battery over the next 48 hours, with no outside solver. In tests it costs about 3% less than the rules and never more.
+- Optimiser switch on the 48-hour plan card, off by default. The card says which planner made the plan.
+- If the optimiser fails, AmpX falls back to the rules plan and logs why.
+- The nightly replay now scores the optimiser against the rules, so Engine readiness can show how it compares.
+
 ## 0.53.0
 
 - AmpX no longer reads outside planners (Hermes, EMHASS). AmpX decides, or the inverter's own schedule decides and AmpX only shows it.

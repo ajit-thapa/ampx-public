@@ -7,7 +7,7 @@ from typing import Any
 
 from homeassistant.helpers.event import async_track_time_change
 
-from . import backtest, readiness, tariff as tariff_mod
+from . import backtest, optimizer, readiness, tariff as tariff_mod
 from .feature import Feature
 
 
@@ -29,7 +29,9 @@ class Readiness(Feature):
 
     async def _nightly(self, _now=None) -> None:
         energy = self.brain.energy
-        self.run_backtest(tariff_mod.FixedTOU(energy.plan(), energy.is_holiday), energy.spec())
+        tar = tariff_mod.FixedTOU(energy.plan(), energy.is_holiday)
+        # replaying every stored day takes a few seconds: keep it off the event loop
+        await self.hass.async_add_executor_job(self.run_backtest, tar, energy.spec(), optimizer.backtest_strategy())
         self.brain.save()
 
     def build_days(self) -> list[dict[str, Any]]:

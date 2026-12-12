@@ -61,6 +61,7 @@ CONF_HEALTH_IGNORE = "health_ignore"  # entities house health never reports
 CONF_AP_MODE = "autopilot_mode"  # off | shadow | auto
 CONF_AP_LLM = "autopilot_use_ai"
 CONF_AP_PLANNER = "autopilot_planner"  # Autopilot follows the 48-hour plan instead of the simple rules
+CONF_MPC = "mpc_enabled"  # the 48-hour plan comes from the built-in optimiser instead of the rules
 CONF_CYCLE_COST = "cycle_cost_c"  # battery wear, cents per kWh discharged
 CONF_EV_ENERGY = "ev_energy"  # wall connector energy counter, used to take EV charging out of house history
 CONF_AP_NIGHT = "autopilot_night_share"
@@ -234,6 +235,7 @@ DEFAULTS: dict[str, object] = {
     CONF_AP_MODE: "shadow",
     CONF_AP_LLM: True,
     CONF_AP_PLANNER: False,
+    CONF_MPC: False,
     CONF_CYCLE_COST: 3.0,
     CONF_EV_ENERGY: "",
     CONF_AP_NIGHT: 0.35,

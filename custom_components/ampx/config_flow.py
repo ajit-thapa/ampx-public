@@ -81,6 +81,7 @@ SECTIONS: dict[str, dict[str, Any]] = {
         ),
         CONF_AP_LLM: sel.BooleanSelector(),
         CONF_AP_PLANNER: sel.BooleanSelector(),
+        CONF_MPC: sel.BooleanSelector(),
         CONF_CYCLE_COST: _num(0, 20, 0.1, "c/kWh"),
         CONF_AP_NIGHT: _num(0.1, 0.7, 0.01, "of daily use"),
         CONF_AP_TIMEOUT: _num(10, 600, 5, "s"),

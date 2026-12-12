@@ -1730,19 +1730,21 @@ class AmpXStudio extends HTMLElement {
     const stat = (v, l) => `<div><b>${v}</b><span>${l}</span></div>`;
     const tbl = rows.filter((_, i) => i % 2 === 0).map(r => `<tr class="${r.action !== "self-use" ? "act" : ""}"><td>${r.t.slice(11, 16)}</td><td>${r.rate.toFixed(0)}c / ${r.fit.toFixed(0)}c</td><td>${r.action}</td><td>${r.load.toFixed(1)}</td><td>${r.pv.toFixed(1)}</td><td>${r.grid > 0 ? "+" : ""}${r.grid.toFixed(1)}</td><td>${r.soc.toFixed(0)}%</td></tr>`).join("");
     return `<div class="card wide plan48"><div class="chead"><h2>48-hour plan</h2>
-        <label class="row" style="padding:0;border:0;gap:10px"><span class="muted">Autopilot follows</span>${this._toggle('data-optplan="1"', c.use_planner)}</label></div>
+        <div class="row" style="padding:0;border:0;gap:16px"><label class="row" style="padding:0;border:0;gap:10px"><span class="muted">Optimiser</span>${this._toggle('data-optmpc="1"', c.use_optimizer)}</label>
+        <label class="row" style="padding:0;border:0;gap:10px"><span class="muted">Autopilot follows</span>${this._toggle('data-optplan="1"', c.use_planner)}</label></div></div>
       <div class="planhead">${esc(p.summary)}.</div>
       <div class="skstats">${stat($(p.cost), "estimated cost, next 48 h")}${stat($(p.saving), "better than doing nothing")}${stat(Math.round(p.min_soc) + "%", "lowest battery")}${stat(fx(p.exported, 0) + " kWh", "exported")}</div>
       <div class="chart" style="height:${H}px;margin-top:12px"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Planned battery level">${bands}${res}<path d="${line}" fill="none" stroke="${C.batt}" stroke-width="2.4" vector-effect="non-scaling-stroke"/>${ticks}</svg></div>
       <div class="lg"><span><b style="color:${C.batt}">━</b> battery %</span><span><b style="color:${C.grid}">■</b> grid top-up</span><span><b style="color:${C.off_peak}">■</b> export</span><span><b style="color:${C.peak}">┄</b> reserve</span></div>
       <details class="more slots"><summary><b>Hour by hour</b><span class="muted">rate, action, house, solar, grid (+ buy / − sell), battery</span></summary>
         <div class="tblwrap"><table class="ptbl"><thead><tr><th>Time</th><th>Buy / sell</th><th>Action</th><th>House</th><th>Solar</th><th>Grid</th><th>Battery</th></tr></thead><tbody>${tbl}</tbody></table></div></details>
-      <div class="muted" style="margin-top:8px">Re-planned every 15 min from ${esc(p.profile_source || "")}, solar forecast, your ${esc(this._name("plan"))} rates and ${p.candidates} candidate plans. EV charging isn't in the plan.${p.house_rule ? (p.house_grid > 0.2 ? ` <b class="bad">The battery can't carry the house to the next cheap window: ${fx(p.house_grid, 1)} kWh from the grid at least.</b>` : " House rule kept: no grid power for the house outside the cheap window.") : ""}</div>
+      <div class="muted" style="margin-top:8px">Re-planned every 15 min from ${esc(p.profile_source || "")}, solar forecast and your ${esc(this._name("plan"))} rates, ${p.source === "optimizer" ? `by the built-in optimiser (checked ${p.candidates} plans the battery can follow)` : `by the rules (${p.candidates} candidate plans)`}. EV charging isn't in the plan.${p.house_rule ? (p.house_grid > 0.2 ? ` <b class="bad">The battery can't carry the house to the next cheap window: ${fx(p.house_grid, 1)} kWh from the grid at least.</b>` : " House rule kept: no grid power for the house outside the cheap window.") : ""}</div>
       <div class="toast" id="plan-msg"></div></div>`;
   }
   _wirePlan() {
     if (this._face()) return;
     this._root.querySelectorAll("[data-optplan]").forEach(i => i.onchange = () => this._saveOpts({ autopilot_planner: i.checked }, "#plan-msg"));
+    this._root.querySelectorAll("[data-optmpc]").forEach(i => i.onchange = () => this._saveOpts({ mpc_enabled: i.checked }, "#plan-msg"));
     const act = async action => { try { await this._hass.callWS({ type: "ampx/action", action }); } catch (e) { /* shown next load */ } this._load(); };
     const t = this._root.querySelector("#ap-topup"), x = this._root.querySelector("#ap-export");
     if (t) t.onclick = () => act("autopilot_topup");

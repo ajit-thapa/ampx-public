@@ -4,7 +4,7 @@ Strategies are (topup %, floor %, export start hour) plans evaluated by ``planne
   self_use  - no top-up, no forced export
   rules     - today's planner, deciding from *forecast* load and solar, scored on the actuals
   oracle    - hindsight best of the plans searched with the actuals (an upper bound)
-  mpc       - optional callable, plugged in at P2
+  mpc       - optional strategy (the built-in optimiser), deciding from the same forecast as rules
 Each day is replayed over 48 hours (the day, repeated) from a fixed starting charge, so figures
 are comparative, not a bill. Money is in the tariff's cents; percentages are fractions."""
 
@@ -63,8 +63,9 @@ def run(days: list[dict], shape: list[float], tariff, spec: BatterySpec, *,
         plans = {n: _score(p, slots, load, pv, soc0, spec) for n, p in picks.items()}
         plans["oracle"] = min((_score(hind, slots, load, pv, soc0, spec), plans["rules"], plans["self_use"]),
                               key=lambda p: p.cost)
-        if mpc:
-            plans["mpc"] = _score(mpc(d, slots, load, pv, soc0, spec), slots, load, pv, soc0, spec)
+        if mpc:  # same forecast the rules decide from, scored on what really happened
+            pick = mpc(d, now, tariff, soc0, spec, day_load(shape, avg_kwh), d["pv_fc"])
+            plans["mpc"] = _score(pick, slots, load, pv, soc0, spec)
         for n in names:
             cost[n] += plans[n].cost
         violations += sum(1 for n in names if n != "self_use" and plans[n].min_soc < spec.reserve_pct - 0.5)

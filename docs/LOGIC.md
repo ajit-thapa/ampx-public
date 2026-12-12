@@ -46,6 +46,7 @@ Register a new feature in `runtime.features` and in `__init__`. Current features
 - `tariff.py` — plan periods (peak/shoulder/off-peak, FiT), current rate, windows, seasons
 - `energy.py` — the energy snapshot: PV (corrected), battery, grid, load, budget, runtime; summary string
 - `planner.py` — 48h half-hourly plan rows (self-use / export / top-up), cost vs baseline, savings
+- `optimizer.py` — built-in optimiser (option `mpc_enabled`, off by default). Dynamic programming over stored energy finds the cheapest charge and discharge path for the tariff, load and solar forecast, then turns it into the same top-up / floor / start plan the rules use, so the autopilot dispatches it through the same guards. It is checked against the rules plans on the same forecast and never picks a dearer one. Pure Python, no solver to install. If it raises, the rules plan is used.
 - `autopilot.py` + `autopilot_rules.py` — decisions (export/top-up windows); respects observe-only and whether AmpX (vs the inverter) is the engine
 - `solar.py` (pure) + `solar_feature.py` — self-tuning solar forecast: median(actual/forecast) scale factor, blend of Solcast + Helios, accuracy (MAPE); seeded from recorder history via `ampx/solar_seed`
 
@@ -102,6 +103,6 @@ Pure modules are TDD'd in `tests/` (e.g. `test_appliances.py`, `test_ev_plan.py`
 
 ## Readiness and backtest (P1)
 
-- `backtest.py` replays each stored day (house kWh from the nightly record, actual and forecast solar from `solar.days`) over 48 h from a fixed 50% charge. Strategies: self-use, rules (today's planner deciding from forecast, scored on the actuals), oracle (hindsight best of the plans searched), and an optional MPC callable (P2). Figures compare strategies; they are not a bill.
+- `backtest.py` replays each stored day (house kWh from the nightly record, actual and forecast solar from `solar.days`) over 48 h from a fixed 50% charge. Strategies: self-use, rules (today's planner deciding from forecast, scored on the actuals), oracle (hindsight best of the plans searched), and the built-in optimiser (`optimizer.backtest_strategy`), deciding from forecast and scored on the actuals. Figures compare strategies; they are not a bill.
 - `readiness.py` is the gate: 90 days of telemetry, load error ≤ 15%, 8 backtest weeks, MPC beating rules by ≥ 10%, zero SoC-floor breaches. A missing number is a blocker. States: `not_ready`, `ready`, `soaking`, `promoted` (the last two arrive with P2.5).
 - `Readiness` feature re-runs the backtest nightly at 03:30; `sensor.ampx_mpc_readiness` and `ampx/readiness` expose the result. Nothing here controls the battery.

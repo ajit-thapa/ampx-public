@@ -40,6 +40,7 @@ from .const import (
     AS_STYLES,
     CONF_AP_LLM,
     CONF_AP_PLANNER,
+    CONF_MPC,
     CONF_AP_MODE,
     CONF_AUTO_EXPORT,
     CONF_AUTO_TOPUP,
@@ -211,6 +212,7 @@ async def ws_overview(hass: HomeAssistant, connection, msg) -> None:
                 "autopilot_mode": brain.autopilot.mode,
                 "use_ai": bool(brain.opts.get(CONF_AP_LLM)),
                 "use_planner": bool(brain.opts.get(CONF_AP_PLANNER)),
+                "use_optimizer": bool(brain.opts.get(CONF_MPC)),
                 "auto_topup": bool(brain.opts[CONF_AUTO_TOPUP]),
                 "auto_export": bool(brain.opts[CONF_AUTO_EXPORT]),
                 "topup_kw": float(brain.opts[CONF_TOPUP_KW]),
@@ -322,6 +324,7 @@ CONTROL_OPTIONS = {
     CONF_AP_MODE: vol.In(AP_MODES),
     CONF_AP_LLM: bool,
     CONF_AP_PLANNER: bool,
+    CONF_MPC: bool,
     CONF_AUTO_TOPUP: bool,
     CONF_AUTO_EXPORT: bool,
     CONF_TOPUP_KW: vol.All(vol.Coerce(float), vol.Range(min=0.5, max=15)),
@@ -355,7 +358,7 @@ CONTROL_OPTIONS = {
 # decisions and limits. Display, house and assistant options stay editable, and so does the
 # engine itself, which is the way back.
 FACE_LOCKED = frozenset({
-    CONF_AP_MODE, CONF_AP_LLM, CONF_AP_PLANNER, CONF_AUTO_TOPUP, CONF_AUTO_EXPORT,
+    CONF_AP_MODE, CONF_AP_LLM, CONF_AP_PLANNER, CONF_MPC, CONF_AUTO_TOPUP, CONF_AUTO_EXPORT,
     CONF_TOPUP_KW, CONF_EXPORT_KW, CONF_EXPORT_FLOOR, CONF_EV_PRIORITY, CONF_HOUSE_RULE,
     CONF_OBSERVE, CONF_EV_TRICKLE_KW, CONF_BATT_MAX_KW, CONF_SL7_ENABLED, CONF_SL7_TARGET,
     CONF_SL7_MIN, CONF_SL7_WINDOW, CONF_SL7_PEAK, CONF_SL7_STOP, CONF_EV_START,
