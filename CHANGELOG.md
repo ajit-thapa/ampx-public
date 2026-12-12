@@ -1,5 +1,14 @@
 # AmpX / Aura Domu — changelog
 
+## 0.53.0
+
+- AmpX no longer reads outside planners (Hermes, EMHASS). AmpX decides, or the inverter's own schedule decides and AmpX only shows it.
+- An install set to Hermes or EMHASS becomes display only on upgrade, so AmpX still writes nothing.
+- EV charging is generic: no car model in text or defaults, and a 60 kWh fallback battery size. The unused car-model page is gone.
+- Brand names (NeoESS, Neovolt, AGL, GloBird) are gone from labels and notes; your own names show instead.
+- Wind and temperature follow Home Assistant's unit system, and English text follows your browser's locale.
+- Bin notes use your own bin names instead of Australian lid colours.
+
 ## 0.52.0
 
 - Upgrade step no longer carries one home's entities, names, rates, photos or automations; new and old installs keep only their own options
