@@ -303,8 +303,11 @@ FACE_HIDDEN = frozenset({
     CONF_EXPORT_MIN_SOC, CONF_HOUSE_RULE, CONF_EV_PRIORITY, CONF_EV_TRICKLE_KW, CONF_EXPORT_FLOOR,
     CONF_AUTO_TOPUP, CONF_AUTO_EXPORT, CONF_EV_GATE,
 })
-MENU = ["profile", "general", "gateway", "briefing", "house", "autopilot", "price_rules", "guard", "studio", "energy", "tariff_type", "tariff",
-        "dash_alerts", "dash_car", "dash_tiles"]
+# Order of the settings menu and of the first-install wizard: the home and its energy first (sensors,
+# battery and EV, tariff), then what acts on it, then the assistant, then the dashboard. The energy
+# page sets the engine, so it comes before the pages that engine hides.
+MENU = ["profile", "studio", "energy", "tariff_type", "tariff", "autopilot", "price_rules", "guard",
+        "general", "gateway", "briefing", "house", "dash_alerts", "dash_car", "dash_tiles"]
 
 
 def is_face(current: dict[str, Any]) -> bool:
@@ -453,8 +456,7 @@ def dash_schema(category: str, current: dict[str, Any]) -> vol.Schema:
 
 
 # The first-install wizard walks every settings page, in the order of the options menu.
-SETUP_PAGES = ("profile", "general", "gateway", "briefing", "house", "autopilot", "price_rules", "guard", "studio", "energy",
-               "tariff_type", "tariff", "dash_alerts", "dash_car", "dash_tiles")
+SETUP_PAGES = tuple(MENU)
 
 
 class AmpXConfigFlow(ConfigFlow, domain=DOMAIN):

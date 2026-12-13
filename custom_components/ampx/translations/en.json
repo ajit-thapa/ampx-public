@@ -278,21 +278,22 @@
         "title": "AmpX",
         "menu_options": {
           "profile": "Your home: names, photos, extra sensors",
-          "general": "Voice and rules",
+          "studio": "Energy Studio sources",
           "energy": "Energy and EV",
           "tariff_type": "Tariff type and retailer",
           "tariff": "Tariff rates",
-          "briefing": "Briefings and reports",
-          "house": "House, cameras and learning",
-          "studio": "Energy Studio sources",
           "autopilot": "Autopilot (local AI energy plan)",
           "price_rules": "Live price rules",
           "guard": "Grid, storm and solar EV",
+          "general": "Voice and rules",
           "gateway": "AI gateway",
+          "briefing": "Briefings and reports",
+          "house": "House, cameras and learning",
           "dash_alerts": "Dashboard: energy alerts",
           "dash_car": "Dashboard: car tab",
           "dash_tiles": "Dashboard: tiles"
-        }
+        },
+        "description": "Start at the top: your home, its energy and your tariff. Below that, what acts on it, then the assistant and the dashboard."
       },
       "general": {
         "title": "Voice and rules",

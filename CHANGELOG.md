@@ -1,5 +1,10 @@
 # AmpX — changelog
 
+## 0.60.3
+
+- Settings menu reordered: your home, Energy Studio sources, Energy and EV, tariff, then autopilot, price rules and grid guard, then voice, AI gateway, briefings and house, then the dashboard pages. The menu has a one-line guide.
+- The setup wizard follows the same order, so the engine you pick on Energy and EV decides whether the autopilot pages are asked.
+
 ## 0.60.2
 
 - Settings no longer repeat: the conversation agent is asked once (General), AI calls per hour once (House), the plan name once (Tariff type).
