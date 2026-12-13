@@ -279,8 +279,12 @@ def fields_schema(keys, current: dict[str, Any], hass=None) -> vol.Schema:
         value = current.get(key) or hint.get(key) or current.get(key, DEFAULTS.get(key))
         if current.get(key) in (0, 0.0, False) and key not in hint:
             value = current.get(key)
+        if value == "" and isinstance(selectors[key], sel.NumberSelector):
+            value = None  # an empty prefill is not a number: the browser would submit it and the page would refuse to save
         fields[vol.Optional(key, description={"suggested_value": value})] = selectors[key]
     return vol.Schema(fields)
+
+
 CLEARABLE = {
     CONF_TTS_ENGINE, CONF_NOTIFY, CONF_AGENT, CONF_MODE, CONF_POWER, CONF_DURATION,
     CONF_CHARGE_TARGET, CONF_DISCHARGE_TARGET, CONF_STOP, CONF_PV_TODAY, CONF_PV_TOMORROW,
@@ -335,6 +339,8 @@ def section_schema(section: str, current: dict[str, Any], hass=None) -> vol.Sche
         if keep is not None and key not in keep:
             continue
         value = current.get(key, DEFAULTS.get(key))
+        if value == "" and isinstance(selector, sel.NumberSelector):
+            value = None
         marker = vol.Optional(key, description={"suggested_value": value})
         fields[marker] = selector
     return vol.Schema(fields)
@@ -349,10 +355,14 @@ def clean(user_input: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
-def _llm_apis(hass) -> sel.SelectSelector:
+def _llm_apis(hass, current: dict[str, Any] | None = None) -> sel.SelectSelector:
     from homeassistant.helpers import llm
 
     apis = [sel.SelectOptionDict(value=a.id, label=a.name) for a in llm.async_get_apis(hass)]
+    known = {a["value"] for a in apis}
+    for api_id in (current or {}).get(CONF_GW_LLM_API) or []:
+        if api_id not in known:  # e.g. "ampx" on first install: AmpX registers it after setup
+            apis.append(sel.SelectOptionDict(value=api_id, label="AmpX" if api_id == "ampx" else str(api_id)))
     return sel.SelectSelector(sel.SelectSelectorConfig(options=apis, multiple=True))
 
 
@@ -375,7 +385,7 @@ def gateway_schema(hass, current: dict[str, Any], models: list[str]) -> vol.Sche
         CONF_GW_TIMEOUT: _num(5, 600, 1, "s"),
         CONF_GW_MODEL: model_sel,
         CONF_GW_TASK_MODEL: model_sel,
-        CONF_GW_LLM_API: _llm_apis(hass),
+        CONF_GW_LLM_API: _llm_apis(hass, current),
         CONF_GW_PROMPT: sel.TemplateSelector(),
         CONF_GW_STREAM: sel.BooleanSelector(),
         CONF_GW_TEMPERATURE: sel.NumberSelector(sel.NumberSelectorConfig(min=0, max=2, step=0.05, mode=sel.NumberSelectorMode.SLIDER)),
@@ -502,7 +512,16 @@ class AmpXConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_quick(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         return self._finish()
 
+    def _seed_flow_tile(self) -> None:
+        """The Home tab's Energy flow tile keeps its own sensor picks. Give it the live power sensors
+        chosen on the Energy Studio page, so it is not left unset after setup."""
+        for tile_key, opt in (("flow.pv", CONF_ST_PV), ("flow.grid", CONF_ST_GRID), ("flow.battery", CONF_ST_BATT),
+                              ("flow.load", CONF_ST_LOAD), ("flow.ev_power", CONF_ST_EV), ("flow.soc", CONF_SOC)):
+            if self._opts.get(opt) and not self._ui.get(tile_key):
+                self._ui[tile_key] = self._opts[opt]
+
     def _finish(self) -> ConfigFlowResult:
+        self._seed_flow_tile()
         data: dict[str, Any] = {"schema": SCHEMA}
         if self._ui:
             data["ui_seed"] = dict(self._ui)

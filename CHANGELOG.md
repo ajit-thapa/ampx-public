@@ -1,5 +1,12 @@
 # AmpX — changelog
 
+## 0.60.1
+
+- Fixed: setup wizard Energy page refused to save ("expected float" on the SL7 ready hour).
+- Fixed: setup wizard AI gateway page refused to save on a fresh install (the AmpX tool was not registered yet).
+- Setup now fills the Home tab Energy flow tile from the Energy Studio sensors, so it is not left "not set".
+- New tests: every wizard page accepts its own prefilled values; quick start seeds the flow tile.
+
 ## 0.60.0
 
 - First public release.

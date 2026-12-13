@@ -1,0 +1,41 @@
+"""A real browser submits each form with its suggested (prefilled) values. Every page must accept them."""
+
+import voluptuous as vol
+from homeassistant.core import HomeAssistant
+
+from custom_components.ampx.const import DOMAIN
+
+
+def _prefilled(schema: vol.Schema) -> dict:
+    out = {}
+    for marker in schema.schema:
+        sv = (marker.description or {}).get("suggested_value")
+        if sv is not None:
+            out[str(marker)] = sv
+    return out
+
+
+async def test_every_wizard_page_accepts_its_own_prefill(hass: HomeAssistant):
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"name": "Home"})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"next_step_id": "review"})
+    bad = {}
+    while result["type"] == "form":
+        step = result["step_id"]
+        try:
+            result = await hass.config_entries.flow.async_configure(result["flow_id"], _prefilled(result["data_schema"]))
+        except Exception as err:  # noqa: BLE001
+            bad[step] = str(err)[:200]
+            result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+    assert not bad, bad
+
+
+async def test_quick_start_seeds_the_energy_flow_tile(hass: HomeAssistant):
+    hass.states.async_set("sensor.pv_power", "3200", {"device_class": "power", "unit_of_measurement": "W", "friendly_name": "PV power"})
+    hass.states.async_set("sensor.grid_power", "-400", {"device_class": "power", "unit_of_measurement": "W", "friendly_name": "Grid power"})
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"name": "Home"})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"next_step_id": "quick"})
+    await hass.async_block_till_done()
+    ui = hass.data[DOMAIN][result["result"].entry_id].ui
+    assert ui["flow"]["pv"] == "sensor.pv_power" and ui["flow"]["grid"] == "sensor.grid_power"
