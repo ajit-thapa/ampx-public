@@ -1,5 +1,10 @@
 # AmpX — changelog
 
+## 0.60.2
+
+- Settings no longer repeat: the conversation agent is asked once (General), AI calls per hour once (House), the plan name once (Tariff type).
+- Clearer names: the three "Mode" fields are Autopilot mode, Price rules mode and Grid guard mode; the EV charger sensor and the charger rating no longer share a name.
+
 ## 0.60.1
 
 - Fixed: setup wizard Energy page refused to save ("expected float" on the SL7 ready hour).

@@ -84,8 +84,6 @@ SECTIONS: dict[str, dict[str, Any]] = {
         CONF_CYCLE_COST: _num(0, 20, 0.1, "c/kWh"),
         CONF_AP_NIGHT: _num(0.1, 0.7, 0.01, "of daily use"),
         CONF_AP_TIMEOUT: _num(10, 600, 5, "s"),
-        CONF_AGENT: sel.ConversationAgentSelector(),
-        CONF_AI_PER_HOUR: _num(0, 120, 1, "calls/h"),
     },
     "price_rules": {
         CONF_RULES_MODE: sel.SelectSelector(
@@ -119,7 +117,6 @@ SECTIONS: dict[str, dict[str, Any]] = {
         CONF_NAME_BATTERY: sel.TextSelector(),
         CONF_NAME_EV: sel.TextSelector(),
         CONF_NAME_CHARGER: sel.TextSelector(),
-        CONF_PLAN_NAME: sel.TextSelector(),
         CONF_PHOTO_EV: sel.TextSelector(),
         CONF_PHOTO_BATTERY: sel.TextSelector(),
         CONF_PHOTO_BG: sel.TextSelector(),
