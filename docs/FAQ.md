@@ -15,11 +15,11 @@ The battery level was missing, or the grid and battery readings didn't change fo
 
 ## The plan or the money figures look wrong
 
-The plan uses your tariff, your usual hourly use and the solar forecast. Check the rates and windows on **Tariff rates**, then the sign flips on **Energy Studio sources**: if grid import shows as export, flip the grid sign. The plan learns your usual use over the first week.
+The plan uses your tariff, your usual hourly use and the solar forecast. Check the rates and windows on **Tariff**, then the sign flips under More settings on **Sensors**: if grid import shows as export, flip the grid sign. The plan learns your usual use over the first week.
 
 ## My own automations and AmpX both control the battery
 
-Add your automations under **Your home > Your energy automations** so they show under Devices, and turn them off before you let AmpX act.
+Add your automations under **Names and photos > Your energy automations** so they show under Devices, and turn them off before you let AmpX act.
 
 ## The EV won't start or stop
 
@@ -27,7 +27,7 @@ Open the EV page and read its decision. Common causes:
 
 - The EV feature is in observe mode (its own switch on the EV page).
 - The car's own charge schedule is on. AmpX warns about this; the car's schedule wins.
-- The charge method can't reach the car. Pick another method on **Energy and EV**, or use the timer for cars that can't be stopped remotely.
+- The charge method can't reach the car. Pick another method on **Battery and EV**, or use the timer for cars that can't be stopped remotely.
 - Solar modes need a charge-current number entity.
 
 ## The grid outage alert never fires

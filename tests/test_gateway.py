@@ -146,7 +146,8 @@ async def test_options_page_probes_and_saves(hass, aioclient_mock):
     aioclient_mock.get("http://down/v1/models", exc=TimeoutError())
     entry, _ = await _setup(hass)
     flow = await hass.config_entries.options.async_init(entry.entry_id)
-    assert "gateway" in flow["menu_options"]
+    assert "assistant" in flow["menu_options"]
+    flow = await hass.config_entries.options.async_configure(flow["flow_id"], {"next_step_id": "assistant"})
     flow = await hass.config_entries.options.async_configure(flow["flow_id"], {"next_step_id": "gateway"})
     bad = await hass.config_entries.options.async_configure(flow["flow_id"], {"gateway_url": "http://down/v1"})
     assert bad["type"] is FlowResultType.FORM and bad["errors"] == {"base": "cannot_connect"}
@@ -199,6 +200,7 @@ async def test_options_error_says_what_came_back(hass, aioclient_mock):
         aioclient_mock.get(f"http://web{path}", text="<html>login</html>", headers={"content-type": "text/html"})
     entry, _ = await _setup(hass)
     flow = await hass.config_entries.options.async_init(entry.entry_id)
+    flow = await hass.config_entries.options.async_configure(flow["flow_id"], {"next_step_id": "assistant"})
     flow = await hass.config_entries.options.async_configure(flow["flow_id"], {"next_step_id": "gateway"})
     bad = await hass.config_entries.options.async_configure(flow["flow_id"], {"gateway_url": "http://web/x"})
     assert bad["errors"] == {"base": "not_openai_compatible"}

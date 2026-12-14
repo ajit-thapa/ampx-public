@@ -1,5 +1,15 @@
 # AmpX — changelog
 
+## 0.61.0
+
+- One setup: each sensor is picked once and every screen, tile and feature uses it. Dashboard tiles no longer keep their own copy of the battery, solar, grid, car or charger sensors, sign flips or price levels.
+- Setup is four pages: Sensors, Battery and EV, Tariff type and Tariff. The "found in your home" page now lists what was found and what is missing.
+- Settings menu has six items: Sensors, Battery and EV, Tariff, Automation, Assistant, Names and photos. The dashboard pages are gone from it.
+- Fine-tuning fields sit in a folded More settings group on each page, so each page opens with the few fields most homes need.
+- Home panel settings show a read-only summary of the setup's sensors with one button to change them, then tile looks only.
+- Energy page: a one-line setup prompt instead of the five-step list, then alerts, solar, plan and bill. Price rules, grid guard and learning are folded below.
+- Fixed: a charger plug switch was picked as the car's start button, an inverter's connection sensor was picked as the internet sensor, and six fields had no label.
+
 ## 0.60.3
 
 - Settings menu reordered: your home, Energy Studio sources, Energy and EV, tariff, then autopilot, price rules and grid guard, then voice, AI gateway, briefings and house, then the dashboard pages. The menu has a one-line guide.

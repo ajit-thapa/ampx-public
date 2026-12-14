@@ -624,7 +624,7 @@ class AmpXStudio extends HTMLElement {
 
   _viewEv() {
     const pf = this._pf(), name = this._name("ev"), img = pf.photos.ev;
-    if (!pf.ev.soc) return `<section class="grid">${this._needSetup(name, "Pick your EV's battery level sensor (and its plug sensor) under Energy and EV.", "energy")}</section>`;
+    if (!pf.ev.soc) return `<section class="grid">${this._needSetup(name, "Pick your car's battery level and plug sensors in AmpX setup, on Sensors.", "energy")}</section>`;
     return `<section class="grid">
       <div class="card evhero wide"><div class="stage">
           <div class="carbox"><div class="carpic ${img ? "" : "nophoto"}">${img ? `<img src="${esc(img)}" alt="${esc(name)}" onerror="this.style.display='none'">${carOverlay()}` : carSvg("hero")}</div>
@@ -646,7 +646,7 @@ class AmpXStudio extends HTMLElement {
 
   _viewCharger() {
     const W = this._disc().ch, name = this._name("charger");
-    if (!W.power) return `<section class="grid">${this._needSetup(name, "Pick your charger's power sensor under Energy Studio sources.", "studio")}</section>`;
+    if (!W.power) return `<section class="grid">${this._needSetup(name, "Pick your charger's power sensor in AmpX setup, on Sensors.", "studio")}</section>`;
     const lab = (n, i) => (W.amps.length === 3 ? "ABC"[i] : n);
     const wcA = W.amps.map(([n], i) => `<div class="phase"><span>${esc(lab(n, i))}</span><div><i data-a="${i}"></i></div><b data-av="${i}">–</b></div>`).join("");
     const temps = W.temps.map(([n], i) => `<div class="phase"><span>${esc(n)}</span><div><i data-t="${i}"></i></div><b data-tv="${i}">–</b></div>`).join("");
@@ -660,7 +660,7 @@ class AmpXStudio extends HTMLElement {
   /** Placeholder for a view whose entities aren't chosen yet, with a link to the right options page. */
   _needSetup(title, text) {
     return `<div class="card wide"><h2>${esc(title)}</h2><div class="muted" style="margin:6px 0 12px">${esc(text)}</div>
-      <a class="lnk" href="/config/integrations/integration/ampx" target="_top">Open AmpX options ↗</a></div>`;
+      <a class="lnk" href="/config/integrations/integration/ampx" target="_top">Open AmpX setup ↗</a></div>`;
   }
   _evCtlCard() {
     if (this._face()) return "";
@@ -946,7 +946,7 @@ class AmpXStudio extends HTMLElement {
   }
   _viewBattery() {
     const pf = this._pf(), B = this._disc().bt, name = this._name("battery");
-    if (!pf.battery.soc) return `<section class="grid">${this._needSetup(name, "Pick your battery's charge level sensor (and its control entities) under Energy and EV.")}</section>`;
+    if (!pf.battery.soc) return `<section class="grid">${this._needSetup(name, "Pick your battery's charge level sensor in AmpX setup, on Sensors.")}</section>`;
     const health = B.health.map(([l, id]) => { const st = this._st(id), ok = st && /^(ok|normal|none|0|off|no fault)$/i.test(st.state);
       return this._tile(l, id, st && (ok || !isNaN(parseFloat(st.state))) ? C.shoulder : C.peak); }).join("");
     const details = [B.tiles.length ? `<div class="card w6 flat"><h2>Monitor</h2><div class="stats">${B.tiles.map(([l, id]) => this._tile(l, id, C.batt)).join("")}</div></div>` : "",

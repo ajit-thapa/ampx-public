@@ -13,11 +13,11 @@ from custom_components.ampx import config_flow as cf
 def test_optional_entity_accepts_empty_string():
     from custom_components.ampx.const import CONF_MODE, CONF_SOC
 
-    schema = cf.section_schema("energy", {})
-    # The MCP options path submits "" for untouched entity fields; this must validate.
-    out = schema({CONF_SOC: "", CONF_MODE: ""})
+    # Untouched entity fields can come back as ""; this must validate, in a folded group too.
+    out = cf.section_schema("studio", {})({CONF_SOC: ""})
     assert out[CONF_SOC] == ""
-    assert out[CONF_MODE] == ""
+    out = cf.section_schema("energy", {})({"control": {CONF_MODE: ""}})
+    assert cf.clean(out)[CONF_MODE] == ""
 
 
 def test_optional_entity_still_validates_real_id():

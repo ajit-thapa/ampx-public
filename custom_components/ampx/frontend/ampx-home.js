@@ -419,7 +419,8 @@ button.tile:active,.tile:has(> .room-hit:active){transform:scale(.982)}
 .entity[data-off=true]{opacity:.45;filter:grayscale(1)}.entity[data-off=true] .toggle,.entity[data-off=true] .dim{pointer-events:none;opacity:.5}
 .entity-stale{font-size:9px;letter-spacing:.04em;text-transform:uppercase;padding:1px 5px;border-radius:6px;background:color-mix(in srgb,var(--warn,#E9A23B) 22%,transparent);color:var(--warn,#E9A23B);vertical-align:middle}
 .ax-plan-foot{display:flex;align-items:center;gap:12px;margin-top:10px}.ax-plan-foot .ax-plan-msg{font-size:12px;color:var(--muted)}
-.ax-setup .ax-steps{list-style:none;margin:10px 0;padding:0;display:grid;gap:7px}.ax-setup .ax-steps li{display:flex;align-items:center;gap:9px;font-size:13.5px;color:var(--muted)}.ax-setup .ax-steps li.ok{color:var(--ink)}.ax-setup .ax-steps svg{width:16px;height:16px;color:var(--good)}.ax-step-dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--edge);flex:none;box-sizing:border-box}
+.ax-setup{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.ax-setup .note-line{flex:1;margin:0;min-width:200px;max-width:none;font-size:14px;color:var(--ink)}
+.ax-picks{display:grid;gap:0;margin:12px 0 14px}.ax-pick{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid color-mix(in srgb,var(--muted) 16%,transparent);font-size:13.5px}.ax-pick span{color:var(--muted)}.ax-pick b{font-weight:600;font-variant-numeric:tabular-nums;text-align:right}.ax-pick em{font-style:normal;font-weight:500}.ax-unset{color:var(--muted)}.ax-bad{color:var(--bad,#E26D5A)}
 .ax-more{margin-top:4px}.ax-more>summary{cursor:pointer;list-style:none;color:var(--muted);font-size:13px;padding:10px 2px;display:flex;align-items:center;gap:8px}.ax-more>summary::-webkit-details-marker{display:none}.ax-more>summary::before{content:'›';display:inline-block;transition:transform .2s;font-size:16px}.ax-more[open]>summary::before{transform:rotate(90deg)}
 .note-line{color:var(--muted);font-size:11px;margin-top:8px;max-width:40ch}
 .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
@@ -1076,11 +1077,11 @@ class AmpxHome extends HTMLElement {
         e('chg','Battery charged today','sensor','day.charge',{dc:'energy',unit:KWH,re:/batt.*charg(?!.*dis)/i,also:TODAY}),e('dis','Battery discharged today','sensor','day.discharge',{dc:'energy',unit:KWH,re:/batt.*discharg/i,also:TODAY}),
         e('imp','Grid import today','sensor','day.import',{dc:'energy',unit:KWH,re:/(grid.*(import|consum|from))|import/i,also:TODAY,not:/(rate|price|tariff|cost)/i}),e('exp','Exported today','sensor','day.export',{dc:'energy',unit:KWH,re:/(export|feed.?in|to.?grid)/i,also:TODAY})],
         rows:['House used','PV produced','Battery charged','Exported']},
-      price:{title:'Price now',fields:[n('cheap_c','Cheap at or below',12,'c/kWh'),n('peak_c','Peak at or above',40,'c/kWh'),
+      price:{title:'Price now',fields:[n('cheap_c','Cheap at or below',12,'c/kWh','tariff.cheap'),n('peak_c','Peak at or above',40,'c/kWh','tariff.peak'),
         e('bill_cost','Retailer: usage cost this bill','sensor',null,{dc:'monetary',re:/consumption.?cost|usage.?cost/i}),e('bill_credit','Retailer: feed-in credit this bill','sensor',null,{dc:'monetary',re:/feed.?in.?credit/i,also:/period/i}),
         e('bill_projection','Retailer: bill projection','sensor',null,{dc:'monetary',re:/bill.?projection|projected/i})],rows:['Bar','Feed-in now','Cheap window','Daily supply','Demand peak','Demand window','Bill so far','Feed-in credit','Bill projection']},
       neoess:{title:'Home battery',fields:[t('name','Battery name','names.battery','Home battery'),e('bat_kw','Battery power','sensor','battery.power',{dc:'power',unit:PW,re:/batt/i}),
-        n('sign','Power sign: +1 = discharging positive, -1 = charging positive',1,'')],rows:['Stored','Usable above reserve','Room to full','Lasts until','Plan']},
+        n('sign','Power sign: +1 = discharging positive, -1 = charging positive',1,'','battery.sign')],rows:['Stored','Usable above reserve','Room to full','Lasts until','Plan']},
       charge:{title:'EV · Charge',fields:[t('name','EV name','names.ev','EV'),e('ev_soc','EV SoC','sensor','ev.soc',evsoc),e('ev_plug','Plugged-in sensor','binary_sensor','ev.plug',{re:/(plug|connected|charging|charger)/i}),
         e('ev_kw','Charger power','sensor','charger.power',{dc:'power',unit:PW,re:/(charger|wall.?connector|evse|wallbox|zappi|easee|juice)/i}),e('ev_session','Session energy','sensor',null,{unit:KWH,re:/session|added/i}),
         e('grid_kw','Grid power','sensor','grid',{dc:'power',unit:PW,re:/grid/i,not:/(today|daily|total|energy)/i}),
@@ -1095,9 +1096,9 @@ class AmpxHome extends HTMLElement {
       flow:{title:'Energy flow',fields:[e('pv','Solar power','sensor','solar.power',{dc:'power',unit:PW,re:/(pv|solar)/i,not:/(forecast|today|total)/i}),
         e('grid','Grid power (+ import)','sensor','grid',{dc:'power',unit:PW,re:/grid/i,not:/(today|daily|total|energy)/i}),
         e('battery','Battery power','sensor','battery.power',{dc:'power',unit:PW,re:/batt/i}),e('load','House power','sensor','load',{dc:'power',unit:PW,re:/(house|home|load|consum)/i,not:/(today|daily|total)/i}),
-        e('ev_power','EV charger power','sensor',null,{dc:'power',unit:PW,re:/(charger|wall.?connector|evse|wallbox|zappi|easee|juice)/i}),
+        e('ev_power','EV charger power','sensor','charger.power',{dc:'power',unit:PW,re:/(charger|wall.?connector|evse|wallbox|zappi|easee|juice)/i}),
         e('soc','Home battery SoC','sensor','battery.soc',bsoc),e('ev_soc','EV SoC','sensor','ev.soc',evsoc),
-        n('grid_invert','Flip grid sign (1 = export is positive)',0,''),n('battery_invert','Flip battery sign (1 = charging is negative)',1,'')]},
+        n('grid_invert','Flip grid sign (1 = export is positive)',0,'','grid_invert'),n('battery_invert','Flip battery sign (1 = charging is negative)',1,'','battery.invert')]},
       alerts:{title:'Energy alerts',fields:[n('soc_low','Alert when any SoC is below',30,'%'),n('ev_target','EV charge target for advice',80,'%'),
         n('import_kw','Grid import outside the cheap window above',0.3,'kW'),n('export_kw','Feed-in outside the cheap window above',0.3,'kW'),
         n('export_ok_c','Feed-in is fine at or above',20,'c/kWh'),n('big_kw','Big load (house, excl. EV) above',2,'kW'),n('push','Phone push for warnings (1 on, 0 off)',1,''),n('offer_ev','Ask on the phone to schedule EV charging (1/0)',1,''),n('live_push','Live charging notification (1/0)',1,'')],rows:['Home battery low','EV low','Grid import','Cheap feed-in','Big loads','Bill over budget','Device batteries'],rowsLabel:'Alert on'},
@@ -1137,84 +1138,36 @@ class AmpxHome extends HTMLElement {
   tcfg(tile,legacy = {}) {
     this.loadUiPrefs();
     const sc = this.tileSchema()[tile], def = {}, S = this._hass?.states || {};
+    const fixed = {};
     (sc?.fields || []).forEach(f=>{
-      const fromAmpx = this.profileAt(f.src);
+      const fromAmpx = this.profileAt(f.src), set = fromAmpx !== undefined && fromAmpx !== '' && fromAmpx != null;
       if (f.type === 'entity') def[f.key] = (fromAmpx && S[fromAmpx] ? fromAmpx : null) || this.discover(f.dom,f.auto) || fromAmpx || '';
-      else def[f.key] = fromAmpx !== undefined && fromAmpx !== '' && fromAmpx != null ? fromAmpx : f.def;
+      else def[f.key] = set ? fromAmpx : f.def;
+      if (set) fixed[f.key] = fromAmpx;  // picked in the setup: that pick wins over any old tile copy
     });
-    return {...def,...legacy,...((this.uiPrefs || {})[tile] || {})};
+    return {...def,...legacy,...((this.uiPrefs || {})[tile] || {}),...fixed};
   }
   shown(tile,row) { return !(((this.uiPrefs || {})[tile] || {}).hide || []).includes(row); }
   gear() { return ''; }  // settings live in one hub (top-bar gear), not on every widget
-  /* ---- One settings hub: every AmpX option and every dashboard tile, in one window ---- */
-  optGroups() {
-    const e = (key,label,dom = 'sensor') => ({key,label,type:'entity',dom});
-    const n = (key,label,unit = '') => ({key,label,type:'number',unit});
-    const t = (key,label) => ({key,label,type:'text'});
-    const b = (key,label) => ({key,label,type:'bool'});
-    const sel = (key,label,opts) => ({key,label,type:'select',opts});
-    const lst = (key,label,dom = 'sensor') => ({key,label,type:'list',dom});
-    const hr = (key,label) => ({key,label,type:'hour'});
-    return {
-      power:{title:'Live power', store:'opt', fields:[
-        e('studio_pv','Solar power'), e('studio_grid','Grid power (+ import)'), e('studio_battery','Battery power'),
-        e('studio_load','House power'), e('studio_ev','EV charger power'),
-        b('studio_grid_invert','Grid: export is positive'), b('studio_battery_invert','Battery: charging is negative')]},
-      today:{title:'Today’s counters', store:'opt', fields:[
-        e('studio_day_pv','Solar today'), e('studio_day_load','House today'), e('studio_day_import','Grid import today'),
-        e('studio_day_export','Feed-in today'), e('studio_day_charge','Battery charged today'), e('studio_day_discharge','Battery discharged today')]},
-      battery:{title:'Home battery', store:'opt', fields:[
-        t('battery_name','Name'), e('battery_soc','State of charge'), e('dispatch_mode','Mode control','select'),
-        n('battery_kwh','Capacity','kWh'), n('battery_reserve_pct','Reserve','%'), n('battery_efficiency','Round-trip efficiency','%'),
-        n('battery_max_kw','Most it can deliver','kW')]},
-      ev:{title:'EV & charger', store:'opt', fields:[
-        t('ev_name','Car name'), t('charger_name','Charger name'), e('ev_soc','Car battery level'), e('ev_plug','Plugged in','binary_sensor'),
-        e('sl7_charging','Charging','binary_sensor'), e('sl7_power','Charging power'), e('sl7_pure_range','Range'),
-        e('sl7_schedule','Car’s own charge schedule','switch'), e('ev_target_soc','Target level','number'), e('ev_energy','Charger energy counter'),
-        n('ev_kwh','Car battery','kWh'), n('ev_charger_kw','Charger','kW'), n('sl7_target','Charge target','%'), n('sl7_min','Never go below','%'), n('sl7_ready_hour','Ready by (hour 0-23)','h')]},
-      solar:{title:'Solar forecast', store:'opt', fields:[
-        e('pv_forecast_now','Forecast now'), e('pv_forecast_today','Forecast today'), e('pv_forecast_tomorrow','Forecast tomorrow'),
-        e('pv_forecast_today_alt','Second provider today'), e('pv_forecast_tomorrow_alt','Second provider tomorrow'),
-        sel('pv_source','Forecast source',['primary','alt','blend']), b('pv_auto_scale','Auto-correct from actual production'),
-        n('pv_scale_manual','Manual scale (0 = auto)','×')]},
-      tariff:{title:'Tariff & bill', store:'opt', fields:[
-        t('plan_name','Plan name'),
-        n('rate_shoulder','Cheap window rate','c/kWh'), n('rate_off_peak','Off-peak rate','c/kWh'),
-        n('rate_high_peak','Peak rate, high season','c/kWh'), n('rate_low_peak','Peak rate, low season','c/kWh'),
-        n('fit_evening','Feed-in, evening','c/kWh'), n('fit_morning','Feed-in, morning','c/kWh'), n('fit_other','Feed-in, rest','c/kWh'),
-        n('supply_charge','Daily supply charge','c/day'),
-        hr('shoulder_start','Cheap window starts'), hr('shoulder_end','Cheap window ends'),
-        hr('peak_start','Peak starts'), hr('peak_end','Peak ends'),
-        sel('peak_days','Peak applies on',['business','weekdays','everyday']),
-        lst('bill_sensors','Retailer bill sensors'), n('bill_budget','Monthly bill budget (0 = off)','$')]},
-      control:{title:'Control & limits', store:'opt', fields:[
-        sel('decision_engine','Who decides',['ampx','inverter']),
-        sel('autopilot_mode','Autopilot',['off','shadow','auto']),
-        b('observe_only','Observe only (never write)'), b('auto_topup','Auto grid top-up'), b('auto_export','Auto evening export'),
-        n('topup_kw','Top-up power','kW'), n('export_kw','Export power','kW'), n('export_floor_soc','Stop exporting at','%'),
-        b('ev_priority','Pause export while the car charges'), b('house_off_grid','Never buy for the house outside the window'),
-        n('ev_trickle_kw','Trickle export','kW')]},
-      guard:{title:'Grid, storm & solar EV', store:'opt', fields:[
-        sel('guard_mode','Guard',['off','shadow','auto']), e('grid_status','Grid status'), b('outage_pause','In an outage, pause exports and EV'),
-        b('storm_hold','Fill the battery before a storm'), n('storm_target','Storm hold fills to','%'), e('storm_warning','Severe weather warning','binary_sensor'),
-        n('import_limit_kw','Grid import limit (0 = off)','kW'),
-        sel('ev_mode','EV charging',['tariff','solar','prefer_solar','ready_by']), n('ev_volts','Charger voltage','V'),
-        sel('ev_phases','Charger phases',['1','3']), n('ev_min_amps','Charger minimum','A'), n('ev_max_amps','Charger maximum','A')]},
-      assistant:{title:'Assistant & AI', store:'opt', fields:[
-        t('gateway_url','AI gateway URL (blank = use the agent)'), t('gateway_model','Gateway model'),
-        e('conversation_agent','Conversation agent','conversation'), n('ai_per_hour','AI calls an hour'),
-        sel('assistant_style','Reply style',['brief','normal','detailed']), t('assistant_notes','Notes for the assistant')]},
-      house:{title:'House & notify', store:'opt', fields:[
-        e('weather_entity','Weather','weather'), e('notify','Notify service','notify'), e('holiday_calendar','Public holidays','calendar'),
-        e('summary_sensor','Summary sensor'), e('best_time_sensor','Best-time sensor'),
-        lst('house_sensors','House sensors'), lst('related_automations','Related automations','automation')]},
-    };
-  }
+  /* ---- Settings hub: how the dashboard looks. The home's sensors are picked once, in the AmpX setup ---- */
   allGroups() {
-    const tiles = this.tileSchema(), out = {};
-    for (const [id,g] of Object.entries(this.optGroups())) out[id] = g;
-    for (const [id,g] of Object.entries(tiles)) out['tile:' + id] = {...g, store:'ui', tile:id};
+    const out = {setup: {title:'Home setup', store:'setup', fields:[]}};
+    for (const [id,g] of Object.entries(this.tileSchema())) {
+      const fields = g.fields.filter(f => !f.src);  // a sensor the setup names is not a tile setting
+      if (fields.length || (g.rows || []).length) out['tile:' + id] = {...g, fields, store:'ui', tile:id};
+    }
     return out;
+  }
+  // What the one setup has picked, read-only here, with one way to change it.
+  setupSummary() {
+    const S = this._hass?.states || {};
+    const picks = [['Solar power','solar.power'],['Grid power','grid'],['Battery power','battery.power'],['House power','load'],
+      ['Home battery level','battery.soc'],['EV charger power','charger.power'],['Car battery level','ev.soc'],['Solar forecast today','solar.today'],['Live import price','tariff.buy']];
+    const rows = picks.map(([label,k]) => { const id = this.profileAt(k), st = id && S[id];
+      const val = !id ? '<em class="ax-unset">not set</em>' : !st ? '<em class="ax-bad">missing</em>' : escapeHTML(`${st.state}${st.attributes.unit_of_measurement ? ' ' + st.attributes.unit_of_measurement : ''}`);
+      return `<div class="ax-pick"><span>${escapeHTML(T(label))}</span><b>${val}</b></div>`; }).join('');
+    return `<p class="ax-note">${T('Each sensor is picked once, in the AmpX setup, and every screen and feature uses it.')}</p>
+      <div class="ax-picks">${rows}</div><button class="mini" data-act="setup">${icon('settings')}${T('Change in AmpX setup')}</button>`;
   }
   openHub(focus) {
     const groups = this.allGroups(), ids = Object.keys(groups);
@@ -1265,18 +1218,18 @@ class AmpxHome extends HTMLElement {
         return `<label class="ax-f"><span>${escapeHTML(f.label)}</span><input id="${id}" data-k="${f.key}" data-t="text" value="${escapeHTML(String(v))}"></label>`;
       };
       const fields = g.fields.filter(show);
+      const isSetup = g.store === 'setup';
       const rows = (g.rows || []).map(r => `<label class="ax-r"><input type="checkbox" data-row="${escapeHTML(r)}" ${(tileCur?.hide || []).includes(r) ? '' : 'checked'}>${escapeHTML(r)}</label>`).join('');
       const nav = ids.filter(i => !filter || groups[i].fields.some(show) || i === gid)
-        .map(i => `<button data-g="${i}" aria-pressed="${i === gid}">${escapeHTML(groups[i].title)}${badCount(groups[i]) ? '<i class="ax-dot" title="an entity here is missing or unavailable"></i>' : ''}${i.startsWith('tile:') ? '<em>tile</em>' : ''}</button>`).join('');
+        .map(i => `<button data-g="${i}" aria-pressed="${i === gid}">${escapeHTML(groups[i].title)}${badCount(groups[i]) ? '<i class="ax-dot" title="an entity here is missing or unavailable"></i>' : ''}</button>`).join('');
       sheet.innerHTML = `<div class="ax-panel ax-hub" role="dialog" aria-label="AmpX settings">
         <header><b>${icon('settings')} Settings</b><input class="ax-hs" placeholder="Search settings…" value="${escapeHTML(filter)}" aria-label="Search settings"><button data-x aria-label="Close">×</button></header>
         <div class="ax-hub-body"><nav class="ax-hub-nav">${nav}</nav><div class="ax-hub-main">
           <h3>${escapeHTML(g.title)}</h3>${lists}
-          <div class="ax-fields">${fields.length ? fields.map(field).join('') : '<p class="ax-note">Nothing here matches.</p>'}</div>
+          ${isSetup ? this.setupSummary() : fields.length ? `<div class="ax-fields">${fields.map(field).join('')}</div>` : ''}
           ${rows ? `<h4>${escapeHTML(g.rowsLabel || 'Show')}</h4><div class="ax-rows">${rows}</div>` : ''}
         </div></div>
-        <footer>${g.store === 'ui' ? '<button data-reset class="quiet">Reset tile</button>' : ''}<button data-export class="quiet">Export</button><button data-import class="quiet">Import</button><span class="ax-msg"></span><button data-save>Save</button></footer>
-        <p class="ax-note">${g.store === 'ui' ? 'Dashboard setting, saved in AmpX for every screen.' : 'AmpX setting — the same one the integration page uses.'}</p></div>`;
+        <footer>${g.store === 'ui' ? '<button data-reset class="quiet">Reset tile</button>' : ''}<button data-export class="quiet">Export</button><button data-import class="quiet">Import</button><span class="ax-msg"></span>${isSetup ? '' : '<button data-save>Save</button>'}</footer></div>`;
       sheet.querySelectorAll('input[data-t=entity]').forEach(inp => inp.addEventListener('input', () => { const [txt,c] = status(inp.value.trim()); const em = inp.nextElementSibling; em.textContent = txt; em.style.color = c; }));
     };
     const msg = t => { const m = sheet.querySelector('.ax-msg'); if (m) m.textContent = t; };
@@ -1313,6 +1266,7 @@ class AmpxHome extends HTMLElement {
       if (t.closest('[data-export]')) { exportSettings(); return; }
       if (t.closest('[data-import]')) { importSettings(); return; }
       if (t.closest('[data-save]')) return save();
+      if (t.closest('[data-act=setup]')) { sheet.remove(); this.openSetup(); return; }
       if (t.closest('[data-reset]')) { try { const r = await this._hass.callWS({type:'ampx/ui_set', tile:groups[gid].tile, settings:null}); this.uiPrefs = r.ui || {}; draw(); this.render(); } catch (e) { msg(e?.message || 'Could not reset'); } }
     });
     sheet.addEventListener('input', ev => { const s = ev.target.closest('.ax-hs'); if (!s) return; filter = s.value.trim().toLowerCase(); const at = s.selectionStart; draw(); const n = sheet.querySelector('.ax-hs'); n.focus(); n.setSelectionRange(at, at); });
@@ -1320,43 +1274,6 @@ class AmpxHome extends HTMLElement {
     this.root.appendChild(sheet);
   }
   openSettings(tile) { this.openHub(tile); }
-  openSettingsOld(tile) {
-    const sc = this.tileSchema()[tile]; if (!sc) return;
-    const saved = (this.uiPrefs || {})[tile]; if (this.uiPrefs) this.uiPrefs[tile] = undefined;
-    this._defaults = this.tcfg(tile); if (this.uiPrefs) this.uiPrefs[tile] = saved;
-    const cur = this.tcfg(tile), hide = cur.hide || [], S = this._hass?.states || {};
-    const status = id => { const st = S[id]; return !id ? ['—','var(--muted)'] : !st ? ['not found','var(--bad)'] : ['unknown','unavailable'].includes(st.state) ? [st.state,'var(--warn)'] : [`${st.state}${st.attributes.unit_of_measurement ? ' ' + st.attributes.unit_of_measurement : ''}`,'var(--good)']; };
-    const lists = [...new Set(sc.fields.filter(f=>f.type === 'entity').map(f=>f.dom))].map(d=>`<datalist id="axl-${d}">${Object.keys(S).filter(id=>id.startsWith(d + '.')).sort().map(id=>`<option value="${id}">${escapeHTML(S[id].attributes.friendly_name || '')}</option>`).join('')}</datalist>`).join('');
-    const fields = sc.fields.map(f=>{
-      if (f.type === 'entity') { const [t,c] = status(cur[f.key]); return `<label class="ax-f"><span>${escapeHTML(f.label)}</span><input data-k="${f.key}" data-t="entity" list="axl-${f.dom}" value="${escapeHTML(cur[f.key] || '')}" spellcheck="false"><em style="color:${c}">${escapeHTML(t)}</em></label>`; }
-      if (f.type === 'text') return `<label class="ax-f"><span>${escapeHTML(f.label)}</span><input data-k="${f.key}" data-t="text" value="${escapeHTML(cur[f.key] ?? '')}"></label>`;
-      return `<label class="ax-f"><span>${escapeHTML(f.label)}</span><input data-k="${f.key}" data-t="number" type="number" step="any" value="${escapeHTML(cur[f.key] ?? '')}"><em>${escapeHTML(f.unit || '')}</em></label>`;
-    }).join('');
-    const rows = (sc.rows || []).map(r=>`<label class="ax-r"><input type="checkbox" data-row="${escapeHTML(r)}" ${hide.includes(r) ? '' : 'checked'}>${escapeHTML(r)}</label>`).join('');
-    const sheet = document.createElement('div');
-    sheet.className = 'ax-sheet';
-    sheet.innerHTML = `<div class="ax-panel" role="dialog" aria-label="${escapeHTML(sc.title)} settings"><header><b>${icon('settings')} ${escapeHTML(sc.title)}</b><button data-x aria-label="Close">×</button></header>${lists}
-      <div class="ax-fields">${fields}</div>${rows ? `<h4>${escapeHTML(sc.rowsLabel || 'Show')}</h4><div class="ax-rows">${rows}</div>` : ''}
-      <footer><button data-reset class="quiet">Reset to defaults</button><span class="ax-msg"></span><button data-save>Save</button></footer><p class="ax-note">Saved in AmpX — applies on every screen.</p></div>`;
-    const close = () => sheet.remove();
-    sheet.addEventListener('click',ev=>{ if (ev.target === sheet || ev.target.closest('[data-x]')) close(); });
-    sheet.querySelectorAll('input[data-t=entity]').forEach(inp=>inp.addEventListener('input',()=>{ const [t,c] = status(inp.value.trim()); const em = inp.nextElementSibling; em.textContent = t; em.style.color = c; }));
-    const save = async settings => {
-      const msg = sheet.querySelector('.ax-msg'); msg.textContent = 'Saving…';
-      try { const r = await this._hass.callWS({type:'ampx/ui_set',tile,settings}); this.uiPrefs = r.ui || {}; close(); this._dayAt = 0; this.render(); }
-      catch (err) { msg.textContent = err?.message || 'Could not save (admin only)'; }
-    };
-    sheet.querySelector('[data-reset]').onclick = () => save(null);
-    sheet.querySelector('[data-save]').onclick = () => {
-      const out = {};
-      sheet.querySelectorAll('input[data-k]').forEach(i=>{ const v = i.value.trim(); if (v === '' || String(v) === String(this._defaults?.[i.dataset.k] ?? '')) return; out[i.dataset.k] = i.dataset.t === 'number' ? Number(v) : v; });
-      const hidden = [...sheet.querySelectorAll('input[data-row]')].filter(i=>!i.checked).map(i=>i.dataset.row);
-      if (hidden.length) out.hide = hidden;
-      save(Object.keys(out).length ? out : null);
-    };
-    this.root.appendChild(sheet);
-    sheet.querySelector('input')?.focus();
-  }
   chartW() { return Math.round(Math.max(320, Math.min(1100, (this.$('#energy-body')?.clientWidth || 600) - 40))); }
   versionCheck() {
     const want = (this.ampx() || {}).version;
@@ -1377,20 +1294,19 @@ class AmpxHome extends HTMLElement {
     return (src.match(/[?&]v=([\w.-]+)/) || [])[1] || 'dev';
   }
   /* Today's battery plan: 30-min cells coloured by action, SoC line on top. */
-  // first-run wizard entry: shown only until the core power/battery sensors are set
+  // Shown only until the core sensors are picked. One line and one button to the one setup.
   setupCard() {
-    const o = this.ampx()?.options || {};
-    const core = ['studio_pv','studio_grid','studio_battery','battery_soc'];
-    if (core.filter(k => o[k]).length >= 2) return '';
-    const groups = this.optGroups();
-    const steps = [['power','Power sensors'],['battery','Home battery'],['ev','EV & charger'],['solar','Solar forecast'],['tariff','Tariff & bill']];
-    const done = g => { const ent = (groups[g]?.fields || []).filter(f => f.type === 'entity'); return ent.length > 0 && ent.every(f => o[f.key]); };
-    const first = (steps.find(([g]) => !done(g)) || steps[0])[0];
-    const list = steps.map(([g,label]) => `<li class="${done(g) ? 'ok' : ''}">${done(g) ? icon('check') : '<i class="ax-step-dot"></i>'}${escapeHTML(label)}</li>`).join('');
-    return `<section class="block ax-setup"><div class="block-head"><h2>${icon('spark')}Set up AmpX</h2></div>
-      <p class="note-line">Point AmpX at your Home Assistant sensors to light up the dashboard. It takes a minute.</p>
-      <ul class="ax-steps">${list}</ul>
-      <button class="mini" data-setup data-first="${first}">${icon('arrow')}Start setup</button></section>`;
+    if (!this.ampx()?.profile) return '';
+    if (['solar.power','grid','battery.power','battery.soc'].filter(k => this.profileAt(k)).length >= 2) return '';
+    return `<section class="block ax-setup"><p class="note-line">${T('Pick your solar, grid and battery sensors so AmpX can show your home.')}</p>
+      <button class="mini" data-act="setup">${icon('settings')}${T('Open AmpX setup')}</button></section>`;
+  }
+  // The home's setup lives in one place: the integration's Configure page in Home Assistant.
+  openSetup() {
+    const id = this.ampx()?.entry_id;
+    const path = id ? `/config/integrations/integration/ampx#config_entry=${id}` : '/config/integrations/integration/ampx';
+    history.pushState(null, '', path);
+    window.dispatchEvent(new CustomEvent('location-changed', {detail: {replace: false}}));
   }
   // broken-circle SoC gauge (270° arc, gap at the bottom); colour signals the level
   socGauge(soc, real, est) {
@@ -1508,7 +1424,7 @@ class AmpxHome extends HTMLElement {
       ${doing}${loads ? `<div class="ax-chips">${loads}</div>` : ''}
       <div class="cv-card">${list}${form}
       <div class="evt-row" style="margin-top:10px">${dirty ? '<button class="evt-chip" data-act="pr-save" aria-pressed="true">Save rules</button>' : ''}<button class="evt-chip" data-act="pr-replay"${this._prReplayBusy ? ' disabled' : ''}>${this._prReplayBusy ? 'Replaying…' : 'Test on last 14 days'}</button>${toggle}</div>${replay}
-      ${!r.has_prices ? '<p class="ax-note">Set the live price sensors in Settings → Tariff rates so rules can react to prices.</p>' : ''}${st.curtail_negative && !r.has_limit ? '<p class="ax-note">Set the inverter export limit in Settings → Live price rules so AmpX can stop solar export at negative prices.</p>' : ''}</div>`;
+      ${!r.has_prices ? '<p class="ax-note">Pick the live price sensors in AmpX setup, on Tariff, so rules can react to prices.</p>' : ''}${st.curtail_negative && !r.has_limit ? '<p class="ax-note">Pick the inverter export limit in AmpX setup, under Automation, so AmpX can stop solar export at negative prices.</p>' : ''}</div>`;
     return this.block('Live price rules','spark',body);
   }
   async priceRulesAct(act, button) {
@@ -1575,7 +1491,7 @@ class AmpxHome extends HTMLElement {
       ${notes}${solar}
       <div class="cv-card"><div style="font-size:13px;color:var(--muted);margin-bottom:6px">EV charging</div><div class="evt-row">${evs}</div>
       <div class="evt-row" style="margin-top:10px">${holdBtns}${toggle}</div></div>
-      ${!r.has_grid_status ? '<p class="ax-note">Pick a grid status sensor in Settings → Grid, storm and solar EV to get outage alerts.</p>' : ''}`;
+      ${!r.has_grid_status ? '<p class="ax-note">Pick a grid status sensor in AmpX setup, under Automation, to get outage alerts.</p>' : ''}`;
     return this.block('Grid, storm and solar EV','shield',body);
   }
   async guardAct(act, button) {
@@ -2170,7 +2086,10 @@ class AmpxHome extends HTMLElement {
     const phone = typeof matchMedia === 'function' && matchMedia('(max-width:700px)').matches;
     const more = this.ampxForecast(d) + this.ampxHistory();
     const moreBlock = more ? `<details class="ax-more"${phone ? '' : ' open'}><summary>${T('Forecast & history')}</summary>${more}</details>` : '';
-    return this.ampxNeeds() + this.ampxReadiness() + this.setupCard() + this.ampxAlerts(d) + this.ampxPriceRules() + this.ampxGuard() + this.block('Solar','sun',today + this.ampxSolar(d)) + this.ampxPlan(d) + this.ampxBill(d) + moreBlock;
+    // Order: anything that needs you, then today (solar, plan, bill), then the detail, folded.
+    const fold = (title, body) => body ? `<details class="ax-more"><summary>${T(title)}</summary>${body}</details>` : '';
+    return this.setupCard() + this.ampxAlerts(d) + this.block('Solar','sun',today + this.ampxSolar(d)) + this.ampxPlan(d) + this.ampxBill(d)
+      + moreBlock + fold('Price rules and grid guard', this.ampxPriceRules() + this.ampxGuard()) + fold('What AmpX has learned', this.ampxNeeds() + this.ampxReadiness());
   }
   ampxAdvice(d) {
     const adv = [...(d.advice || []).map(a=>[a.level === 'warn' ? 'bad' : 'good', a.text + (a.why ? ` · ${a.why}` : '')]), ...(d.health || []).map(h=>['bad', h])];
@@ -3766,7 +3685,7 @@ class AmpxHome extends HTMLElement {
     if (act && act.startsWith('pr-')) { void this.priceRulesAct(act, button); return; }
     if (act && act.startsWith('gd-')) { void this.guardAct(act, button); return; }
     if (act === 'evt-start' || act === 'evt-stop') { void this.evTimer(act === 'evt-start' ? 'start' : 'stop'); return; }
-    if (button.hasAttribute('data-setup')) { this.openHub(button.dataset.first || 'power'); return; }
+    if (act === 'setup') { this.openSetup(); return; }
     if (act === 'hub') { this.openHub(); return; }
     if (act === 'reload') { this._reloaded = true; try { location.reload(true); } catch (e) { location.reload(); } return; }
     if (act === 'builder') { this.openBuilder(); return; }

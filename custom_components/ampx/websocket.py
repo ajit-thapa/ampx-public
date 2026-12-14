@@ -128,13 +128,18 @@ def _profile(brain: AmpX) -> dict[str, Any]:
                   "charger": o.get(CONF_NAME_CHARGER) or "EV charger", "plan": o.get(CONF_PLAN_NAME) or "My plan"},
         "photos": {k: o.get(v) or "" for k, v in PHOTO_KINDS.items()},
         "battery": {"soc": o.get(CONF_SOC) or "", "power": o.get(CONF_ST_BATT) or "", "mode": o.get(CONF_MODE) or "",
-                    "capacity": f(CONF_BATTERY_KWH, 10), "reserve": f(CONF_RESERVE), "efficiency": f(CONF_EFFICIENCY, 90)},
+                    "capacity": f(CONF_BATTERY_KWH, 10), "reserve": f(CONF_RESERVE), "efficiency": f(CONF_EFFICIENCY, 90),
+                    # picked once in the setup; dashboard tiles read the same sign instead of asking again
+                    # only once a battery sensor is picked, so an unset setup never flips a tile
+                    "invert": (1 if o.get(CONF_ST_BATT_INVERT) else 0) if o.get(CONF_ST_BATT) else "",
+                    "sign": (1 if o.get(CONF_ST_BATT_INVERT) else -1) if o.get(CONF_ST_BATT) else ""},
         "ev": {"soc": o.get(CONF_EV_SOC) or "", "plug": o.get(CONF_EV_PLUG) or "", "target": o.get(CONF_EV_TARGET) or "",
                "start": o.get(CONF_EV_START) or "", "capacity": f(CONF_EV_KWH, 60), "charger_kw": f(CONF_EV_CHARGER_KW, 7)},
         "charger": {"power": o.get(CONF_ST_EV) or "", "energy": o.get(CONF_EV_ENERGY) or ""},
         "solar": {"power": o.get(CONF_ST_PV) or "", "forecast_now": o.get(CONF_PV_NOW) or "",
                   "today": o.get(CONF_PV_TODAY) or "", "tomorrow": o.get(CONF_PV_TOMORROW) or ""},
         "grid": o.get(CONF_ST_GRID) or "",
+        "grid_invert": (1 if o.get(CONF_ST_GRID_INVERT) else 0) if o.get(CONF_ST_GRID) else "",
         "load": o.get(CONF_ST_LOAD) or "",
         "day": {"pv": o.get(CONF_ST_DAY_PV) or "", "load": o.get(CONF_ST_DAY_LOAD) or "", "export": o.get(CONF_ST_DAY_EXPORT) or "",
                 "import": o.get(CONF_ST_DAY_IMPORT) or "", "charge": o.get(CONF_ST_DAY_CHARGE) or "",
@@ -202,6 +207,7 @@ async def ws_overview(hass: HomeAssistant, connection, msg) -> None:
             "household": brain.household.status(),
             "backups": await brain.backup.list(),
             "profile": _profile(brain),
+            "entry_id": brain.entry.entry_id if getattr(brain, "entry", None) else None,
             "studio": {
                 "pv": brain.opts.get("studio_pv"),
                 "grid": brain.opts.get("studio_grid"),
@@ -685,7 +691,7 @@ async def ws_price_rules_replay(hass: HomeAssistant, connection, msg) -> None:
     o = brain.opts
     ids = {k: o.get(k) for k in (CONF_PRICE_BUY, CONF_PRICE_SELL) if o.get(k)}
     if CONF_PRICE_BUY not in ids:
-        connection.send_error(msg["id"], "no_prices", "Set a live import price sensor in Tariff rates first.")
+        connection.send_error(msg["id"], "no_prices", "Pick a live import price sensor in AmpX setup, on Tariff, first.")
         return
     end = dt_util.now()
     start = end - timedelta(days=msg["days"])

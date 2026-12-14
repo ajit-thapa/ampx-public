@@ -37,25 +37,22 @@ New installs start in **observe only**: AmpX decides and logs, and sends nothing
 
 ## Setting it up
 
-Everything is optional. A page whose entities aren't set shows a short note instead of empty charts. Change any of it later under **Settings > Devices & services > AmpX > Configure**.
+Everything is optional. Setup finds what it can and asks four pages: Sensors, Battery and EV, Tariff type and Tariff. Each sensor is picked once and every screen, tile and feature uses it. Change any of it later under **Settings > Devices & services > AmpX > Configure**.
 
 | Settings page | What it holds |
 |---|---|
-| Your home | Names for the battery, EV, charger and plan, photos, a daily summary sensor, extra house and bill sensors, and your own energy automations. |
-| Voice and rules, briefings | Speakers, TTS engine, phone notifications, quiet hours, banned words and briefing times. |
-| AI gateway | Any OpenAI-compatible server (see below). |
-| House, cameras and learning | Safety sensors, cameras, doorbells, night watch and learned routines. |
-| Autopilot | Off, advise or auto; follow the 48-hour plan; battery wear cost. |
-| Live price rules | Spike export, negative prices and your own price rules, for live price plans such as Amber. |
-| Grid, storm and solar EV | Grid outage alert and pause, storm hold, import limit, EV charging mode and charger limits. |
-| Energy Studio sources | Live power for solar, grid, battery and charger, and the daily energy counters. |
-| Energy and EV | Battery level and control entities, solar forecast, EV level, plug and charge control, capacities, reserve and floors. |
-| Tariff type and retailer, tariff rates | Flat, time of use or live price; rates, windows, peak days and seasons. |
-| Dashboard | Energy alerts, the car tab and the Home tiles. |
+| Sensors | Live power for solar, grid, battery, house and charger; battery and car levels, the car plug and the solar forecast. Daily counters and sign flips sit under More settings. |
+| Battery and EV | Battery control entities, capacity and reserve, and how AmpX starts and stops car charging. |
+| Tariff | Flat, time of use or live price; rates, windows, peak days and seasons. |
+| Automation | Autopilot, live price rules (for plans such as Amber), and grid, storm and solar EV. |
+| Assistant | Voice and rules, AI gateway, briefings, and house, cameras and learning. |
+| Names and photos | Names for the battery, car, charger and plan, photos and extra house and bill sensors. |
+
+The dashboard's own settings (the cog on the Home panel) only change how tiles look. They show the setup's sensors and link back here.
 
 Battery control is limited to one battery: a dispatch mode select with a power number, a duration number, a charge target, a discharge target and a stop button. Many local battery integrations expose these.
 
-Energy actions are off by default, Autopilot starts in advise mode, and live price rules and the grid guard start in shadow mode. If your own automations already top up or export, add them under **Your home** so they show under Devices, and turn them off before you let AmpX act, or both will drive the battery.
+Energy actions are off by default, Autopilot starts in advise mode, and live price rules and the grid guard start in shadow mode. If your own automations already top up or export, add them under **Names and photos** so they show under Devices, and turn them off before you let AmpX act, or both will drive the battery.
 
 ## Privacy
 

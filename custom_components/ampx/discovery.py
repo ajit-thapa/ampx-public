@@ -147,7 +147,7 @@ RULES: dict[str, Rule] = {
     CONF_EV_SOC: Rule(("sensor",), match=CAR, avoid=w("phone", "watch", "key", "tyres?", "tires?", "12v", "aux"), classes=("battery",), units=("%",)),
     CONF_EV_PLUG: Rule(("binary_sensor",), match=r"plug|connected|cable|charging_cable", avoid=r"phone|laptop|watch",
                        prefer=CAR + r"|charger|wall"),
-    CONF_EV_START: Rule(("switch", "button"), match=r"charg(e|ing|er)", avoid=r"phone|laptop|batt|inverter|grid|force|discharg|" + w("ess"),
+    CONF_EV_START: Rule(("switch", "button"), match=r"charg(e|ing|er)", avoid=r"phone|laptop|batt|inverter|grid|force|discharg|plug|socket|outlet|" + w("ess"),
                         prefer=r"start|switch|charging$"),
     CONF_EV_AMPS_ENTITY: Rule(("number", "input_number"), match=r"charg.*(current|amps|amp\b|_a$)|(current|amps).*charg",
                               avoid=r"batt|inverter|discharg|" + w("ess")),
@@ -170,13 +170,11 @@ RULES: dict[str, Rule] = {
 DASH_RULES: dict[str, Rule] = {
     "car.odometer": Rule(("sensor",), match=r"odometer|mileage|" + w("odo")),
     "car.range": Rule(("sensor",), match=r"range|endurance", avoid=r"wifi|signal|orange", classes=("distance",)),
-    "car.charger_energy": RULES[CONF_EV_ENERGY],
     "internet.download": Rule(("sensor",), match=r"download|speedtest", avoid=r"upload|ping", prefer=r"speedtest"),
     "internet.ping": Rule(("sensor",), match=r"latency|" + w("ping"), avoid=r"download|upload"),
-    "internet.online": Rule(("binary_sensor",), match=r"internet|online|" + w("wan"), classes=("connectivity",)),
+    "internet.online": Rule(("binary_sensor",), match=r"internet|online|" + w("wan"), avoid=INVERTERS + "|" + CAR + r"|charger|phone",
+                            classes=("connectivity",)),
 }
-# Dashboard fields that reuse an option found above.
-DASH_FROM = {"car.soc": CONF_EV_SOC, "hoenx.ess_soc": CONF_SOC, "charge.ev_kw": CONF_ST_EV}
 
 
 def _ok(e: Ent, r: Rule) -> bool:
@@ -218,9 +216,6 @@ def discover(ents: list[Ent]) -> dict[str, Any]:
         value = pick(ents, rule)
         if value:
             out[key] = value
-    for key, src in DASH_FROM.items():
-        if out.get(src):
-            out[key] = out[src]
     return out
 
 

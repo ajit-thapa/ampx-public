@@ -86,13 +86,26 @@ async def test_overview_flags_face_mode_without_an_outside_plan(hass: HomeAssist
     assert "optimiser" not in result
 
 
+def _keys(schema) -> set[str]:
+    """Every field of a form, the folded groups included."""
+    out = set()
+    for k, v in schema.schema.items():
+        inner = getattr(v, "schema", None)
+        if inner is not None and hasattr(inner, "schema"):
+            out |= _keys(inner)
+        else:
+            out.add(str(k))
+    return out
+
+
 def test_options_flow_hides_control_settings_in_face_mode():
     face = {CONF_ENGINE: ENGINE_INVERTER}
-    keys = {str(k) for k in cf.section_schema("energy", face).schema}
-    assert CONF_SOC in keys and CONF_ENGINE in keys  # what AmpX shows, and the way back
+    keys = _keys(cf.section_schema("energy", face))
+    assert CONF_SOC in _keys(cf.section_schema("studio", face)) and CONF_ENGINE in keys  # what AmpX shows, and the way back
     assert CONF_MODE not in keys and CONF_EXPORT_KW not in keys and CONF_AUTO_EXPORT not in keys
-    assert CONF_EXPORT_KW in {str(k) for k in cf.section_schema("energy", {}).schema}
-    assert "autopilot" not in cf.menu(face) and "autopilot" in cf.menu({})
+    assert CONF_EXPORT_KW in _keys(cf.section_schema("energy", {}))
+    assert "automation" not in cf.menu(face) and "automation" in cf.menu({})
+    assert cf.group_menu("automation", face) == [] and cf.group_menu("automation", {}) == ["autopilot", "price_rules", "guard"]
 
 
 def test_engine_validator_takes_only_ampx_or_inverter():

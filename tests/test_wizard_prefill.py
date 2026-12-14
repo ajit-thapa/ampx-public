@@ -8,7 +8,11 @@ from custom_components.ampx.const import DOMAIN
 
 def _prefilled(schema: vol.Schema) -> dict:
     out = {}
-    for marker in schema.schema:
+    for marker, value in schema.schema.items():
+        inner = getattr(value, "schema", None)
+        if isinstance(inner, vol.Schema):  # a folded group: the browser sends it nested
+            out[str(marker)] = _prefilled(inner)
+            continue
         sv = (marker.description or {}).get("suggested_value")
         if sv is not None:
             out[str(marker)] = sv
@@ -30,12 +34,14 @@ async def test_every_wizard_page_accepts_its_own_prefill(hass: HomeAssistant):
     assert not bad, bad
 
 
-async def test_quick_start_seeds_the_energy_flow_tile(hass: HomeAssistant):
+async def test_quick_start_picks_power_sensors_once(hass: HomeAssistant):
+    """The flow tile reads the setup's picks; the tile keeps no copy of its own."""
     hass.states.async_set("sensor.pv_power", "3200", {"device_class": "power", "unit_of_measurement": "W", "friendly_name": "PV power"})
     hass.states.async_set("sensor.grid_power", "-400", {"device_class": "power", "unit_of_measurement": "W", "friendly_name": "Grid power"})
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {"name": "Home"})
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {"next_step_id": "quick"})
     await hass.async_block_till_done()
-    ui = hass.data[DOMAIN][result["result"].entry_id].ui
-    assert ui["flow"]["pv"] == "sensor.pv_power" and ui["flow"]["grid"] == "sensor.grid_power"
+    entry = result["result"]
+    assert entry.options["studio_pv"] == "sensor.pv_power" and entry.options["studio_grid"] == "sensor.grid_power"
+    assert "flow" not in hass.data[DOMAIN][entry.entry_id].ui

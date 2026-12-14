@@ -1,8 +1,9 @@
-"""Dashboard (Aura) settings as plain fields, so the integration page holds every setting too.
+"""Dashboard (Aura) tile settings as plain fields.
 
 Tile settings live in ``brain.ui`` as {tile: {key: value}}. Here they are flat ``tile.key``
-fields grouped by category, which the options flow can show and save; the panel's own
-settings hub writes the same store.
+fields, so the setup wizard can hand what it found to the panel. Sensors the home's setup
+already names (battery, car, charger, solar, grid) are not tile settings: every tile reads
+them from the one setup.
 """
 
 from __future__ import annotations
@@ -46,20 +47,16 @@ DASH_FIELDS: tuple[Field, ...] = (
     _n("alerts.live_push", "Live charging notification (1/0)", "", "alerts"),
     # Car tab
     _e("car.odometer", "Car odometer", "sensor", "car"),
-    _e("car.soc", "Car battery level", "sensor", "car"),
     _e("car.range", "Car range", "sensor", "car"),
-    _e("car.charger_energy", "Home charger energy counter", "sensor", "car"),
     _n("car.l_per_100", "Petrol car to compare", "L/100km", "car"),
     _n("car.fuel_price", "Petrol price", "$/L", "car"),
     _n("car.public_spend", "Public charging spent", "$", "car"),
     _n("car.days", "Period", "days", "car"),
     # Home tiles
     _t("hoenx.title", "Home energy tile title", "tiles"),
-    _e("hoenx.ess_soc", "Home battery level", "sensor", "tiles"),
     _e("price.bill_cost", "Bill so far", "sensor", "tiles"),
     _e("price.bill_credit", "Feed-in credit", "sensor", "tiles"),
     _e("price.bill_projection", "Bill projection", "sensor", "tiles"),
-    _e("charge.ev_kw", "EV charging power", "sensor", "tiles"),
     _e("charge.ev_session", "EV session energy", "sensor", "tiles"),
     _e("internet.download", "Internet speed", "sensor", "tiles"),
     _e("internet.online", "Internet online", "binary_sensor", "tiles"),

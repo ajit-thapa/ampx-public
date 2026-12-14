@@ -154,7 +154,7 @@ class PriceRules(Feature):
         rules, settings = self.rules(), self.settings()
         current = self.inputs(now)
         if current.buy is None and current.sell is None and not rules:
-            self.view = {"mode": mode, "note": "No live price sensor set (Tariff rates)."}
+            self.view = {"mode": mode, "note": "No live price sensor set (AmpX setup, Tariff)."}
             return None
         res = pr.decide(current, rules, settings, active=self.active)
         acting = mode == "auto" and not self.brain.observe()

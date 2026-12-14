@@ -1,4 +1,4 @@
-"""First install: AmpX finds the home's entities, then walks every settings page with them filled in."""
+"""First install: AmpX finds the home's entities, then asks the four setup pages with them filled in."""
 
 from homeassistant.core import HomeAssistant
 
@@ -25,13 +25,14 @@ async def test_wizard_walks_every_page_with_what_it_found(hass: HomeAssistant):
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {"name": "Home"})
     assert result["type"] == "menu" and result["step_id"] == "found"
-    assert "sensor.sigen_ess_soc" in result["description_placeholders"]["found"]
+    assert "home battery" in result["description_placeholders"]["found"]
+    assert "sensor." not in result["description_placeholders"]["found"]  # a read of the home, not entity ids
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {"next_step_id": "review"})
     seen = []
     while result["type"] == "form":
         seen.append(result["step_id"])
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
-    assert tuple(seen) == SETUP_PAGES  # all 13 settings pages plus live price rules, in menu order
+    assert tuple(seen) == SETUP_PAGES == ("studio", "energy", "tariff_type", "tariff")
     await hass.async_block_till_done()
     entry = result["result"]
     assert entry.options[CONF_SOC] == "sensor.sigen_ess_soc"
@@ -39,7 +40,7 @@ async def test_wizard_walks_every_page_with_what_it_found(hass: HomeAssistant):
     assert entry.options[CONF_OBSERVE] is True
     brain = hass.data[DOMAIN][entry.entry_id]
     assert brain.ui["car"]["odometer"] == "sensor.seal_odometer"  # the dashboard got what was found too
-    assert brain.ui["hoenx"]["ess_soc"] == "sensor.sigen_ess_soc"
+    assert "ess_soc" not in brain.ui.get("hoenx", {})  # the battery is picked once, in the setup, not per tile
 
 
 async def test_owner_choices_win_over_what_was_found(hass: HomeAssistant):
@@ -49,20 +50,17 @@ async def test_owner_choices_win_over_what_was_found(hass: HomeAssistant):
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {"next_step_id": "review"})
     while result["type"] == "form":
         step, answer = result["step_id"], {}
-        if step == "energy":
+        if step == "studio":
             answer = {CONF_SOC: "sensor.iphone_battery_level"}
-        if step == "dash_car":
-            answer = {"car.odometer": ""}  # cleared: the panel must not get it back
         result = await hass.config_entries.flow.async_configure(result["flow_id"], answer)
     await hass.async_block_till_done()
     entry = result["result"]
     assert entry.options[CONF_SOC] == "sensor.iphone_battery_level"
-    assert "odometer" not in hass.data[DOMAIN][entry.entry_id].ui.get("car", {})
 
 
 async def test_quick_start_with_an_empty_home(hass: HomeAssistant):
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {"name": "Home"})
-    assert result["description_placeholders"]["count"] == "0"
+    assert result["description_placeholders"]["found"] == "nothing yet"
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {"next_step_id": "quick"})
     assert result["type"] == "create_entry" and "ui_seed" not in result["result"].data

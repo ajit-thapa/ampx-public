@@ -3,205 +3,108 @@
     "step": {
       "user": {
         "title": "Set up AmpX",
-        "description": "A shared brain for voice, memory, safety and energy. Next, AmpX looks for your battery, solar, EV, prices, speakers and cameras, then walks every settings page with what it found filled in. Every page can be skipped and changed later under Configure. AmpX starts in observe mode and writes nothing until you turn that off.",
+        "description": "AmpX looks for your solar, battery, grid, EV, prices and speakers, then asks four short pages with what it found filled in. Everything else starts from what was found and can be changed later under Configure. AmpX starts in observe mode and writes nothing until you turn that off.",
         "data": {
           "name": "Name"
         }
       },
       "found": {
         "title": "Found in your home",
-        "description": "AmpX found {count} entities it can use:\n{found}\n\nCheck each settings page now, or start with what was found. Anything missing can be filled in later under Configure.",
+        "description": "Found: {found}.\n\nNot found yet: {missing}.\n\nCheck the four setup pages now, or start with what was found. Anything can be changed later under Configure.",
         "menu_options": {
-          "review": "Check each settings page (recommended)",
+          "review": "Check the setup pages (recommended)",
           "quick": "Start with what was found"
         }
       },
-      "profile": {
-        "title": "Your home: names, photos, extra sensors",
-        "description": "Names and photos used on the AmpX panel, plus extra sensors to show. Photos can also be uploaded from the panel (Settings).",
-        "data": {
-          "battery_name": "Home battery name",
-          "ev_name": "EV name",
-          "charger_name": "EV charger name",
-          "photo_ev": "EV photo (URL or /local path)",
-          "photo_battery": "Battery photo (URL or /local path)",
-          "photo_background": "Panel background (URL or /local path)",
-          "summary_sensor": "Daily summary sensor (shown as chips on Energy, Today)",
-          "best_time_sensor": "Best time to run appliances sensor",
-          "house_sensors": "Extra sensors for the House tab",
-          "bill_sensors": "Bill and cost sensors for History",
-          "related_automations": "Your own energy automations (on/off switches under Devices)"
-        }
-      },
-      "general": {
-        "title": "Voice and rules",
-        "data": {
-          "speakers": "Speakers (satellites or media players)",
-          "tts_engine": "Text-to-speech engine (for media players)",
-          "notify": "Phone notify entity",
-          "motion_sensors": "Motion sensors (to pick the room)",
-          "conversation_agent": "Conversation agent for ask",
-          "quiet_start": "Quiet hours start",
-          "quiet_end": "Quiet hours end",
-          "banned_words": "Banned words (comma separated)",
-          "dedupe_minutes": "Repeat suppression"
-        }
-      },
-      "gateway": {
-        "title": "AI gateway",
-        "description": "Point AmpX at any OpenAI-compatible server: OmniRoute (http://host:20128/v1), LiteLLM (:4000), Ollama (:11434/v1), vLLM (:8000/v1), LM Studio (:1234/v1). AmpX then has its own Assistant and AI task, and uses them unless you pick another agent. Leave the URL empty to turn it off.",
-        "data": {
-          "gateway_url": "Base URL",
-          "gateway_api_key": "API key",
-          "gateway_verify_ssl": "Verify SSL certificate",
-          "gateway_timeout": "Request timeout",
-          "gateway_model": "Assistant model",
-          "gateway_task_model": "AI task model",
-          "gateway_llm_api": "Assistant tools",
-          "gateway_prompt": "Assistant instructions",
-          "gateway_stream": "Stream replies",
-          "gateway_temperature": "Temperature",
-          "gateway_structured": "Structured output"
-        },
-        "data_description": {
-          "gateway_url": "The API root. A missing /v1 is found for you.",
-          "gateway_api_key": "Bearer key (OmniRoute: Dashboard → Endpoints). Empty for servers without auth.",
-          "gateway_model": "A listed model, or type any id or combo (OmniRoute: auto, auto/fast, a combo name).",
-          "gateway_task_model": "Used for camera looks and structured data. Empty uses the assistant model; pick a vision model for cameras.",
-          "gateway_llm_api": "Assist controls the home; AmpX adds its memory, energy and safety tools.",
-          "gateway_prompt": "Extra instructions. Can be a template.",
-          "gateway_stream": "Turn off for servers that do not stream.",
-          "gateway_structured": "How to ask for JSON. Auto tries strict schema, then JSON mode, then the prompt."
-        }
-      },
-      "briefing": {
-        "title": "Briefings and reports",
-        "data": {
-          "briefing_morning": "Morning briefing time (clear to disable)",
-          "briefing_evening": "Evening briefing time (clear to disable)",
-          "briefing_sections": "Briefing sections",
-          "briefing_ai": "Let the AI polish the wording",
-          "weather_entity": "Weather entity",
-          "weekly_time": "Weekly report time, Sundays (clear to disable)",
-          "auto_backup": "Backup weekly with the report"
-        }
-      },
-      "house": {
-        "title": "House, cameras and learning",
-        "data": {
-          "ai_task": "AI Task entity (for camera looks)",
-          "ai_per_hour": "Max AI calls per hour",
-          "night_watch": "Night watch for doors and windows",
-          "night_start": "Night starts",
-          "night_end": "Night ends",
-          "doorbell_entities": "Doorbell or ring sensors",
-          "doorbell_camera": "Doorbell camera",
-          "learn_entities": "Entities to learn routines from",
-          "health_ignore": "Entities house health should ignore"
-        }
-      },
-      "autopilot": {
-        "title": "Autopilot (local AI energy plan)",
-        "data": {
-          "observe_only": "Observe only (AmpX decides and logs, but sends nothing to the battery or EV)",
-          "autopilot_mode": "Autopilot mode",
-          "autopilot_planner": "Follow the 48-hour plan (off = plan is shown only)",
-          "mpc_enabled": "Plan with the built-in optimiser (off = the simpler rules)",
-          "cycle_cost_c": "Battery wear cost per kWh discharged",
-          "autopilot_use_ai": "Ask the conversation agent (otherwise rules only)",
-          "autopilot_night_share": "Share of daily use that happens overnight",
-          "autopilot_timeout": "Wait for the model up to (then use rules)"
-        }
-      },
-      "price_rules": {
-        "title": "Live price rules",
-        "description": "AmpX checks each new price (every 5 minutes on a dynamic plan) and acts at once. Add your own rules on the panel's Energy page.",
-        "data": {
-          "price_rules_mode": "Price rules mode",
-          "price_spike_c": "Export when feed-in reaches (c/kWh, 0 = off)",
-          "price_negative_charge": "Charge from the grid when the import price is below zero",
-          "price_curtail_negative": "Stop solar export when feed-in is below zero",
-          "price_charge_to": "Negative-price charge fills the battery to",
-          "export_limit_entity": "Inverter export limit (needed to stop solar export)"
-        }
-      },
-      "guard": {
-        "title": "Grid, storm and solar EV",
-        "description": "AmpX watches the grid, the weather and spare solar every 30 seconds. Shadow shows what it would do; Auto acts. An outage alert is always sent.",
-        "data": {
-          "guard_mode": "Grid guard mode",
-          "grid_status": "Grid status (binary sensor, grid voltage or inverter grid status)",
-          "outage_pause": "In an outage, pause exports and EV charging",
-          "storm_hold": "Fill the battery when a storm is coming",
-          "storm_target": "Storm hold fills the battery to",
-          "storm_warning": "Severe weather warning (optional binary sensor)",
-          "import_limit_kw": "Grid import limit (kW, 0 = off): the EV slows first, then the battery top-up",
-          "ev_mode": "EV charging",
-          "ev_volts": "Charger voltage",
-          "ev_phases": "Charger phases",
-          "ev_min_amps": "Charger minimum current",
-          "ev_max_amps": "Charger maximum current"
-        }
-      },
       "studio": {
-        "title": "Energy Studio sources",
+        "title": "Sensors",
+        "description": "Pick each sensor once. Every AmpX feature, the panel and the dashboard use these picks. What AmpX found is filled in.",
         "data": {
           "studio_pv": "Solar power (kW or W)",
           "studio_grid": "Grid power",
-          "studio_grid_invert": "Grid sign is flipped (positive = export)",
           "studio_battery": "Battery power",
-          "studio_battery_invert": "Battery sign is flipped (positive = discharge)",
-          "studio_ev": "EV charger power sensor",
-          "studio_day_pv": "Solar generated today (kWh)",
-          "studio_day_load": "Consumed today (kWh)",
-          "studio_day_export": "Exported today (kWh)",
-          "ev_energy": "EV charger energy meter (kWh total)",
-          "studio_day_import": "Imported today (kWh)",
-          "studio_day_charge": "Battery charged today (kWh)",
-          "studio_day_discharge": "Battery discharged today (kWh)",
           "studio_load": "House load power (optional)",
-          "pv_forecast_now": "Solar forecast power now (optional)"
+          "studio_ev": "EV charger power sensor",
+          "battery_soc": "Battery state of charge",
+          "ev_soc": "EV battery level",
+          "ev_plug": "EV plugged-in sensor",
+          "pv_forecast_today": "Solar forecast today (kWh)",
+          "pv_forecast_tomorrow": "Solar forecast tomorrow"
+        },
+        "sections": {
+          "more": {
+            "name": "More settings",
+            "description": "Fine-tuning. The defaults suit most homes.",
+            "data": {
+              "studio_grid_invert": "Grid sign is flipped (positive = export)",
+              "studio_battery_invert": "Battery sign is flipped (positive = discharge)",
+              "pv_forecast_now": "Solar forecast power now (optional)",
+              "ev_energy": "EV charger energy meter (kWh total)",
+              "studio_day_pv": "Solar generated today (kWh)",
+              "studio_day_load": "Consumed today (kWh)",
+              "studio_day_import": "Imported today (kWh)",
+              "studio_day_export": "Exported today (kWh)",
+              "studio_day_charge": "Battery charged today (kWh)",
+              "studio_day_discharge": "Battery discharged today (kWh)",
+              "pv_forecast_today_alt": "Second forecast provider, today",
+              "pv_forecast_tomorrow_alt": "Second forecast provider, tomorrow",
+              "pv_source": "Which forecast to use",
+              "pv_auto_scale": "Correct the forecast from what the panels really make",
+              "pv_scale_manual": "Manual forecast scale (0 = automatic)"
+            }
+          }
         }
       },
       "energy": {
-        "title": "Energy and EV",
+        "title": "Battery and EV",
+        "description": "Sizes and how AmpX controls the battery and the car. The inverter entities it writes to are under Battery control.",
         "data": {
-          "battery_soc": "Battery state of charge",
-          "dispatch_mode": "Dispatch mode select",
-          "dispatch_power": "Dispatch power number",
-          "dispatch_duration": "Dispatch duration number",
-          "charge_target": "Charge target number",
-          "discharge_target": "Discharge target number",
-          "stop_button": "Stop force charge/discharge button",
-          "pv_forecast_today": "Solar forecast today (kWh)",
-          "pv_forecast_tomorrow": "Solar forecast tomorrow",
-          "ev_soc": "EV battery level",
-          "ev_plug": "EV plugged-in sensor",
-          "ev_target_soc": "EV target charge",
-          "ev_start_button": "EV start button or charging switch",
-          "holiday_calendar": "Public holiday calendar",
-          "battery_kwh": "Battery capacity",
-          "ev_kwh": "EV capacity",
-          "battery_reserve_pct": "Battery reserve",
-          "low_solar_kwh": "Low solar day below",
-          "topup_kw": "Top-up power",
-          "export_kw": "Export power",
-          "export_min_soc": "Only export above",
-          "ev_priority": "EV first: while the EV charges, export only enough to cover the daily supply charge",
-          "battery_max_kw": "Battery maximum output",
-          "ev_trickle_kw": "EV first: keep exporting this much after the supply charge is covered",
-          "export_floor_soc": "Export down to",
-          "auto_topup": "Run the grid top-up automatically",
-          "auto_export": "Run the evening export automatically",
-          "ev_gate": "Gate EV charging to the cheap window",
-          "ev_charger_kw": "EV charger rating",
-          "battery_efficiency": "Battery round-trip efficiency",
-          "house_off_grid": "House rule: never buy grid power for the house outside the cheap window (the EV may use off-peak grid)",
           "decision_engine": "Decision engine: ampx (AmpX decides and writes), or inverter (the inverter's own schedule decides; AmpX only shows)",
+          "battery_kwh": "Battery capacity",
+          "battery_reserve_pct": "Battery reserve",
+          "ev_kwh": "EV capacity",
+          "ev_charger_kw": "EV charger rating",
           "ev_method": "How AmpX starts and stops charging",
-          "ev_amps_entity": "Charge current (number, amps)",
-          "ev_amps": "Amps to charge at",
-          "ev_plug_switch": "Smart plug or contactor on the charger"
+          "ev_start_button": "EV start button or charging switch",
+          "ev_target_soc": "EV target charge"
+        },
+        "sections": {
+          "control": {
+            "name": "Battery control",
+            "description": "The inverter entities AmpX writes to when it controls the battery or charger. Found for you where possible.",
+            "data": {
+              "dispatch_mode": "Dispatch mode select",
+              "dispatch_power": "Dispatch power number",
+              "dispatch_duration": "Dispatch duration number",
+              "charge_target": "Charge target number",
+              "discharge_target": "Discharge target number",
+              "stop_button": "Stop force charge/discharge button",
+              "ev_amps_entity": "Charge current (number, amps)",
+              "ev_amps": "Amps to charge at",
+              "ev_plug_switch": "Smart plug or contactor on the charger"
+            }
+          },
+          "more": {
+            "name": "More settings",
+            "description": "Fine-tuning. The defaults suit most homes.",
+            "data": {
+              "battery_efficiency": "Battery round-trip efficiency",
+              "battery_max_kw": "Battery maximum output",
+              "sl7_ready_hour": "Car ready by (hour, 0 to 23)",
+              "low_solar_kwh": "Low solar day below",
+              "topup_kw": "Top-up power",
+              "export_kw": "Export power",
+              "export_min_soc": "Only export above",
+              "export_floor_soc": "Export down to",
+              "auto_topup": "Run the grid top-up automatically",
+              "auto_export": "Run the evening export automatically",
+              "house_off_grid": "House rule: never buy grid power for the house outside the cheap window (the EV may use off-peak grid)",
+              "ev_priority": "EV first: while the EV charges, export only enough to cover the daily supply charge",
+              "ev_trickle_kw": "EV first: keep exporting this much after the supply charge is covered",
+              "ev_gate": "Gate EV charging to the cheap window",
+              "holiday_calendar": "Public holiday calendar"
+            }
+          }
         }
       },
       "tariff_type": {
@@ -225,42 +128,35 @@
           "fit_evening": "Feed-in, evening",
           "fit_morning": "Feed-in, morning",
           "fit_other": "Feed-in, other times",
-          "demand_rate_high": "Demand charge, high season (c/kW/day, 0 = none)",
-          "demand_rate_low": "Demand charge, other months (c/kW/day)",
           "shoulder_start": "Cheap window starts",
           "shoulder_end": "Cheap window ends",
           "peak_start": "Peak starts",
           "peak_end": "Peak ends",
           "peak_days": "Peak applies on",
-          "high_months": "High season months",
-          "fit_evening_start": "Evening feed-in starts",
-          "fit_evening_end": "Evening feed-in ends",
-          "fit_morning_start": "Morning feed-in starts",
-          "fit_morning_end": "Morning feed-in ends",
-          "bill_budget": "Monthly bill budget",
           "rate_flat": "Import rate",
           "fit_flat": "Feed-in rate",
           "price_buy_entity": "Live import price sensor",
-          "price_sell_entity": "Live feed-in price sensor",
-          "price_sell_negative": "The feed-in sensor shows a negative price when you are paid",
-          "price_cheap": "Count a price as cheap at or under (c/kWh)",
-          "price_peak": "Count a price as peak at or over (c/kWh)"
+          "price_sell_entity": "Live feed-in price sensor"
+        },
+        "sections": {
+          "more": {
+            "name": "More settings",
+            "description": "Fine-tuning. The defaults suit most homes.",
+            "data": {
+              "high_months": "High season months",
+              "fit_evening_start": "Evening feed-in starts",
+              "fit_evening_end": "Evening feed-in ends",
+              "fit_morning_start": "Morning feed-in starts",
+              "fit_morning_end": "Morning feed-in ends",
+              "demand_rate_high": "Demand charge, high season (c/kW/day, 0 = none)",
+              "demand_rate_low": "Demand charge, other months (c/kW/day)",
+              "price_sell_negative": "The feed-in sensor shows a negative price when you are paid",
+              "price_cheap": "Count a price as cheap at or under (c/kWh)",
+              "price_peak": "Count a price as peak at or over (c/kWh)",
+              "bill_budget": "Monthly bill budget"
+            }
+          }
         }
-      },
-      "dash_alerts": {
-        "title": "Dashboard: energy alerts",
-        "description": "Thresholds and phone notifications for the alerts shown on the dashboard and in AmpX.",
-        "data": {}
-      },
-      "dash_car": {
-        "title": "Dashboard: car tab",
-        "description": "Entities and petrol comparison for the car tab.",
-        "data": {}
-      },
-      "dash_tiles": {
-        "title": "Dashboard: tiles",
-        "description": "Entities the dashboard tiles read.",
-        "data": {}
       }
     },
     "abort": {
@@ -275,219 +171,32 @@
   "options": {
     "step": {
       "init": {
-        "title": "AmpX",
+        "title": "AmpX settings",
+        "description": "One setup: each sensor is picked once, on Sensors, and used everywhere.",
         "menu_options": {
-          "profile": "Your home: names, photos, extra sensors",
-          "studio": "Energy Studio sources",
-          "energy": "Energy and EV",
-          "tariff_type": "Tariff type and retailer",
-          "tariff": "Tariff rates",
-          "autopilot": "Autopilot (local AI energy plan)",
+          "studio": "Sensors",
+          "energy": "Battery and EV",
+          "tariff_type": "Tariff",
+          "automation": "Automation",
+          "assistant": "Assistant",
+          "profile": "Names and photos"
+        }
+      },
+      "automation": {
+        "title": "Automation",
+        "menu_options": {
+          "autopilot": "Autopilot",
           "price_rules": "Live price rules",
-          "guard": "Grid, storm and solar EV",
+          "guard": "Grid, storm and solar EV"
+        }
+      },
+      "assistant": {
+        "title": "Assistant",
+        "menu_options": {
           "general": "Voice and rules",
           "gateway": "AI gateway",
           "briefing": "Briefings and reports",
-          "house": "House, cameras and learning",
-          "dash_alerts": "Dashboard: energy alerts",
-          "dash_car": "Dashboard: car tab",
-          "dash_tiles": "Dashboard: tiles"
-        },
-        "description": "Start at the top: your home, its energy and your tariff. Below that, what acts on it, then the assistant and the dashboard."
-      },
-      "general": {
-        "title": "Voice and rules",
-        "data": {
-          "speakers": "Speakers (satellites or media players)",
-          "tts_engine": "Text-to-speech engine (for media players)",
-          "notify": "Phone notify entity",
-          "motion_sensors": "Motion sensors (to pick the room)",
-          "conversation_agent": "Conversation agent for ask",
-          "quiet_start": "Quiet hours start",
-          "quiet_end": "Quiet hours end",
-          "banned_words": "Banned words (comma separated)",
-          "dedupe_minutes": "Repeat suppression"
-        }
-      },
-      "energy": {
-        "title": "Energy and EV",
-        "data": {
-          "battery_soc": "Battery state of charge",
-          "dispatch_mode": "Dispatch mode select",
-          "dispatch_power": "Dispatch power number",
-          "dispatch_duration": "Dispatch duration number",
-          "charge_target": "Charge target number",
-          "discharge_target": "Discharge target number",
-          "stop_button": "Stop force charge/discharge button",
-          "pv_forecast_today": "Solar forecast today (kWh)",
-          "pv_forecast_tomorrow": "Solar forecast tomorrow",
-          "ev_soc": "EV battery level",
-          "ev_plug": "EV plugged-in sensor",
-          "ev_target_soc": "EV target charge",
-          "ev_start_button": "EV start button or charging switch",
-          "holiday_calendar": "Public holiday calendar",
-          "battery_kwh": "Battery capacity",
-          "ev_kwh": "EV capacity",
-          "battery_reserve_pct": "Battery reserve",
-          "low_solar_kwh": "Low solar day below",
-          "topup_kw": "Top-up power",
-          "export_kw": "Export power",
-          "export_min_soc": "Only export above",
-          "ev_priority": "EV first: while the EV charges, export only enough to cover the daily supply charge",
-          "battery_max_kw": "Battery maximum output",
-          "ev_trickle_kw": "EV first: keep exporting this much after the supply charge is covered",
-          "export_floor_soc": "Export down to",
-          "auto_topup": "Run the grid top-up automatically",
-          "auto_export": "Run the evening export automatically",
-          "ev_gate": "Gate EV charging to the cheap window",
-          "ev_charger_kw": "EV charger rating",
-          "battery_efficiency": "Battery round-trip efficiency",
-          "house_off_grid": "House rule: never buy grid power for the house outside the cheap window (the EV may use off-peak grid)",
-          "decision_engine": "Decision engine: ampx (AmpX decides and writes), or inverter (the inverter's own schedule decides; AmpX only shows)",
-          "ev_method": "How AmpX starts and stops charging",
-          "ev_amps_entity": "Charge current (number, amps)",
-          "ev_amps": "Amps to charge at",
-          "ev_plug_switch": "Smart plug or contactor on the charger"
-        }
-      },
-      "tariff": {
-        "title": "Tariff rates and windows",
-        "data": {
-          "rate_shoulder": "Cheap window (shoulder) rate",
-          "rate_off_peak": "Off-peak rate",
-          "rate_high_peak": "Peak rate, high season",
-          "rate_low_peak": "Peak rate, rest of the year",
-          "supply_charge": "Daily supply charge",
-          "fit_evening": "Feed-in, evening",
-          "fit_morning": "Feed-in, morning",
-          "fit_other": "Feed-in, other times",
-          "demand_rate_high": "Demand charge, high season (c/kW/day, 0 = none)",
-          "demand_rate_low": "Demand charge, other months (c/kW/day)",
-          "shoulder_start": "Cheap window starts",
-          "shoulder_end": "Cheap window ends",
-          "peak_start": "Peak starts",
-          "peak_end": "Peak ends",
-          "peak_days": "Peak applies on",
-          "high_months": "High season months",
-          "fit_evening_start": "Evening feed-in starts",
-          "fit_evening_end": "Evening feed-in ends",
-          "fit_morning_start": "Morning feed-in starts",
-          "fit_morning_end": "Morning feed-in ends",
-          "bill_budget": "Monthly bill budget",
-          "rate_flat": "Import rate",
-          "fit_flat": "Feed-in rate",
-          "price_buy_entity": "Live import price sensor",
-          "price_sell_entity": "Live feed-in price sensor",
-          "price_sell_negative": "The feed-in sensor shows a negative price when you are paid",
-          "price_cheap": "Count a price as cheap at or under (c/kWh)",
-          "price_peak": "Count a price as peak at or over (c/kWh)"
-        },
-        "description": "Cents per kWh, from your bill. Time of use: the cheap window is called shoulder, only the hour of each time is used, and an end time of 00:00 means midnight. Live prices: AmpX reads the price sensor and its forecast (Amber and similar); hours it can't reach use your time of use rates."
-      },
-      "briefing": {
-        "title": "Briefings and reports",
-        "data": {
-          "briefing_morning": "Morning briefing time (clear to disable)",
-          "briefing_evening": "Evening briefing time (clear to disable)",
-          "briefing_sections": "Briefing sections",
-          "briefing_ai": "Let the AI polish the wording",
-          "weather_entity": "Weather entity",
-          "weekly_time": "Weekly report time, Sundays (clear to disable)",
-          "auto_backup": "Backup weekly with the report"
-        }
-      },
-      "house": {
-        "title": "House, cameras and learning",
-        "data": {
-          "ai_task": "AI Task entity (for camera looks)",
-          "ai_per_hour": "Max AI calls per hour",
-          "night_watch": "Night watch for doors and windows",
-          "night_start": "Night starts",
-          "night_end": "Night ends",
-          "doorbell_entities": "Doorbell or ring sensors",
-          "doorbell_camera": "Doorbell camera",
-          "learn_entities": "Entities to learn routines from",
-          "health_ignore": "Entities house health should ignore"
-        }
-      },
-      "studio": {
-        "title": "Energy Studio sources",
-        "data": {
-          "studio_pv": "Solar power (kW or W)",
-          "studio_grid": "Grid power",
-          "studio_grid_invert": "Grid sign is flipped (positive = export)",
-          "studio_battery": "Battery power",
-          "studio_battery_invert": "Battery sign is flipped (positive = discharge)",
-          "studio_ev": "EV charger power sensor",
-          "studio_day_pv": "Solar generated today (kWh)",
-          "studio_day_load": "Consumed today (kWh)",
-          "studio_day_export": "Exported today (kWh)",
-          "ev_energy": "EV charger energy meter (kWh total)",
-          "studio_day_import": "Imported today (kWh)",
-          "studio_day_charge": "Battery charged today (kWh)",
-          "studio_day_discharge": "Battery discharged today (kWh)",
-          "studio_load": "House load power (optional)",
-          "pv_forecast_now": "Solar forecast power now (optional)"
-        }
-      },
-      "autopilot": {
-        "title": "Autopilot",
-        "data": {
-          "observe_only": "Observe only (AmpX decides and logs, but sends nothing to the battery or EV)",
-          "autopilot_mode": "Autopilot mode",
-          "autopilot_planner": "Follow the 48-hour plan (off = plan is shown only)",
-          "mpc_enabled": "Plan with the built-in optimiser (off = the simpler rules)",
-          "cycle_cost_c": "Battery wear cost per kWh discharged",
-          "autopilot_use_ai": "Ask the conversation agent (otherwise rules only)",
-          "autopilot_night_share": "Share of daily use that happens overnight",
-          "autopilot_timeout": "Wait for the model up to (then use rules)"
-        }
-      },
-      "price_rules": {
-        "title": "Live price rules",
-        "description": "AmpX checks each new price (every 5 minutes on a dynamic plan) and acts at once. Add your own rules on the panel's Energy page.",
-        "data": {
-          "price_rules_mode": "Price rules mode",
-          "price_spike_c": "Export when feed-in reaches (c/kWh, 0 = off)",
-          "price_negative_charge": "Charge from the grid when the import price is below zero",
-          "price_curtail_negative": "Stop solar export when feed-in is below zero",
-          "price_charge_to": "Negative-price charge fills the battery to",
-          "export_limit_entity": "Inverter export limit (needed to stop solar export)"
-        }
-      },
-      "guard": {
-        "title": "Grid, storm and solar EV",
-        "description": "AmpX watches the grid, the weather and spare solar every 30 seconds. Shadow shows what it would do; Auto acts. An outage alert is always sent.",
-        "data": {
-          "guard_mode": "Grid guard mode",
-          "grid_status": "Grid status (binary sensor, grid voltage or inverter grid status)",
-          "outage_pause": "In an outage, pause exports and EV charging",
-          "storm_hold": "Fill the battery when a storm is coming",
-          "storm_target": "Storm hold fills the battery to",
-          "storm_warning": "Severe weather warning (optional binary sensor)",
-          "import_limit_kw": "Grid import limit (kW, 0 = off): the EV slows first, then the battery top-up",
-          "ev_mode": "EV charging",
-          "ev_volts": "Charger voltage",
-          "ev_phases": "Charger phases",
-          "ev_min_amps": "Charger minimum current",
-          "ev_max_amps": "Charger maximum current"
-        }
-      },
-      "profile": {
-        "title": "Your home",
-        "description": "Names and photos used on the AmpX panel, plus extra sensors to show. Photos can also be uploaded from the panel (Settings).",
-        "data": {
-          "battery_name": "Home battery name",
-          "ev_name": "EV name",
-          "charger_name": "EV charger name",
-          "photo_ev": "EV photo (URL or /local path)",
-          "photo_battery": "Battery photo (URL or /local path)",
-          "photo_background": "Panel background (URL or /local path)",
-          "summary_sensor": "Daily summary sensor (shown as chips on Energy, Today)",
-          "best_time_sensor": "Best time to run appliances sensor",
-          "house_sensors": "Extra sensors for the House tab",
-          "bill_sensors": "Bill and cost sensors for History",
-          "related_automations": "Your own energy automations (on/off switches under Devices)"
+          "house": "House, cameras and learning"
         }
       },
       "gateway": {
@@ -517,20 +226,96 @@
           "gateway_structured": "How to ask for JSON. Auto tries strict schema, then JSON mode, then the prompt."
         }
       },
-      "dash_alerts": {
-        "title": "Energy alerts",
-        "description": "Thresholds and phone notifications for the alerts shown on the dashboard and in AmpX.",
-        "data": {}
+      "studio": {
+        "title": "Sensors",
+        "description": "Pick each sensor once. Every AmpX feature, the panel and the dashboard use these picks. What AmpX found is filled in.",
+        "data": {
+          "studio_pv": "Solar power (kW or W)",
+          "studio_grid": "Grid power",
+          "studio_battery": "Battery power",
+          "studio_load": "House load power (optional)",
+          "studio_ev": "EV charger power sensor",
+          "battery_soc": "Battery state of charge",
+          "ev_soc": "EV battery level",
+          "ev_plug": "EV plugged-in sensor",
+          "pv_forecast_today": "Solar forecast today (kWh)",
+          "pv_forecast_tomorrow": "Solar forecast tomorrow"
+        },
+        "sections": {
+          "more": {
+            "name": "More settings",
+            "description": "Fine-tuning. The defaults suit most homes.",
+            "data": {
+              "studio_grid_invert": "Grid sign is flipped (positive = export)",
+              "studio_battery_invert": "Battery sign is flipped (positive = discharge)",
+              "pv_forecast_now": "Solar forecast power now (optional)",
+              "ev_energy": "EV charger energy meter (kWh total)",
+              "studio_day_pv": "Solar generated today (kWh)",
+              "studio_day_load": "Consumed today (kWh)",
+              "studio_day_import": "Imported today (kWh)",
+              "studio_day_export": "Exported today (kWh)",
+              "studio_day_charge": "Battery charged today (kWh)",
+              "studio_day_discharge": "Battery discharged today (kWh)",
+              "pv_forecast_today_alt": "Second forecast provider, today",
+              "pv_forecast_tomorrow_alt": "Second forecast provider, tomorrow",
+              "pv_source": "Which forecast to use",
+              "pv_auto_scale": "Correct the forecast from what the panels really make",
+              "pv_scale_manual": "Manual forecast scale (0 = automatic)"
+            }
+          }
+        }
       },
-      "dash_car": {
-        "title": "Car tab",
-        "description": "Entities and petrol comparison for the car tab.",
-        "data": {}
-      },
-      "dash_tiles": {
-        "title": "Dashboard tiles",
-        "description": "Entities the dashboard tiles read.",
-        "data": {}
+      "energy": {
+        "title": "Battery and EV",
+        "description": "Sizes and how AmpX controls the battery and the car. The inverter entities it writes to are under Battery control.",
+        "data": {
+          "decision_engine": "Decision engine: ampx (AmpX decides and writes), or inverter (the inverter's own schedule decides; AmpX only shows)",
+          "battery_kwh": "Battery capacity",
+          "battery_reserve_pct": "Battery reserve",
+          "ev_kwh": "EV capacity",
+          "ev_charger_kw": "EV charger rating",
+          "ev_method": "How AmpX starts and stops charging",
+          "ev_start_button": "EV start button or charging switch",
+          "ev_target_soc": "EV target charge"
+        },
+        "sections": {
+          "control": {
+            "name": "Battery control",
+            "description": "The inverter entities AmpX writes to when it controls the battery or charger. Found for you where possible.",
+            "data": {
+              "dispatch_mode": "Dispatch mode select",
+              "dispatch_power": "Dispatch power number",
+              "dispatch_duration": "Dispatch duration number",
+              "charge_target": "Charge target number",
+              "discharge_target": "Discharge target number",
+              "stop_button": "Stop force charge/discharge button",
+              "ev_amps_entity": "Charge current (number, amps)",
+              "ev_amps": "Amps to charge at",
+              "ev_plug_switch": "Smart plug or contactor on the charger"
+            }
+          },
+          "more": {
+            "name": "More settings",
+            "description": "Fine-tuning. The defaults suit most homes.",
+            "data": {
+              "battery_efficiency": "Battery round-trip efficiency",
+              "battery_max_kw": "Battery maximum output",
+              "sl7_ready_hour": "Car ready by (hour, 0 to 23)",
+              "low_solar_kwh": "Low solar day below",
+              "topup_kw": "Top-up power",
+              "export_kw": "Export power",
+              "export_min_soc": "Only export above",
+              "export_floor_soc": "Export down to",
+              "auto_topup": "Run the grid top-up automatically",
+              "auto_export": "Run the evening export automatically",
+              "house_off_grid": "House rule: never buy grid power for the house outside the cheap window (the EV may use off-peak grid)",
+              "ev_priority": "EV first: while the EV charges, export only enough to cover the daily supply charge",
+              "ev_trickle_kw": "EV first: keep exporting this much after the supply charge is covered",
+              "ev_gate": "Gate EV charging to the cheap window",
+              "holiday_calendar": "Public holiday calendar"
+            }
+          }
+        }
       },
       "tariff_type": {
         "title": "Tariff type",
@@ -539,6 +324,204 @@
           "retailer": "Retailer",
           "tariff_type": "Kind of plan",
           "plan_name": "Plan name"
+        }
+      },
+      "tariff": {
+        "title": "Tariff rates and windows",
+        "description": "Cents per kWh, from your bill. Time of use: the cheap window is called shoulder, only the hour of each time is used, and an end time of 00:00 means midnight. Live prices: AmpX reads the price sensor and its forecast (Amber and similar); hours it can't reach use your time of use rates.",
+        "data": {
+          "rate_shoulder": "Cheap window (shoulder) rate",
+          "rate_off_peak": "Off-peak rate",
+          "rate_high_peak": "Peak rate, high season",
+          "rate_low_peak": "Peak rate, rest of the year",
+          "supply_charge": "Daily supply charge",
+          "fit_evening": "Feed-in, evening",
+          "fit_morning": "Feed-in, morning",
+          "fit_other": "Feed-in, other times",
+          "shoulder_start": "Cheap window starts",
+          "shoulder_end": "Cheap window ends",
+          "peak_start": "Peak starts",
+          "peak_end": "Peak ends",
+          "peak_days": "Peak applies on",
+          "rate_flat": "Import rate",
+          "fit_flat": "Feed-in rate",
+          "price_buy_entity": "Live import price sensor",
+          "price_sell_entity": "Live feed-in price sensor"
+        },
+        "sections": {
+          "more": {
+            "name": "More settings",
+            "description": "Fine-tuning. The defaults suit most homes.",
+            "data": {
+              "high_months": "High season months",
+              "fit_evening_start": "Evening feed-in starts",
+              "fit_evening_end": "Evening feed-in ends",
+              "fit_morning_start": "Morning feed-in starts",
+              "fit_morning_end": "Morning feed-in ends",
+              "demand_rate_high": "Demand charge, high season (c/kW/day, 0 = none)",
+              "demand_rate_low": "Demand charge, other months (c/kW/day)",
+              "price_sell_negative": "The feed-in sensor shows a negative price when you are paid",
+              "price_cheap": "Count a price as cheap at or under (c/kWh)",
+              "price_peak": "Count a price as peak at or over (c/kWh)",
+              "bill_budget": "Monthly bill budget"
+            }
+          }
+        }
+      },
+      "profile": {
+        "title": "Names and photos",
+        "description": "Names and photos on the AmpX panel. Photos can also be uploaded from the panel.",
+        "data": {
+          "battery_name": "Home battery name",
+          "ev_name": "EV name",
+          "charger_name": "EV charger name"
+        },
+        "sections": {
+          "more": {
+            "name": "More settings",
+            "description": "Fine-tuning. The defaults suit most homes.",
+            "data": {
+              "photo_ev": "EV photo (URL or /local path)",
+              "photo_battery": "Battery photo (URL or /local path)",
+              "photo_background": "Panel background (URL or /local path)",
+              "summary_sensor": "Daily summary sensor (shown as chips on Energy, Today)",
+              "best_time_sensor": "Best time to run appliances sensor",
+              "house_sensors": "Extra sensors for the House tab",
+              "bill_sensors": "Bill and cost sensors for History",
+              "related_automations": "Your own energy automations (on/off switches under Devices)"
+            }
+          }
+        }
+      },
+      "general": {
+        "title": "Voice and rules",
+        "data": {
+          "speakers": "Speakers (satellites or media players)",
+          "tts_engine": "Text-to-speech engine (for media players)",
+          "notify": "Phone notify entity",
+          "conversation_agent": "Conversation agent for ask"
+        },
+        "sections": {
+          "more": {
+            "name": "More settings",
+            "description": "Fine-tuning. The defaults suit most homes.",
+            "data": {
+              "motion_sensors": "Motion sensors (to pick the room)",
+              "quiet_start": "Quiet hours start",
+              "quiet_end": "Quiet hours end",
+              "banned_words": "Banned words (comma separated)",
+              "dedupe_minutes": "Repeat suppression"
+            }
+          }
+        }
+      },
+      "briefing": {
+        "title": "Briefings and reports",
+        "data": {
+          "briefing_morning": "Morning briefing time (clear to disable)",
+          "briefing_evening": "Evening briefing time (clear to disable)",
+          "weather_entity": "Weather entity"
+        },
+        "sections": {
+          "more": {
+            "name": "More settings",
+            "description": "Fine-tuning. The defaults suit most homes.",
+            "data": {
+              "briefing_sections": "Briefing sections",
+              "briefing_ai": "Let the AI polish the wording",
+              "weekly_time": "Weekly report time, Sundays (clear to disable)",
+              "auto_backup": "Backup weekly with the report"
+            }
+          }
+        }
+      },
+      "house": {
+        "title": "House, cameras and learning",
+        "data": {
+          "ai_task": "AI Task entity (for camera looks)",
+          "night_watch": "Night watch for doors and windows",
+          "doorbell_entities": "Doorbell or ring sensors",
+          "doorbell_camera": "Doorbell camera"
+        },
+        "sections": {
+          "more": {
+            "name": "More settings",
+            "description": "Fine-tuning. The defaults suit most homes.",
+            "data": {
+              "ai_per_hour": "Max AI calls per hour",
+              "night_start": "Night starts",
+              "night_end": "Night ends",
+              "learn_entities": "Entities to learn routines from",
+              "health_ignore": "Entities house health should ignore"
+            }
+          }
+        }
+      },
+      "autopilot": {
+        "title": "Autopilot",
+        "data": {
+          "observe_only": "Observe only (AmpX decides and logs, but sends nothing to the battery or EV)",
+          "autopilot_mode": "Autopilot mode"
+        },
+        "sections": {
+          "more": {
+            "name": "More settings",
+            "description": "Fine-tuning. The defaults suit most homes.",
+            "data": {
+              "autopilot_use_ai": "Ask the conversation agent (otherwise rules only)",
+              "autopilot_planner": "Follow the 48-hour plan (off = plan is shown only)",
+              "mpc_enabled": "Plan with the built-in optimiser (off = the simpler rules)",
+              "cycle_cost_c": "Battery wear cost per kWh discharged",
+              "autopilot_night_share": "Share of daily use that happens overnight",
+              "autopilot_timeout": "Wait for the model up to (then use rules)"
+            }
+          }
+        }
+      },
+      "price_rules": {
+        "title": "Live price rules",
+        "description": "AmpX checks each new price (every 5 minutes on a dynamic plan) and acts at once. Add your own rules on the panel's Energy page.",
+        "data": {
+          "price_rules_mode": "Price rules mode"
+        },
+        "sections": {
+          "more": {
+            "name": "More settings",
+            "description": "Fine-tuning. The defaults suit most homes.",
+            "data": {
+              "price_spike_c": "Export when feed-in reaches (c/kWh, 0 = off)",
+              "price_negative_charge": "Charge from the grid when the import price is below zero",
+              "price_curtail_negative": "Stop solar export when feed-in is below zero",
+              "price_charge_to": "Negative-price charge fills the battery to",
+              "export_limit_entity": "Inverter export limit (needed to stop solar export)"
+            }
+          }
+        }
+      },
+      "guard": {
+        "title": "Grid, storm and solar EV",
+        "description": "AmpX watches the grid, the weather and spare solar every 30 seconds. Shadow shows what it would do; Auto acts. An outage alert is always sent.",
+        "data": {
+          "guard_mode": "Grid guard mode",
+          "grid_status": "Grid status (binary sensor, grid voltage or inverter grid status)",
+          "storm_hold": "Fill the battery when a storm is coming",
+          "ev_mode": "EV charging"
+        },
+        "sections": {
+          "more": {
+            "name": "More settings",
+            "description": "Fine-tuning. The defaults suit most homes.",
+            "data": {
+              "outage_pause": "In an outage, pause exports and EV charging",
+              "storm_target": "Storm hold fills the battery to",
+              "storm_warning": "Severe weather warning (optional binary sensor)",
+              "import_limit_kw": "Grid import limit (kW, 0 = off): the EV slows first, then the battery top-up",
+              "ev_volts": "Charger voltage",
+              "ev_phases": "Charger phases",
+              "ev_min_amps": "Charger minimum current",
+              "ev_max_amps": "Charger maximum current"
+            }
+          }
         }
       }
     },

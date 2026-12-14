@@ -53,7 +53,7 @@ Turn off any automation of your own that tops up or exports first. If both run, 
 
 ## 6. EV charging
 
-On **Energy and EV**, pick how AmpX starts and stops charging: a switch, start and stop buttons, a charge-current number, the plug, or a timer for cars that can't be stopped remotely. On **Grid, storm and solar EV**, pick a mode:
+On **Battery and EV**, pick how AmpX starts and stops charging: a switch, start and stop buttons, a charge-current number, the plug, or a timer for cars that can't be stopped remotely. Under **Automation**, on **Grid, storm and solar EV**, pick a mode:
 
 - **Cheapest tariff**: charge in the cheap window, never from the grid in peak.
 - **Solar only**: the charge current follows spare solar. Needs a charge-current number.
@@ -64,7 +64,7 @@ The EV feature has its own observe switch on the EV page.
 
 ## 7. Voice, briefings and the house
 
-These need no battery at all: household memory, reminders, morning and evening briefings, safety alerts, night watch, doorbell snapshots and learned routines. Set your speakers and notification service on **Voice and rules**, and turn on what you want on **Briefings** and **House, cameras and learning**.
+These need no battery at all: household memory, reminders, morning and evening briefings, safety alerts, night watch, doorbell snapshots and learned routines. Set your speakers and notification service under **Assistant**, on **Voice and rules**, and turn on what you want on **Briefings and reports** and **House, cameras and learning**.
 
 To let a voice assistant use AmpX's tools, turn on **AmpX** under *Control Home Assistant* in that assistant's settings.
 

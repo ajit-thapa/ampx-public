@@ -119,8 +119,9 @@ async def test_options_flow(hass: HomeAssistant):
     entry = await _setup(hass)
     result = await hass.config_entries.options.async_init(entry.entry_id)
     assert result["type"] == "menu"
-    result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "tariff"})
-    assert result["type"] == "form"
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "tariff_type"})
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {})
+    assert result["type"] == "form" and result["step_id"] == "tariff"
     result = await hass.config_entries.options.async_configure(result["flow_id"], {"fit_evening": 30.0})
     assert result["type"] == "create_entry"
     assert entry.options["fit_evening"] == 30.0

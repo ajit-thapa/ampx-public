@@ -96,7 +96,7 @@ def test_controls_voice_house_and_dashboard():
     assert found[CONF_WEATHER] == "weather.forecast_home"
     assert found[CONF_DOORBELL_CAMERA] == "camera.front_doorbell"
     assert found["car.odometer"] == "sensor.seal_odometer"
-    assert found["car.soc"] == found[CONF_EV_SOC] and found["hoenx.ess_soc"] == found[CONF_SOC]
+    assert "car.soc" not in found and "hoenx.ess_soc" not in found  # picked once, in the setup
     assert "internet.online" not in found  # "wireless" is not "wan"
 
 

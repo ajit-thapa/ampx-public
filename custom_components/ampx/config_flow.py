@@ -142,15 +142,7 @@ SECTIONS: dict[str, dict[str, Any]] = {
         CONF_ST_LOAD: _entity("sensor"),
         CONF_PV_NOW: _entity("sensor"),
         CONF_EV_ENERGY: _entity("sensor"),
-    },
-    "energy": {
         CONF_SOC: _entity("sensor"),
-        CONF_MODE: _entity("select"),
-        CONF_POWER: _entity("number"),
-        CONF_DURATION: _entity("number"),
-        CONF_CHARGE_TARGET: _entity("number"),
-        CONF_DISCHARGE_TARGET: _entity("number"),
-        CONF_STOP: _entity("button"),
         CONF_PV_TODAY: _entity("sensor"),
         CONF_PV_TOMORROW: _entity("sensor"),
         CONF_PV_TODAY_ALT: _entity("sensor"),
@@ -160,6 +152,14 @@ SECTIONS: dict[str, dict[str, Any]] = {
         CONF_PV_SCALE: _num(0, 3, 0.01, "x"),
         CONF_EV_SOC: _entity("sensor"),
         CONF_EV_PLUG: _entity("binary_sensor"),
+    },
+    "energy": {
+        CONF_MODE: _entity("select"),
+        CONF_POWER: _entity("number"),
+        CONF_DURATION: _entity("number"),
+        CONF_CHARGE_TARGET: _entity("number"),
+        CONF_DISCHARGE_TARGET: _entity("number"),
+        CONF_STOP: _entity("button"),
         CONF_EV_TARGET: _entity("input_number", "number"),
         CONF_SL7_READY: _num(0, 23, 1, "h"),
         CONF_EV_START: _entity("button", "switch"),
@@ -267,18 +267,26 @@ def guesses(hass, current: dict[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in found.items() if not current.get(k)}
 
 
-def fields_schema(keys, current: dict[str, Any], hass=None) -> vol.Schema:
-    """A form of the given option keys, with their selectors from SECTIONS."""
-    selectors = {k: v for section in SECTIONS.values() for k, v in section.items()}
+def fields_schema(keys, current: dict[str, Any], hass=None, page: str | None = None) -> vol.Schema:
+    """A form of the given option keys, with their selectors from SECTIONS. Keys the page folds away
+    go into collapsed groups at the bottom."""
+    from homeassistant.data_entry_flow import section
+
+    selectors = {k: v for sect in SECTIONS.values() for k, v in sect.items()}
     hint = guesses(hass, current)
     fields: dict[Any, Any] = {}
+    folded: dict[str, dict[Any, Any]] = {}
     for key in keys:
         value = current.get(key) or hint.get(key) or current.get(key, DEFAULTS.get(key))
         if current.get(key) in (0, 0.0, False) and key not in hint:
             value = current.get(key)
         if value == "" and isinstance(selectors[key], sel.NumberSelector):
             value = None  # an empty prefill is not a number: the browser would submit it and the page would refuse to save
-        fields[vol.Optional(key, description={"suggested_value": value})] = selectors[key]
+        fold = fold_of(page, key)
+        (folded.setdefault(fold, {}) if fold else fields)[vol.Optional(key, description={"suggested_value": value})] = selectors[key]
+    for fold in FOLDS.get(page or "", {}):
+        if folded.get(fold):
+            fields[vol.Optional(fold)] = section(vol.Schema(folded[fold]), {"collapsed": True})
     return vol.Schema(fields)
 
 
@@ -303,11 +311,14 @@ FACE_HIDDEN = frozenset({
     CONF_EXPORT_MIN_SOC, CONF_HOUSE_RULE, CONF_EV_PRIORITY, CONF_EV_TRICKLE_KW, CONF_EXPORT_FLOOR,
     CONF_AUTO_TOPUP, CONF_AUTO_EXPORT, CONF_EV_GATE,
 })
-# Order of the settings menu and of the first-install wizard: the home and its energy first (sensors,
-# battery and EV, tariff), then what acts on it, then the assistant, then the dashboard. The energy
-# page sets the engine, so it comes before the pages that engine hides.
-MENU = ["profile", "studio", "energy", "tariff_type", "tariff", "autopilot", "price_rules", "guard",
-        "general", "gateway", "briefing", "house", "dash_alerts", "dash_car", "dash_tiles"]
+# One setup. The settings menu has six entries; the two groups open a short menu of their own.
+# Every sensor is picked once, on Sensors, and every feature and screen uses that pick.
+MENU = ["studio", "energy", "tariff_type", "automation", "assistant", "profile"]
+GROUPS: dict[str, list[str]] = {
+    "automation": ["autopilot", "price_rules", "guard"],
+    "assistant": ["general", "gateway", "briefing", "house"],
+}
+AUTOMATION = ("autopilot", "price_rules", "guard")
 
 
 def is_face(current: dict[str, Any]) -> bool:
@@ -315,40 +326,78 @@ def is_face(current: dict[str, Any]) -> bool:
 
 
 def menu(current: dict[str, Any]) -> list[str]:
-    """Options pages; Autopilot is gone while an external engine plans."""
-    return [m for m in MENU if not (m in ("autopilot", "price_rules", "guard") and is_face(current))]
+    """The settings menu; Automation is gone while the inverter's own schedule decides."""
+    return [m for m in MENU if not (m == "automation" and is_face(current))]
+
+
+def group_menu(group: str, current: dict[str, Any]) -> list[str]:
+    return [m for m in GROUPS[group] if not (m in AUTOMATION and is_face(current))]
+
+
+# Each page shows what most homes need; the rest sits in folded groups below it ("More settings",
+# "Battery control"), so a page reads short but nothing is lost. Keys not named here stay on top.
+FOLDS: dict[str, dict[str, tuple[str, ...]]] = {
+    "studio": {"more": (CONF_ST_GRID_INVERT, CONF_ST_BATT_INVERT, CONF_PV_NOW, CONF_EV_ENERGY, CONF_ST_DAY_PV,
+                        CONF_ST_DAY_LOAD, CONF_ST_DAY_IMPORT, CONF_ST_DAY_EXPORT, CONF_ST_DAY_CHARGE,
+                        CONF_ST_DAY_DISCHARGE, CONF_PV_TODAY_ALT, CONF_PV_TOMORROW_ALT, CONF_PV_SOURCE,
+                        CONF_PV_AUTO_SCALE, CONF_PV_SCALE)},
+    "energy": {"control": (CONF_MODE, CONF_POWER, CONF_DURATION, CONF_CHARGE_TARGET, CONF_DISCHARGE_TARGET, CONF_STOP,
+                           CONF_EV_AMPS_ENTITY, CONF_EV_AMPS, CONF_EV_PLUG_SWITCH),
+               "more": (CONF_EFFICIENCY, CONF_BATT_MAX_KW, CONF_SL7_READY, CONF_LOW_SOLAR, CONF_TOPUP_KW, CONF_EXPORT_KW,
+                        CONF_EXPORT_MIN_SOC, CONF_EXPORT_FLOOR, CONF_AUTO_TOPUP, CONF_AUTO_EXPORT, CONF_HOUSE_RULE,
+                        CONF_EV_PRIORITY, CONF_EV_TRICKLE_KW, CONF_EV_GATE, CONF_HOLIDAYS)},
+    "tariff": {"more": (CONF_HIGH_MONTHS, CONF_FIT_EVENING_START, CONF_FIT_EVENING_END, CONF_FIT_MORNING_START,
+                        CONF_FIT_MORNING_END, CONF_DEMAND_HIGH, CONF_DEMAND_LOW, CONF_PRICE_SELL_NEGATIVE,
+                        CONF_PRICE_CHEAP, CONF_PRICE_PEAK, CONF_BILL_BUDGET)},
+    "general": {"more": (CONF_MOTION, CONF_QUIET_START, CONF_QUIET_END, CONF_BANNED, CONF_DEDUPE)},
+    "briefing": {"more": (CONF_BRIEF_SECTIONS, CONF_BRIEF_AI, CONF_WEEKLY_TIME, CONF_AUTO_BACKUP)},
+    "house": {"more": (CONF_AI_PER_HOUR, CONF_NIGHT_START, CONF_NIGHT_END, CONF_LEARN, CONF_HEALTH_IGNORE)},
+    "autopilot": {"more": (CONF_AP_LLM, CONF_AP_PLANNER, CONF_MPC, CONF_CYCLE_COST, CONF_AP_NIGHT, CONF_AP_TIMEOUT)},
+    "price_rules": {"more": (CONF_SPIKE_C, CONF_NEG_CHARGE, CONF_CURTAIL_NEG, CONF_RULES_CHARGE_TO, CONF_EXPORT_LIMIT)},
+    "guard": {"more": (CONF_OUTAGE_PAUSE, CONF_STORM_TARGET, CONF_STORM_WARNING, CONF_IMPORT_LIMIT, CONF_EV_VOLTS,
+                       CONF_EV_PHASES, CONF_EV_MIN_A, CONF_EV_MAX_A)},
+    "profile": {"more": (CONF_PHOTO_EV, CONF_PHOTO_BATTERY, CONF_PHOTO_BG, CONF_SUMMARY, CONF_BEST_TIME,
+                         CONF_HOUSE_SENSORS, CONF_BILL_SENSORS, CONF_AUTOMATIONS)},
+}
+# The top of each page, in the order it is shown (the rest keep SECTIONS order inside their fold).
+TOP: dict[str, tuple[str, ...]] = {
+    "studio": (CONF_ST_PV, CONF_ST_GRID, CONF_ST_BATT, CONF_ST_LOAD, CONF_ST_EV, CONF_SOC, CONF_EV_SOC, CONF_EV_PLUG,
+               CONF_PV_TODAY, CONF_PV_TOMORROW),
+    "energy": (CONF_ENGINE, CONF_BATTERY_KWH, CONF_RESERVE, CONF_EV_KWH, CONF_EV_CHARGER_KW, CONF_EV_METHOD,
+               CONF_EV_START, CONF_EV_TARGET),
+}
+FOLD_IDS = frozenset(f for folds in FOLDS.values() for f in folds)
+
+
+def fold_of(page: str | None, key: str) -> str | None:
+    for fold, keys in FOLDS.get(page or "", {}).items():
+        if key in keys:
+            return fold
+    return None
 
 
 def section_keys(section: str, current: dict[str, Any]) -> list[str]:
     """The fields a section shows for this home (fewer while the inverter decides, rates by kind of plan)."""
     face = is_face(current)
     keep = tariff_keys(current.get(CONF_TARIFF_TYPE)) if section == "tariff" else None
-    return [k for k in SECTIONS[section] if not (face and k in FACE_HIDDEN) and (keep is None or k in keep)]
+    keys = [k for k in SECTIONS[section] if not (face and k in FACE_HIDDEN) and (keep is None or k in keep)]
+    top = TOP.get(section, ())
+    return sorted(keys, key=lambda k: (top.index(k) if k in top else len(top)))
 
 
 def section_schema(section: str, current: dict[str, Any], hass=None) -> vol.Schema:
     """A section's form. With hass, empty entity fields are prefilled with what was found."""
-    if hass is not None:
-        return fields_schema(section_keys(section, current), current, hass)
-    fields: dict[Any, Any] = {}
-    face = is_face(current)
-    keep = tariff_keys(current.get(CONF_TARIFF_TYPE)) if section == "tariff" else None
-    for key, selector in SECTIONS[section].items():
-        if face and key in FACE_HIDDEN:
-            continue
-        if keep is not None and key not in keep:
-            continue
-        value = current.get(key, DEFAULTS.get(key))
-        if value == "" and isinstance(selector, sel.NumberSelector):
-            value = None
-        marker = vol.Optional(key, description={"suggested_value": value})
-        fields[marker] = selector
-    return vol.Schema(fields)
+    return fields_schema(section_keys(section, current), current, hass, page=section)
 
 
 def clean(user_input: dict[str, Any]) -> dict[str, Any]:
     """Drop blank optional entity ids so a cleared field really clears."""
-    out = dict(user_input)
+    out: dict[str, Any] = {}
+    for key, value in user_input.items():
+        if key in FOLD_IDS and isinstance(value, dict):
+            out.update(value)  # a folded group comes back nested
+        else:
+            out[key] = value
     for key in CLEARABLE:
         if key in out and not out[key]:
             out[key] = ""
@@ -437,26 +486,23 @@ async def probe_gateway(hass, current: dict[str, Any], user_input: dict[str, Any
     return data, {}, "", models
 
 
-def dash_schema(category: str, current: dict[str, Any]) -> vol.Schema:
-    """A dashboard settings page; current holds flat "tile.key" values."""
-    from .dashboard import DASH_FIELDS
-
-    schema: dict[Any, Any] = {}
-    for f in DASH_FIELDS:
-        if f.category != category:
-            continue
-        marker = vol.Optional(f.key, description={"suggested_value": current.get(f.key)})
-        if f.kind == "entity":
-            schema[marker] = _entity(f.domain)
-        elif f.kind == "number":
-            schema[marker] = sel.NumberSelector(sel.NumberSelectorConfig(mode=sel.NumberSelectorMode.BOX, step="any"))
-        else:
-            schema[marker] = sel.TextSelector()
-    return vol.Schema(schema)
+# The first-install wizard: the four pages every home needs. Everything else starts from what was
+# found and the defaults, and is one tap away under Configure.
+SETUP_PAGES = ("studio", "energy", "tariff_type", "tariff")
 
 
-# The first-install wizard walks every settings page, in the order of the options menu.
-SETUP_PAGES = tuple(MENU)
+# What the "found" step names, in this order: a short read of the home, not a list of entity ids.
+FOUND_ROLES: tuple[tuple[str, str], ...] = (
+    ("solar", CONF_ST_PV), ("grid", CONF_ST_GRID), ("home battery", CONF_SOC), ("battery power", CONF_ST_BATT),
+    ("house use", CONF_ST_LOAD), ("car", CONF_EV_SOC), ("EV charger", CONF_ST_EV), ("solar forecast", CONF_PV_TODAY),
+    ("live prices", CONF_PRICE_BUY), ("weather", CONF_WEATHER), ("phone alerts", CONF_NOTIFY), ("speakers", CONF_SPEAKERS),
+)
+
+
+def found_summary(found: dict[str, Any]) -> tuple[str, str]:
+    have = [label for label, key in FOUND_ROLES if found.get(key)]
+    miss = [label for label, key in FOUND_ROLES if not found.get(key)]
+    return (", ".join(have) or "nothing yet"), (", ".join(miss) or "nothing, all set")
 
 
 class AmpXConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -469,9 +515,9 @@ class AmpXConfigFlow(ConfigFlow, domain=DOMAIN):
         self._found: dict[str, Any] = {}
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """First install: name, then AmpX looks for your entities and walks every settings page with
-        what it found filled in. Every page can be skipped and changed later under Configure; AmpX
-        starts in observe mode, so nothing is written yet."""
+        """First install: name, then AmpX looks for your entities and asks four short pages with what
+        it found filled in. Everything else starts from what was found and can be changed under
+        Configure; AmpX starts in observe mode, so nothing is written yet."""
         if self._async_current_entries():
             return self.async_abort(reason="single_instance_allowed")
         if user_input is not None:
@@ -494,15 +540,14 @@ class AmpXConfigFlow(ConfigFlow, domain=DOMAIN):
                 self._ui.setdefault(key, value)
             elif key == CONF_TARIFF_TYPE:
                 self._opts[key] = value  # a live price sensor: start on the live price plan
-            elif not self._opts.get(key):
+            elif "." not in key and not self._opts.get(key):
                 self._opts[key] = value
 
     async def async_step_found(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        names = sorted({str(v) if not isinstance(v, list) else ", ".join(v) for k, v in self._found.items() if k != CONF_TARIFF_TYPE})
-        listing = "\n".join(f"- {n}" for n in names[:25]) + (f"\n- and {len(names) - 25} more" if len(names) > 25 else "")
+        have, missing = found_summary(self._found)
         return self.async_show_menu(
             step_id="found", menu_options=["review", "quick"],
-            description_placeholders={"count": str(len(names)), "found": listing or "- nothing yet"},
+            description_placeholders={"found": have, "missing": missing},
         )
 
     async def async_step_review(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
@@ -511,24 +556,14 @@ class AmpXConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_quick(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         return self._finish()
 
-    def _seed_flow_tile(self) -> None:
-        """The Home tab's Energy flow tile keeps its own sensor picks. Give it the live power sensors
-        chosen on the Energy Studio page, so it is not left unset after setup."""
-        for tile_key, opt in (("flow.pv", CONF_ST_PV), ("flow.grid", CONF_ST_GRID), ("flow.battery", CONF_ST_BATT),
-                              ("flow.load", CONF_ST_LOAD), ("flow.ev_power", CONF_ST_EV), ("flow.soc", CONF_SOC)):
-            if self._opts.get(opt) and not self._ui.get(tile_key):
-                self._ui[tile_key] = self._opts[opt]
-
     def _finish(self) -> ConfigFlowResult:
-        self._seed_flow_tile()
         data: dict[str, Any] = {"schema": SCHEMA}
         if self._ui:
             data["ui_seed"] = dict(self._ui)
         return self.async_create_entry(title=self._title, data=data, options=self._opts)
 
     async def _next(self, done: str | None) -> ConfigFlowResult:
-        pages = [p for p in SETUP_PAGES if not (p in ("autopilot", "price_rules", "guard") and is_face(self._opts))]
-        later = pages[pages.index(done) + 1:] if done in pages else pages
+        later = SETUP_PAGES[SETUP_PAGES.index(done) + 1:] if done in SETUP_PAGES else SETUP_PAGES
         if not later:
             return self._finish()
         return await getattr(self, f"async_step_{later[0]}")()
@@ -537,42 +572,7 @@ class AmpXConfigFlow(ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             self._opts.update(clean(user_input))
             return await self._next(step)
-        return self.async_show_form(step_id=step, data_schema=fields_schema(section_keys(step, self._opts), self._opts, self.hass))
-
-    async def async_step_profile(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        return await self._page("profile", user_input)
-
-    async def async_step_general(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        return await self._page("general", user_input)
-
-    async def async_step_gateway(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        errors: dict[str, str] = {}
-        detail, models, current = "", [], self._opts
-        if user_input is not None:
-            data, errors, detail, models = await probe_gateway(self.hass, self._opts, user_input)
-            if data is not None:
-                self._opts.update(data)
-                return await self._next("gateway")
-            current = {**self._opts, **user_input}
-        return self.async_show_form(
-            step_id="gateway", data_schema=gateway_schema(self.hass, current, models), errors=errors,
-            description_placeholders={"error": detail},
-        )
-
-    async def async_step_briefing(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        return await self._page("briefing", user_input)
-
-    async def async_step_house(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        return await self._page("house", user_input)
-
-    async def async_step_autopilot(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        return await self._page("autopilot", user_input)
-
-    async def async_step_price_rules(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        return await self._page("price_rules", user_input)
-
-    async def async_step_guard(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        return await self._page("guard", user_input)
+        return self.async_show_form(step_id=step, data_schema=section_schema(step, self._opts, self.hass))
 
     async def async_step_studio(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         return await self._page("studio", user_input)
@@ -589,26 +589,6 @@ class AmpXConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_tariff(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         return await self._page("tariff", user_input)
 
-    async def _dash_page(self, category: str, user_input: dict[str, Any] | None) -> ConfigFlowResult:
-        step = f"dash_{category}"
-        if user_input is not None:
-            for key, value in user_input.items():
-                if value in (None, ""):
-                    self._ui.pop(key, None)
-                else:
-                    self._ui[key] = value
-            return await self._next(step)
-        return self.async_show_form(step_id=step, data_schema=dash_schema(category, self._ui))
-
-    async def async_step_dash_alerts(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        return await self._dash_page("alerts", user_input)
-
-    async def async_step_dash_car(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        return await self._dash_page("car", user_input)
-
-    async def async_step_dash_tiles(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        return await self._dash_page("tiles", user_input)
-
     @staticmethod
     @callback
     def async_get_options_flow(config_entry) -> OptionsFlow:
@@ -621,6 +601,12 @@ class AmpXOptionsFlow(OptionsFlow):
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         return self.async_show_menu(step_id="init", menu_options=menu(self._current()))
+
+    async def async_step_automation(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return self.async_show_menu(step_id="automation", menu_options=group_menu("automation", self._current()))
+
+    async def async_step_assistant(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return self.async_show_menu(step_id="assistant", menu_options=group_menu("assistant", self._current()))
 
     async def _section(self, section: str, user_input: dict[str, Any] | None) -> ConfigFlowResult:
         if user_input is not None:
@@ -682,35 +668,4 @@ class AmpXOptionsFlow(OptionsFlow):
         current = getattr(self, "_pending", None) or self._current()
         if user_input is not None:
             return self.async_create_entry(data={**current, **clean(user_input)})
-        return self.async_show_form(
-            step_id="tariff", data_schema=fields_schema(tariff_keys(current.get(CONF_TARIFF_TYPE)), current, self.hass)
-        )
-
-    # Aura (dashboard) settings: stored with the panel's own, so both screens show one set.
-    def _brain(self):
-        return (self.hass.data.get(DOMAIN) or {}).get(self.config_entry.entry_id)
-
-    async def _dash(self, category: str, user_input: dict[str, Any] | None) -> ConfigFlowResult:
-        from .dashboard import DASH_FIELDS, flatten, unflatten
-
-        brain = self._brain()
-        if brain is None:
-            return self.async_abort(reason="not_loaded")
-        fields = [f for f in DASH_FIELDS if f.category == category]
-        if user_input is not None:
-            edits = {f.key: user_input.get(f.key) for f in fields}
-            brain.ui = unflatten(edits, dict(brain.ui))
-            brain.save()
-            return self.async_create_entry(data=self._current())
-        current = flatten(dict(brain.ui))
-        hint = {k: v for k, v in guesses(self.hass, current).items() if "." in k}  # entities found for empty fields
-        return self.async_show_form(step_id=f"dash_{category}", data_schema=dash_schema(category, {**hint, **current}))
-
-    async def async_step_dash_alerts(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        return await self._dash("alerts", user_input)
-
-    async def async_step_dash_car(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        return await self._dash("car", user_input)
-
-    async def async_step_dash_tiles(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        return await self._dash("tiles", user_input)
+        return self.async_show_form(step_id="tariff", data_schema=section_schema("tariff", current, self.hass))
