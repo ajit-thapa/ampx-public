@@ -7,7 +7,7 @@ Status key: **built** (in the code with tests) · **owner** (needs an action onl
 ## 1. Purpose
 
 Native Home Assistant custom integration, domain `ampx`, panel served at
-`/ampx_static/ampx-app.js` (Home, Energy Studio and Analysis as tabs). One brain for a home with solar, a home battery and an EV on a
+`/ampx_static/ampx-app.js` (the Home panel, with one menu). One brain for a home with solar, a home battery and an EV on a
 time-of-use plan: minimise the bill, protect the hardware, and explain every decision.
 
 ## 2. The home it runs
@@ -101,7 +101,7 @@ rule and shows Hermes's decisions). Shown and switchable in the panel.
 
 ## 9. UI — built
 
-Panel `ampx-app.js` hosts three tabs: Home (`ampx-home.js`, the Aura domu panel), Energy Studio and Analysis.
+Panel `ampx-app.js` shows only the Home panel (`ampx-home.js`, Aura domu), so there is one menu. Its Energy page switches between Today (its own) and Live, Charts and Battery and car (Energy Studio inside it, themed by Aura; Analysis is under Charts).
 Energy Studio `ampx-studio.js`: Now (live flow), Energy (today, tariff, bill, history), Devices (Battery, EV,
 EV, Charger, All), House, Assistant. Battery view adds the Observe-only toggle and the Decision
 journal. Every control saves through `ampx/set_options`, validated in `websocket.CONTROL_OPTIONS`.

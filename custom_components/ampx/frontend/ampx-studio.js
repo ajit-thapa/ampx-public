@@ -313,8 +313,11 @@ class AmpXStudio extends HTMLElement {
     this._w = 0;
     if (window.ResizeObserver) { this._ro = new ResizeObserver(() => { const w = this.clientWidth; if (Math.abs(w - this._w) > 24) { this._w = w; if (this._tab === "now") this._paintLive(); if (this._key() === "energy/today") this._paintChart(); } }); this._ro.observe(this); }
   }
+  // Inside the Home panel ("bare"): no header of its own; the panel picks the view and the theme.
+  go(view) { this._go(view); }
   _themePref() { try { return localStorage.getItem("ampx-studio-theme") || "auto"; } catch (e) { return "auto"; } }
   _applyTheme() {
+    if (this.hasAttribute("bare")) return;
     const pref = this._themePref(), hd = this._hass && this._hass.themes ? this._hass.themes.darkMode : undefined;
     const dark = pref === "dark" || (pref === "auto" && (hd !== undefined ? !!hd : !!(window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches)));
     this.setAttribute("data-theme", dark ? "dark" : "light");
@@ -2191,6 +2194,7 @@ const CSS = `
   display:block;position:relative;isolation:isolate;min-height:100%;padding:20px 24px 56px;color:var(--text);background:var(--bg);
   --ff:"Inter","SF Pro Text",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font:15px/1.45 var(--ff);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;
   color-scheme:light}
+:host([bare]) header.top,:host([bare]) .bg{display:none}
 :host([data-theme=dark]){
   --bg:#0A0E12;--surface:#121820;--surface2:#0F141B;--surface3:#1E293B;
   --text:#F8FAFC;--muted:#94A3B8;--line:rgba(148,163,184,.16);--nav:rgba(255,255,255,.05);

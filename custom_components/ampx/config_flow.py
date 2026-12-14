@@ -376,11 +376,39 @@ def fold_of(page: str | None, key: str) -> str | None:
     return None
 
 
+# Not asked anywhere: AmpX picks these itself (found at setup, learnt from the sensors) or keeps a
+# fixed default. Values a home already has are kept; the controls that change them day to day
+# live on the panel, so each one has a single home.
+AUTO = frozenset({
+    # found at setup, or learnt from the sensors (sign flips)
+    "studio_grid_invert", "studio_battery_invert", "pv_forecast_now", "ev_energy", "studio_day_pv",
+    "studio_day_load", "studio_day_import", "studio_day_export", "studio_day_charge", "studio_day_discharge",
+    "motion_sensors",
+    # one forecast, scaled to what the panels really make
+    "pv_forecast_today_alt", "pv_forecast_tomorrow_alt", "pv_source", "pv_auto_scale", "pv_scale_manual",
+    # battery, export and autopilot tuning: defaults, and set on the panel's Energy controls
+    "battery_efficiency", "battery_max_kw", "low_solar_kwh", "topup_kw", "export_kw", "export_min_soc",
+    "export_floor_soc", "auto_topup", "auto_export", "ev_priority", "ev_trickle_kw", "ev_gate",
+    "autopilot_use_ai", "autopilot_planner", "mpc_enabled", "cycle_cost_c", "autopilot_night_share",
+    "autopilot_timeout",
+    # prices: thresholds follow the tariff
+    "price_sell_negative", "price_cheap", "price_peak", "bill_budget", "price_spike_c",
+    "price_negative_charge", "price_curtail_negative", "price_charge_to",
+    # assistant: AI briefings follow the AI being set up
+    "banned_words", "dedupe_minutes", "briefing_sections", "briefing_ai", "weekly_time", "auto_backup",
+    "ai_per_hour", "night_start", "night_end", "learn_entities", "health_ignore",
+    "outage_pause", "storm_target", "ev_volts", "ev_phases", "ev_min_amps", "ev_max_amps",
+    # photos are added on the panel
+    "photo_ev", "photo_battery", "photo_background", "summary_sensor", "best_time_sensor",
+})
+
+
 def section_keys(section: str, current: dict[str, Any]) -> list[str]:
     """The fields a section shows for this home (fewer while the inverter decides, rates by kind of plan)."""
     face = is_face(current)
     keep = tariff_keys(current.get(CONF_TARIFF_TYPE)) if section == "tariff" else None
-    keys = [k for k in SECTIONS[section] if not (face and k in FACE_HIDDEN) and (keep is None or k in keep)]
+    keys = [k for k in SECTIONS[section]
+            if k not in AUTO and not (face and k in FACE_HIDDEN) and (keep is None or k in keep)]
     top = TOP.get(section, ())
     return sorted(keys, key=lambda k: (top.index(k) if k in top else len(top)))
 

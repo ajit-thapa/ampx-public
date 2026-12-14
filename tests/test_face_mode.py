@@ -103,7 +103,7 @@ def test_options_flow_hides_control_settings_in_face_mode():
     keys = _keys(cf.section_schema("energy", face))
     assert CONF_SOC in _keys(cf.section_schema("studio", face)) and CONF_ENGINE in keys  # what AmpX shows, and the way back
     assert CONF_MODE not in keys and CONF_EXPORT_KW not in keys and CONF_AUTO_EXPORT not in keys
-    assert CONF_EXPORT_KW in _keys(cf.section_schema("energy", {}))
+    assert CONF_MODE in _keys(cf.section_schema("energy", {}))  # AmpX decides: battery control is asked
     assert "automation" not in cf.menu(face) and "automation" in cf.menu({})
     assert cf.group_menu("automation", face) == [] and cf.group_menu("automation", {}) == ["autopilot", "price_rules", "guard"]
 

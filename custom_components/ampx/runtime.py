@@ -82,6 +82,7 @@ from .consumption_feature import Consumption
 from .powerguard_feature import PowerGuard
 from .price_rules_feature import PriceRules
 from .readiness_feature import Readiness
+from .signs import SignLearner
 from .solar_feature import Solar
 from .motion_lights import MotionLights
 from .routines import Routines
@@ -200,6 +201,7 @@ class AmpX:
         self.plans = list(data.get("plans", []))
         self.ui = dict(data.get("ui") or {})
         self.ui_seeded = bool(data.get("ui_seeded"))
+        self.signs = SignLearner(data.get("signs"))
         if self.entry.data.get("ui_seed") and not self.ui_seeded:
             from .dashboard import seed  # what the setup wizard found for the dashboard, applied once
 
@@ -273,6 +275,7 @@ class AmpX:
             "plans": self.plans,
             "ui": self.ui,
             "ui_seeded": getattr(self, "ui_seeded", False),
+            "signs": self.signs.dump() if hasattr(self, "signs") else {},
             "export_day": self.energy.earned,
             "demand": self.energy.demand,
             "features": {f.name: f.dump() for f in self.features},
@@ -449,6 +452,45 @@ class AmpX:
         self.store.async_delay_save(self._data, 3)
         self.notify_update()
 
+    # ---- sensor signs ---------------------------------------------------
+    def flipped(self, option: str) -> bool:
+        """Whether a power sensor counts the other way. Learnt from the sensors once sure; the saved
+        option until then."""
+        side = {CONF_ST_BATT_INVERT: "battery", CONF_ST_GRID_INVERT: "grid"}.get(option)
+        learnt = self.signs.invert(side) if side and hasattr(self, "signs") else None
+        return bool(self.opts.get(option)) if learnt is None else learnt
+
+    def _raw_kw(self, key: str) -> float | None:
+        state = self.hass.states.get(self.opts.get(key) or "")
+        try:
+            value = float(state.state)  # type: ignore[union-attr]
+        except (AttributeError, TypeError, ValueError):
+            return None
+        return value / 1000 if (state.attributes.get("unit_of_measurement") or "kW").lower() == "w" else value
+
+    def _learn_signs(self) -> None:
+        if not hasattr(self, "signs"):
+            return
+        soc_state = self.hass.states.get(self.opts.get(CONF_SOC) or "")
+        try:
+            soc = float(soc_state.state)  # type: ignore[union-attr]
+        except (AttributeError, TypeError, ValueError):
+            soc = None
+        changed = self.signs.battery(soc, self._raw_kw(CONF_ST_BATT))
+        raw_batt = self._raw_kw(CONF_ST_BATT)
+        if not self.opts.get(CONF_ST_BATT):
+            batt: float | None = 0.0  # no battery: nothing to subtract
+        elif raw_batt is None or self.signs.invert("battery") is None:
+            batt = None  # grid waits until the battery side is known
+        else:
+            batt = -raw_batt if self.signs.invert("battery") else raw_batt
+        pv = max(self._raw_kw(CONF_ST_PV) or 0.0, 0.0)
+        load = self._raw_kw(CONF_ST_LOAD) if self.opts.get(CONF_ST_LOAD) else None
+        changed = self.signs.grid(self._raw_kw(CONF_ST_GRID), pv, batt, load) or changed
+        if changed:
+            self.log("energy", f"Learnt sensor directions: {self.signs.decided}")
+            self.save()
+
     # ---- snapshot -------------------------------------------------------
     @callback
     def live_flows(self) -> dict[str, float]:
@@ -461,7 +503,7 @@ class AmpX:
                 return 0.0
             if (state.attributes.get("unit_of_measurement") or "kW").lower() == "w":
                 value /= 1000
-            return -value if invert and self.opts.get(invert) else value
+            return -value if invert and self.flipped(invert) else value
 
         pv, ev = max(kw(CONF_ST_PV), 0.0), max(kw(CONF_ST_EV), 0.0)
         if not ev and "placeholder" in str(self.opts.get(CONF_ST_EV) or "placeholder"):
@@ -682,6 +724,7 @@ class AmpX:
         async_dispatcher_send(self.hass, f"{SIGNAL_UPDATE}_{self.entry.entry_id}")
 
     async def _tick_minute(self, _now: datetime) -> None:
+        self._learn_signs()
         first = not self._load_at
         if _now.minute == 7 or first:
             self._load_at = True

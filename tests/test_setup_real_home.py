@@ -99,14 +99,26 @@ async def test_folded_groups_save_flat(hass: HomeAssistant):
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {"name": "Home"})
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {"next_step_id": "review"})
     assert result["step_id"] == "studio"
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"more": {"studio_battery_invert": True}})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
     assert result["step_id"] == "energy"
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"control": {"dispatch_power": "number.neovolt_export_limit"}})
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"control": {"dispatch_power": "number.neovolt_export_limit"}, "more": {"house_off_grid": True}})
     while result["type"] == "form":
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
     o = result["result"].options
-    assert o["studio_battery_invert"] is True and o["dispatch_power"] == "number.neovolt_export_limit"
+    assert o["house_off_grid"] is True and o["dispatch_power"] == "number.neovolt_export_limit"
     assert "more" not in o and "control" not in o
+
+
+def test_pages_ask_only_what_amp_x_cannot_work_out():
+    from custom_components.ampx import config_flow as cf
+    from custom_components.ampx.const import DEFAULTS
+
+    cur = dict(DEFAULTS)
+    folded = [k for s in cf.SECTIONS for k in cf.section_keys(s, cur) if cf.fold_of(s, k)]
+    assert len(folded) <= 30
+    assert not any(k in cf.AUTO for s in cf.SECTIONS for k in cf.section_keys(s, cur))
+    assert "studio_battery_invert" not in cf.section_keys("studio", cur)  # learnt from the sensors
 
 
 async def test_settings_menu_is_short(hass: HomeAssistant):

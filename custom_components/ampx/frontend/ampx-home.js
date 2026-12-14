@@ -24,6 +24,8 @@
  * SOFTWARE.
  */
 // Ships inside the AmpX integration and loads with its panel; no separate install.
+// Energy has one row of views. The detail views are AmpX's Energy Studio, drawn in this panel's look.
+const ENERGY_VIEWS = [['today','Today'],['now','Live'],['energy','Charts'],['devices','Battery and car']];
 const AURA_CSS = `
 .ax-mini{width:100%;height:44px;display:block;margin:6px 0 2px}
 .card-body small svg{width:14px;height:14px;vertical-align:-2px;display:inline}
@@ -420,6 +422,8 @@ button.tile:active,.tile:has(> .room-hit:active){transform:scale(.982)}
 .entity-stale{font-size:9px;letter-spacing:.04em;text-transform:uppercase;padding:1px 5px;border-radius:6px;background:color-mix(in srgb,var(--warn,#E9A23B) 22%,transparent);color:var(--warn,#E9A23B);vertical-align:middle}
 .ax-plan-foot{display:flex;align-items:center;gap:12px;margin-top:10px}.ax-plan-foot .ax-plan-msg{font-size:12px;color:var(--muted)}
 .ax-setup{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.ax-setup .note-line{flex:1;margin:0;min-width:200px;max-width:none;font-size:14px;color:var(--ink)}
+.ax-ehead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.ax-eview button{font-size:13px;padding:7px 14px}
+#energy-ext ampx-studio{--bg:transparent;--surface:var(--high);--surface2:var(--low);--surface3:var(--base);--text:var(--ink);--muted:var(--muted);--line:color-mix(in srgb,var(--muted) 18%,transparent);--nav:var(--low);--good:var(--good);--warn:var(--warn);--bad:var(--bad);--o:var(--hot);--o-deep:var(--accent);--shadow:var(--raised-xs);--ff:'Inter Tight',system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:transparent;padding:0;min-height:0}
 .ax-picks{display:grid;gap:0;margin:12px 0 14px}.ax-pick{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid color-mix(in srgb,var(--muted) 16%,transparent);font-size:13.5px}.ax-pick span{color:var(--muted)}.ax-pick b{font-weight:600;font-variant-numeric:tabular-nums;text-align:right}.ax-pick em{font-style:normal;font-weight:500}.ax-unset{color:var(--muted)}.ax-bad{color:var(--bad,#E26D5A)}
 .ax-more{margin-top:4px}.ax-more>summary{cursor:pointer;list-style:none;color:var(--muted);font-size:13px;padding:10px 2px;display:flex;align-items:center;gap:8px}.ax-more>summary::-webkit-details-marker{display:none}.ax-more>summary::before{content:'›';display:inline-block;transition:transform .2s;font-size:16px}.ax-more[open]>summary::before{transform:rotate(90deg)}
 .note-line{color:var(--muted);font-size:11px;margin-top:8px;max-width:40ch}
@@ -937,6 +941,7 @@ class AmpxHome extends HTMLElement {
     this.queue();
   }
 
+  set narrow(v) { this._narrow = !!v; this.queue(); }
   set hass(hass) {
     if (!hass) return;
     const us = hass.config?.unit_system || {};
@@ -1294,6 +1299,32 @@ class AmpxHome extends HTMLElement {
     return (src.match(/[?&]v=([\w.-]+)/) || [])[1] || 'dev';
   }
   /* Today's battery plan: 30-min cells coloured by action, SoC line on top. */
+  // Today is this panel's own page; Live, Charts and Battery and car are Energy Studio, shown inside it.
+  energyView() {
+    let v = this._eview;
+    if (!v) { try { v = localStorage.getItem('ampx-eview'); } catch (e) { /* private mode */ } }
+    if (!ENERGY_VIEWS.some(x => x[0] === v)) v = 'today';
+    this._eview = v;
+    this.shadowRoot.querySelectorAll('[data-eview]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.eview === v)));
+    const ext = this.$('#energy-ext'), own = v === 'today';
+    this.$('#energy-body').hidden = !own; this.$('#energy-intro').hidden = !own; ext.hidden = own;
+    if (own) return;
+    if (!this._studio) {
+      if (!customElements.get('ampx-studio')) {
+        if (!this._studioLoading) {
+          this._studioLoading = import(globalThis.__ampxStudio || ((document.querySelector('script[src*="ampx-home.js"]')?.src || '/ampx_static/ampx-home.js').replace(/ampx-home\.js/, 'ampx-studio.js')))
+            .then(() => this.queue()).catch(() => { this._studioLoading = null; ext.innerHTML = `<p class="empty">${T('This view could not load. Reload the page.')}</p>`; });
+        }
+        return;
+      }
+      this._studio = document.createElement('ampx-studio');
+      this._studio.toggleAttribute('bare', true);
+      ext.replaceChildren(this._studio);
+    }
+    this._studio.setAttribute('data-theme', this.theme);
+    if (this._hass) this._studio.hass = this._hass;
+    if (this._studio._tab !== v) this._studio.go?.(v);  // Studio tab names match these views
+  }
   // Shown only until the core sensors are picked. One line and one button to the one setup.
   setupCard() {
     if (!this.ampx()?.profile) return '';
@@ -2205,7 +2236,7 @@ class AmpxHome extends HTMLElement {
 
   mount() {
     this.shadowRoot.innerHTML = `<style>${AURA_CSS}</style><main class="aura">
-      <header class="top"><div class="brand"><span class="brand-mark" aria-hidden="true"></span><span id="brand">Home</span></div>
+      <header class="top"><button class="theme ax-hamenu" data-act="ha-menu" aria-label="Home Assistant menu" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><div class="brand"><span class="brand-mark" aria-hidden="true"></span><span id="brand">Home</span></div>
         <nav class="nav" aria-label="${T('Dashboard views')}"><button data-go="home">${T('Home')}</button><button data-go="energy">${T('Energy')}</button><button data-go="weather" hidden>${T('Weather')}</button><button data-go="bins" hidden>${T('Bins')}</button><button data-go="car" hidden>Car</button><button data-go="rooms">${T('Rooms')}</button><button data-go="climate">${T('Climate')}</button><button data-go="heating" hidden>${T('Heating')}</button><button data-go="security">${T('Security')}</button><button data-go="f1" hidden>F1</button></nav>
         <div class="top-right"><span class="connection" id="connection"></span><button class="theme ax-settings" data-act="builder" aria-label="Widgets">${icon('rooms')}</button><button class="theme ax-settings" data-act="hub" aria-label="Settings">${icon('settings')}</button><button class="theme" data-act="theme"></button></div>
       </header>
@@ -2228,7 +2259,7 @@ class AmpxHome extends HTMLElement {
       <section id="climate" class="inner" hidden><h1 class="page-title">${T('Climate')}</h1><p class="intro" id="climate-intro"></p><div id="climate-body"></div></section>
       <section id="heating" class="inner" hidden><h1 class="page-title">${T('Heating')}</h1><p class="intro" id="heating-intro"></p><div id="heating-body"></div></section>
       <section id="weather" class="inner" hidden><h1 class="page-title">${T('Weather')}</h1><p class="intro" id="weather-intro"></p><div id="weather-body"></div></section>
-      <section id="energy" class="inner" hidden><h1 class="page-title">${T('Energy')}</h1><p class="intro" id="energy-intro"></p><div id="energy-body"></div></section>
+      <section id="energy" class="inner" hidden><div class="ax-ehead"><h1 class="page-title">${T('Energy')}</h1><div class="ax-seg ax-eview" role="group" aria-label="${T('Energy views')}">${ENERGY_VIEWS.map(([k,l])=>`<button data-eview="${k}">${T(l)}</button>`).join('')}</div></div><p class="intro" id="energy-intro"></p><div id="energy-body"></div><div id="energy-ext" hidden></div></section>
       <section id="security" class="inner" hidden><h1 class="page-title">${T('Security')}</h1><div id="security-body"></div></section>
       <section id="car" class="inner" hidden><h1 class="page-title" id="car-title">Car</h1><p class="intro" id="car-intro"></p><div id="car-body"></div></section>
       <section id="bins" class="inner" hidden><h1 class="page-title">${T('Bins')}</h1><p class="intro" id="bins-intro"></p><div id="bins-body"></div></section>
@@ -2803,6 +2834,8 @@ class AmpxHome extends HTMLElement {
     const {page} = this.ui;
     this.theme = this.themeMode === 'auto' ? (this.darkQuery.matches ? 'dark' : 'light') : this.themeMode;
     this.root.dataset.theme = this.theme;
+    this._studio?.setAttribute('data-theme', this.theme);
+    { const mb = this.$('.ax-hamenu'); if (mb) mb.hidden = !(this.config?.embedded && this._narrow); }
     this.$('#brand').textContent = this.config?.title || 'Home';
     const online = Boolean(this._hass && this._hass.connected !== false);
     this.$('#connection').toggleAttribute('data-offline',!online);
@@ -3117,6 +3150,7 @@ class AmpxHome extends HTMLElement {
     this.$('#energy-intro').textContent = spike?.summary ? spike.summary : (energy && available(energy) ? T('The house is drawing {p}',{p:this.stateText(energy)}) : T('Usage and costs from your meters'));
     const ax = this.ampxBlocks() + '<div id="ax-now-fallback"></div>';
     const body = ax || (this.block('Meters','bolt',cards ? `<div class="cards">${cards}</div>` : '') + this.block('Devices','device',devices ? `<div class="entity-grid">${devices}</div>` : ''));
+    this.energyView();
     this.setHTML('#energy-body',body || `<p class="empty">${T(this.config?.energy_page || this.config?.energy ? 'None of the entities in “energy_page” were found in Home Assistant.' : 'Add an “energy_page” section to the card configuration.')}</p>`);
     this.placeNow();
   }
@@ -3686,6 +3720,8 @@ class AmpxHome extends HTMLElement {
     if (act && act.startsWith('gd-')) { void this.guardAct(act, button); return; }
     if (act === 'evt-start' || act === 'evt-stop') { void this.evTimer(act === 'evt-start' ? 'start' : 'stop'); return; }
     if (act === 'setup') { this.openSetup(); return; }
+    if (act === 'ha-menu') { this.dispatchEvent(new Event('hass-toggle-menu', {bubbles: true, composed: true})); return; }
+    if (button.dataset.eview) { this._eview = button.dataset.eview; try { localStorage.setItem('ampx-eview', this._eview); } catch (e) { /* private mode */ } this.energyView(); return; }
     if (act === 'hub') { this.openHub(); return; }
     if (act === 'reload') { this._reloaded = true; try { location.reload(true); } catch (e) { location.reload(); } return; }
     if (act === 'builder') { this.openBuilder(); return; }

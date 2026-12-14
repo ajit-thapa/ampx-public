@@ -1,5 +1,14 @@
 # AmpX — changelog
 
+## 0.62.0
+
+- One menu: the sidebar screen is the Aura domu panel only. The AmpX top bar with Home, Energy Studio and Analysis tabs is gone.
+- Energy page has four views: Today, Live, Charts and Battery and car. Live, Charts and Battery and car are Energy Studio in the Aura look; Analysis is under Charts.
+- On a phone, a menu button opens the Home Assistant sidebar.
+- Setup pages ask about 27 folded settings instead of 91. The rest use good defaults or are worked out; values you set before are kept.
+- Battery and grid sign flips are learnt from the sensors, so there is nothing to tick.
+- Briefings use AI on their own when an AI is set up.
+
 ## 0.61.0
 
 - One setup: each sensor is picked once and every screen, tile and feature uses it. Dashboard tiles no longer keep their own copy of the battery, solar, grid, car or charger sensors, sign flips or price levels.

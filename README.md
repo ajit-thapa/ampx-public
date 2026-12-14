@@ -30,7 +30,7 @@ Nothing is tied to one brand. You pick your own entities, rates, time windows, n
 2. Install **AmpX** and restart Home Assistant.
 3. Go to **Settings > Devices & services > Add integration > AmpX**.
 4. Setup looks through your entities and shows what it found: battery, solar, grid, EV, charger, prices, speakers and more. Start with that, or step through each settings page with it filled in. Every page can be skipped.
-5. Open **AmpX** in the sidebar. Home, Energy Studio and Analysis are tabs on one screen.
+5. Open **AmpX** in the sidebar. It has one menu. Energy holds Today, Live, Charts and Battery and car.
 6. To let a voice assistant use AmpX's tools, turn on **AmpX** under *Control Home Assistant* in that assistant's settings.
 
 New installs start in **observe only**: AmpX decides and logs, and sends nothing to the battery or car until you turn it off. The step-by-step guide is in [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md), and common questions are in [docs/FAQ.md](docs/FAQ.md).

@@ -11,6 +11,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     BRIEF_SECTIONS,
+    CONF_AGENT,
     CONF_AUTO_BACKUP,
     CONF_BRIEF_AI,
     CONF_BRIEF_EVENING,
@@ -123,7 +124,9 @@ class Briefing(Feature):
 
     async def deliver(self, kind: str = "morning") -> str:
         text = self.build(kind=kind)
-        if self.brain.opts.get(CONF_BRIEF_AI):
+        # AI wording whenever an AI is set up (a conversation agent or AmpX's gateway); no switch to find
+        if (self.brain.opts.get(CONF_BRIEF_AI) or self.brain.opts.get(CONF_AGENT)
+                or getattr(self.brain, "gateway", None) or getattr(self.brain, "gateway_agent", None)):
             text = await self._polish(text)
         await self.brain.speaker.say(text)
         self.brain.log("briefing", f"{kind} briefing")
