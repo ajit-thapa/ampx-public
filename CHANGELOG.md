@@ -1,5 +1,11 @@
 # AmpX — changelog
 
+## 0.62.1
+
+- Energy page has one row of views: Today, Live, Plan, History, Analysis, Battery, Car and Charger. Energy Studio's own second row of tabs is gone.
+- Charger shows only when a charger sensor is set up.
+- A link inside a view moves the one menu with it.
+
 ## 0.62.0
 
 - One menu: the sidebar screen is the Aura domu panel only. The AmpX top bar with Home, Energy Studio and Analysis tabs is gone.

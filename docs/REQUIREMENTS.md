@@ -101,7 +101,7 @@ rule and shows Hermes's decisions). Shown and switchable in the panel.
 
 ## 9. UI — built
 
-Panel `ampx-app.js` shows only the Home panel (`ampx-home.js`, Aura domu), so there is one menu. Its Energy page switches between Today (its own) and Live, Charts and Battery and car (Energy Studio inside it, themed by Aura; Analysis is under Charts).
+Panel `ampx-app.js` shows only the Home panel (`ampx-home.js`, Aura domu), so there is one menu. Its Energy page has one row of views: Today (its own), then Live, Plan, History, Analysis, Battery, Car and Charger (Energy Studio inside it, themed by Aura, with no tabs of its own).
 Energy Studio `ampx-studio.js`: Now (live flow), Energy (today, tariff, bill, history), Devices (Battery, EV,
 EV, Charger, All), House, Assistant. Battery view adds the Observe-only toggle and the Decision
 journal. Every control saves through `ampx/set_options`, validated in `websocket.CONTROL_OPTIONS`.

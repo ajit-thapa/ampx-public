@@ -25,7 +25,8 @@
  */
 // Ships inside the AmpX integration and loads with its panel; no separate install.
 // Energy has one row of views. The detail views are AmpX's Energy Studio, drawn in this panel's look.
-const ENERGY_VIEWS = [['today','Today'],['now','Live'],['energy','Charts'],['devices','Battery and car']];
+// One row of views on the Energy page. Today is this panel's own; the rest are Energy Studio views shown inside it.
+const ENERGY_VIEWS = [['today','Today'],['now','Live'],['energy/plan','Plan'],['energy/history','History'],['energy/analysis','Analysis'],['devices/battery','Battery'],['devices/ev','Car'],['devices/charger','Charger']];
 const AURA_CSS = `
 .ax-mini{width:100%;height:44px;display:block;margin:6px 0 2px}
 .card-body small svg{width:14px;height:14px;vertical-align:-2px;display:inline}
@@ -422,7 +423,7 @@ button.tile:active,.tile:has(> .room-hit:active){transform:scale(.982)}
 .entity-stale{font-size:9px;letter-spacing:.04em;text-transform:uppercase;padding:1px 5px;border-radius:6px;background:color-mix(in srgb,var(--warn,#E9A23B) 22%,transparent);color:var(--warn,#E9A23B);vertical-align:middle}
 .ax-plan-foot{display:flex;align-items:center;gap:12px;margin-top:10px}.ax-plan-foot .ax-plan-msg{font-size:12px;color:var(--muted)}
 .ax-setup{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.ax-setup .note-line{flex:1;margin:0;min-width:200px;max-width:none;font-size:14px;color:var(--ink)}
-.ax-ehead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.ax-eview button{font-size:13px;padding:7px 14px}
+.ax-ehead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.ax-eview{max-width:100%;overflow-x:auto;scrollbar-width:none}.ax-eview::-webkit-scrollbar{display:none}.ax-eview button{font-size:13px;padding:7px 14px;white-space:nowrap;flex:none}
 #energy-ext ampx-studio{--bg:transparent;--surface:var(--high);--surface2:var(--low);--surface3:var(--base);--text:var(--ink);--muted:var(--muted);--line:color-mix(in srgb,var(--muted) 18%,transparent);--nav:var(--low);--good:var(--good);--warn:var(--warn);--bad:var(--bad);--o:var(--hot);--o-deep:var(--accent);--shadow:var(--raised-xs);--ff:'Inter Tight',system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:transparent;padding:0;min-height:0}
 .ax-picks{display:grid;gap:0;margin:12px 0 14px}.ax-pick{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid color-mix(in srgb,var(--muted) 16%,transparent);font-size:13.5px}.ax-pick span{color:var(--muted)}.ax-pick b{font-weight:600;font-variant-numeric:tabular-nums;text-align:right}.ax-pick em{font-style:normal;font-weight:500}.ax-unset{color:var(--muted)}.ax-bad{color:var(--bad,#E26D5A)}
 .ax-more{margin-top:4px}.ax-more>summary{cursor:pointer;list-style:none;color:var(--muted);font-size:13px;padding:10px 2px;display:flex;align-items:center;gap:8px}.ax-more>summary::-webkit-details-marker{display:none}.ax-more>summary::before{content:'›';display:inline-block;transition:transform .2s;font-size:16px}.ax-more[open]>summary::before{transform:rotate(90deg)}
@@ -1300,12 +1301,19 @@ class AmpxHome extends HTMLElement {
   }
   /* Today's battery plan: 30-min cells coloured by action, SoC line on top. */
   // Today is this panel's own page; Live, Charts and Battery and car are Energy Studio, shown inside it.
+  markEview(v) {
+    const hasCharger = !!this.profileAt('charger.power');
+    this.shadowRoot.querySelectorAll('[data-eview]').forEach(b => {
+      b.setAttribute('aria-pressed', String(b.dataset.eview === v));
+      if (b.dataset.eview === 'devices/charger') b.hidden = !hasCharger && v !== 'devices/charger';
+    });
+  }
   energyView() {
     let v = this._eview;
     if (!v) { try { v = localStorage.getItem('ampx-eview'); } catch (e) { /* private mode */ } }
     if (!ENERGY_VIEWS.some(x => x[0] === v)) v = 'today';
     this._eview = v;
-    this.shadowRoot.querySelectorAll('[data-eview]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.eview === v)));
+    this.markEview(v);
     const ext = this.$('#energy-ext'), own = v === 'today';
     this.$('#energy-body').hidden = !own; this.$('#energy-intro').hidden = !own; ext.hidden = own;
     if (own) return;
@@ -1319,11 +1327,13 @@ class AmpxHome extends HTMLElement {
       }
       this._studio = document.createElement('ampx-studio');
       this._studio.toggleAttribute('bare', true);
+      // a link inside Studio moved it to another view: keep the one menu in step
+      this._studio.addEventListener('ampx-view', e => { this._eview = e.detail; try { localStorage.setItem('ampx-eview', e.detail); } catch (err) { /* private mode */ } this.markEview(e.detail); });
       ext.replaceChildren(this._studio);
     }
     this._studio.setAttribute('data-theme', this.theme);
     if (this._hass) this._studio.hass = this._hass;
-    if (this._studio._tab !== v) this._studio.go?.(v);  // Studio tab names match these views
+    if (this._studio._key?.() !== v) this._studio.go?.(v);  // the view keys are Studio's own
   }
   // Shown only until the core sensors are picked. One line and one button to the one setup.
   setupCard() {

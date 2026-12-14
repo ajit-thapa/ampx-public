@@ -331,6 +331,7 @@ class AmpXStudio extends HTMLElement {
     if (sub) this._sub[tab] = sub;
     try { localStorage.setItem("ampx-studio-tab", tab); localStorage.setItem("ampx-studio-sub", JSON.stringify(this._sub)); } catch (e) { /* ignore */ }
     this._render();
+    if (this.hasAttribute("bare")) this.dispatchEvent(new CustomEvent("ampx-view", { detail: this._key() }));
     this._fetchFor(true);
     try { this._root.querySelector("#view").scrollIntoView({ block: "start" }); } catch (e) { /* ignore */ }
   }
@@ -353,7 +354,7 @@ class AmpXStudio extends HTMLElement {
       "energy/today": () => this._viewToday(), "energy/analysis": () => `<div id="ana-slot"></div>`, "energy/plan": () => this._viewPlan(), "energy/history": () => this._viewAnalytics(), "energy/compare": () => this._viewCompare(),
       "devices/battery": () => this._viewBattery(), "devices/ev": () => this._viewEv(), "devices/charger": () => this._viewCharger(), "devices/all": () => this._viewDevices(),
     };
-    const sn = subs && this._tab !== "assistant" ? `<nav class="subnav" aria-label="${esc(this._tab)} sections">${subs.map(([s2, l]) => `<button data-sub="${s2}" class="${this._subOf(this._tab) === s2 ? "on" : ""}">${l}</button>`).join("")}</nav>` : "";
+    const sn = subs && this._tab !== "assistant" && !this.hasAttribute("bare") ? `<nav class="subnav" aria-label="${esc(this._tab)} sections">${subs.map(([s2, l]) => `<button data-sub="${s2}" class="${this._subOf(this._tab) === s2 ? "on" : ""}">${l}</button>`).join("")}</nav>` : "";
     view.innerHTML = sn + (this._tab === "assistant" ? this._viewAssistant() : views[k]());
     view.querySelectorAll("[data-sub]").forEach(b => b.onclick = () => this._go(this._tab, b.dataset.sub));
     view.querySelectorAll("[data-go]").forEach(b => b.onclick = () => this._go(b.dataset.go));
