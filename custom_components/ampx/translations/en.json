@@ -726,6 +726,7 @@
         "agl": "AGL",
         "globird": "GloBird",
         "amber": "Amber",
+        "localvolts": "Localvolts",
         "origin": "Origin",
         "energyaustralia": "EnergyAustralia",
         "red": "Red Energy",

@@ -154,10 +154,12 @@ RULES: dict[str, Rule] = {
     CONF_EV_PLUG_SWITCH: Rule(("switch",), match=w("ev", "car", "charger", "garage") + r".*(plug|socket|outlet)|(plug|socket|outlet).*" + w("ev", "car", "charger")),
     CONF_HOLIDAYS: Rule(("calendar",), match=r"holiday"),
     # Tariff (live price retailers)
-    CONF_PRICE_BUY: Rule(("sensor",), match=r"general_price|import_price|buy_price|current_price|electricity_price",
-                         avoid=r"forecast|feed|export|sell|descriptor|spike", prefer=r"general_price"),
+    # Amber names its sensors general_price and feed_in_price; Localvolts import_cost_flex_up and
+    # export_price_flex_up (flex down is the price for using less, not the live rate).
+    CONF_PRICE_BUY: Rule(("sensor",), match=r"general_price|import_price|import_cost_flex|buy_price|current_price|electricity_price",
+                         avoid=r"forecast|feed|export|sell|descriptor|spike|flex_down", prefer=r"general_price|flex_up"),
     CONF_PRICE_SELL: Rule(("sensor",), match=r"feed_in_price|export_price|sell_price|feed.?in.?tariff",
-                          avoid=r"forecast|descriptor|spike", prefer=r"feed_in_price"),
+                          avoid=r"forecast|descriptor|spike|flex_down", prefer=r"feed_in_price|flex_up"),
     # Live price rules
     CONF_EXPORT_LIMIT: Rule(("number",), match=r"export.*(limit|power)|feed.?in.*limit|grid.*export", avoid=CAR + r"|charger"),
     # Grid and storm guard

@@ -85,6 +85,21 @@ def test_live_prices_pick_the_live_plan():
     assert CONF_TARIFF_TYPE not in discover([e for e in HOME if "amber" not in e.entity_id])
 
 
+LOCALVOLTS = [
+    Ent("sensor.localvolts_nmi_4103_import_cost_flex_down", "Import Cost (flex down)", "", "$/kWh"),
+    Ent("sensor.localvolts_nmi_4103_import_cost_flex_up", "Import Cost (flex up)", "", "$/kWh"),
+    Ent("sensor.localvolts_nmi_4103_export_price_flex_down", "Export Price (flex down)", "", "$/kWh"),
+    Ent("sensor.localvolts_nmi_4103_export_price_flex_up", "Export Price (flex up)", "", "$/kWh"),
+    Ent("sensor.daily_import_cost", "Import cost today", "monetary", "AUD"),
+]
+
+
+def test_localvolts_prices_pick_flex_up():
+    found = discover(LOCALVOLTS)
+    assert found[CONF_PRICE_BUY] == "sensor.localvolts_nmi_4103_import_cost_flex_up"
+    assert found[CONF_PRICE_SELL] == "sensor.localvolts_nmi_4103_export_price_flex_up"
+    assert found[CONF_TARIFF_TYPE] == "dynamic"
+
 def test_controls_voice_house_and_dashboard():
     found = discover(HOME)
     assert found[CONF_MODE] == "select.sigen_ems_work_mode"

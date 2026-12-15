@@ -367,12 +367,16 @@ Interval = tuple[datetime, datetime, float]  # start, end, cents per kWh
 
 def to_cents(value: Any, unit: str | None = None) -> float | None:
     """A price in cents per kWh. Units with a $ (or a bare number under 3, which can only be
-    dollars for a household price) are dollars; c/kWh and ¢ are cents."""
+    dollars for a household price) are dollars; c/kWh and ¢ are cents. Per-MWh prices (AEMO
+    wholesale spot, $/MWh) are scaled down to per kWh."""
     try:
         v = float(value)
     except (TypeError, ValueError):
         return None
     u = (unit or "").lower()
+    if "mwh" in u:
+        per_kwh = v / 1000
+        return per_kwh if u.startswith(("c", "¢")) else per_kwh * 100
     if "$" in u or "aud" in u or "eur" in u or "gbp" in u or "usd" in u:
         return v * 100
     if "c" in u or "¢" in u:

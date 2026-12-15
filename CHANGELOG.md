@@ -1,5 +1,11 @@
 # AmpX — changelog
 
+## Unreleased
+
+- Localvolts is a retailer choice, with live prices. Setup finds its flex up import and export price sensors.
+- Wholesale prices in $/MWh (AEMO spot) are read as cents per kWh, not 100 times too high.
+- Brought over from Voltiq, which this replaces for Home Assistant.
+
 ## 0.62.1
 
 - Energy page has one row of views: Today, Live, Plan, History, Analysis, Battery, Car and Charger. Energy Studio's own second row of tabs is gone.
