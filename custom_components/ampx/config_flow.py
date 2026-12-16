@@ -68,6 +68,8 @@ SECTIONS: dict[str, dict[str, Any]] = {
         CONF_INFLUX_ORG: sel.TextSelector(),
         CONF_INFLUX_BUCKET: sel.TextSelector(),
         CONF_INFLUX_TOKEN: sel.TextSelector(sel.TextSelectorConfig(type=sel.TextSelectorType.PASSWORD)),
+        CONF_CLOUD_URL: sel.TextSelector(sel.TextSelectorConfig(type=sel.TextSelectorType.URL)),
+        CONF_CLOUD_TOKEN: sel.TextSelector(sel.TextSelectorConfig(type=sel.TextSelectorType.PASSWORD)),
     },
     "house": {
         CONF_AI_TASK: _entity("ai_task"),

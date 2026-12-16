@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New: AmpX Cloud sync, off by default. Paste a link address and token under Assistant, Long history, and AmpX sends live solar, house, grid and battery power, battery level and prices to the AmpX Cloud web app. Plain http only on your local network; a removed link stops it.
 - Localvolts is a retailer choice, with live prices. Setup finds its flex up import and export price sensors.
 - Wholesale prices in $/MWh (AEMO spot) are read as cents per kWh, not 100 times too high.
 - Brought over from Voltiq, which this replaces for Home Assistant.
