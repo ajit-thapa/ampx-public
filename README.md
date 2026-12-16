@@ -58,6 +58,8 @@ Energy actions are off by default, Autopilot starts in advise mode, and live pri
 
 AmpX runs inside Home Assistant and sends no data anywhere unless you set it up to: the AI gateway you choose, InfluxDB, the optional AmpX Cloud web app, your phone notifications, and your own speakers. Photos and memory stay under `<config>/ampx/` and in Home Assistant's storage. Details are in [docs/PRIVACY.md](docs/PRIVACY.md).
 
+The `cloud/` folder holds AmpX Cloud, an optional web dashboard and backend that you host yourself (Supabase and Railway). It is not part of the integration and HACS does not install it; see [cloud/README.md](cloud/README.md).
+
 ## AI gateway (built in)
 
 AmpX can talk directly to any OpenAI-compatible server: [OmniRoute](https://github.com/diegosouzapw/OmniRoute), LiteLLM, Ollama, vLLM, LM Studio, or anything else that exposes `/v1`. You don't need a separate integration.
