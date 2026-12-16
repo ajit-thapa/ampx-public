@@ -12,6 +12,7 @@ import Devices from './tabs/Devices';
 import Automations from './tabs/Automations';
 import { Earnings, Alerts, AIAdvisor, SettingsTab, Help } from './tabs/Tabs';
 import Billing from './tabs/Billing';
+import ResetPassword from './pages/ResetPassword';
 import { Spinner } from './components/UI';
 import { T, fp, getTier } from './constants';
 
@@ -150,7 +151,7 @@ const NAV_LABEL: Record<string, string> = {
 };
 
 function AppShell() {
-  const { user, profile, loading: authLoading } = useAuth();
+  const { user, profile, loading: authLoading, recovery } = useAuth();
   const { systemState, alerts, loading: appLoading } = useApp();
   // Coming back from Stripe checkout opens the plan page.
   const [tab, setTab] = useState(() => new URLSearchParams(window.location.search).has('billing') ? 'plan' : 'dashboard');
@@ -177,6 +178,7 @@ function AppShell() {
   );
 
   if (!user) return <Auth />;
+  if (recovery) return <ResetPassword />;
 
   // Show setup wizard when profile is missing (trigger didn't fire / schema not applied)
   // or when setup hasn't been completed yet.

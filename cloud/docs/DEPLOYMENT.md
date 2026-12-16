@@ -72,7 +72,7 @@ VITE_PRO_PRICE_MONTHLY=              # build time, shown on the plan page
 VITE_PRO_PRICE_YEARLY=
 ```
 
-Run both files in `cloud/supabase/migrations/` in order (the second adds billing tables).
+Run every file in `cloud/supabase/migrations/` in order (later ones add billing and Home Assistant links).
 
 3. Railway reads `cloud/railway.toml` and builds `cloud/Dockerfile` automatically.
 

@@ -5,8 +5,8 @@ What has to be true before AmpX Cloud takes money. The code side is in this fold
 ## Decide
 
 - [ ] **Price.** Suggested starting point: A$6 a month or A$60 a year for Pro. Set it in Stripe, then copy the labels into `VITE_PRO_PRICE_MONTHLY` / `VITE_PRO_PRICE_YEARLY`.
-- [ ] **Free trial or not.** Stripe can add one to the price (no code change).
-- [ ] **What Pro is.** Today Pro adds push, webhook and email alerts, advisor tips and 12 months of history. Pro is much stronger once the Home Assistant sync lands (see ../README.md), because hosted users then get device data and automations.
+- [ ] **Free trial or not.** Set `STRIPE_TRIAL_DAYS` (suggested 14); it only applies to people who have never subscribed.
+- [ ] **What Pro is.** Today Pro adds push, webhook and email alerts, advisor tips and 12 months of history. Hosted Pro gets live device data once the AmpX integration's cloud sync is linked (see ../README.md).
 
 ## Business and legal (Australia)
 
@@ -23,12 +23,12 @@ What has to be true before AmpX Cloud takes money. The code side is in this fold
 - [ ] Product "AmpX Pro" with a monthly price (and a yearly one if offered). Put the price ids in `STRIPE_PRICE_PRO_MONTHLY` / `STRIPE_PRICE_PRO_YEARLY`.
 - [ ] Customer portal turned on (Settings → Billing → Customer portal): allow cancelling and updating the card.
 - [ ] Webhook endpoint `https://<your app>/api/billing/webhook` with these events: `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `customer.subscription.paused`, `customer.subscription.resumed`. Put its signing secret in `STRIPE_WEBHOOK_SECRET`.
-- [ ] Test the whole loop in test mode: upgrade with card 4242 4242 4242 4242, check the plan page says Pro, cancel in the portal, check it drops back to Free at the period end.
+- [ ] Test the whole loop in test mode, including account deletion with an active subscription: upgrade with card 4242 4242 4242 4242, check the plan page says Pro, cancel in the portal, check it drops back to Free at the period end.
 - [ ] Then switch to live keys.
 
 ## Hosting
 
-- [ ] New Supabase project `ampx-cloud`; run both migrations in `supabase/migrations/` in order; turn on Realtime for `system_state`, `alerts`, `price_history`.
+- [ ] New Supabase project `ampx-cloud`; run all migrations in `supabase/migrations/` in order; turn on Realtime for `system_state`, `alerts`, `price_history`.
 - [ ] Supabase Auth: set the Site URL and redirect URLs to `APP_URL`; turn on email confirmation; set up a custom SMTP sender so sign-up emails aren't rate limited.
 - [ ] Railway service with Root Directory `cloud`; set the variables in `.env.example`; set `APP_URL`.
 - [ ] Leave `DEVICE_USER_IDS` empty on the public service.
@@ -36,3 +36,8 @@ What has to be true before AmpX Cloud takes money. The code side is in this fold
 - [ ] Watch costs: Supabase and Railway both start free or cheap, then charge by usage. The backend polls every user's prices every `POLL_INTERVAL` seconds, so raise it (60 to 300) on the public service.
 - [ ] Error monitoring and uptime checks on `/api/health`.
 - [ ] Backups: Supabase daily backups need a paid plan.
+
+## Before launch, in the app
+
+- [ ] Sign up, confirm email, reset password, link a Home Assistant, upgrade, export data, delete the account: all on the live URL.
+- [ ] Support email and links to terms and privacy visible on the sign-in page (`VITE_TERMS_URL`, `VITE_PRIVACY_URL`).

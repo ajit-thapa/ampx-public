@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import secrets
 import time
 from datetime import UTC, datetime
 
@@ -20,6 +21,8 @@ PLANS: dict[str, dict] = {
         "notifications": False,  # push, webhook and email alerts
         "advisor": False,  # scheduled advisor tips
         "history_days": 7,  # price history kept
+        "homes": 1,  # linked Home Assistant installs
+        "sync_seconds": 300,  # shortest gap between syncs from Home Assistant
     },
     "pro": {
         "label": "Pro",
@@ -27,6 +30,8 @@ PLANS: dict[str, dict] = {
         "notifications": True,
         "advisor": True,
         "history_days": 365,
+        "homes": 5,
+        "sync_seconds": 30,
     },
 }
 
@@ -136,3 +141,33 @@ def checkout_link(event: dict) -> dict | None:
 def is_newer(row: dict, stored: dict | None) -> bool:
     """Stripe can deliver events out of order; ignore one older than what we already applied."""
     return not stored or int(row.get("last_event_at") or 0) >= int(stored.get("last_event_at") or 0)
+
+
+def trial_days(sub: dict | None, configured: int) -> int:
+    """Offer the trial only to someone who has never had a subscription."""
+    return configured if configured > 0 and not (sub or {}).get("stripe_subscription_id") else 0
+
+
+# ─── HOME ASSISTANT LINK TOKENS ───────────────────────────────
+TOKEN_PREFIX = "ampx_"
+
+
+def new_home_token() -> str:
+    """A random token for one Home Assistant install. Only its hash is stored."""
+    return TOKEN_PREFIX + secrets.token_urlsafe(32)
+
+
+def hash_token(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def looks_like_home_token(token: str) -> bool:
+    return token.startswith(TOKEN_PREFIX) and 30 <= len(token) <= 100
+
+
+def sync_allowed(last_sync: float | None, plan: str, now: float) -> tuple[bool, int]:
+    """Whether a sync may be applied now, and how long the integration should wait before the next one."""
+    gap = limits(plan)["sync_seconds"]
+    if last_sync is None or now - last_sync >= gap * 0.9:  # a little slack for clock jitter
+        return True, gap
+    return False, int(gap - (now - last_sync)) + 1

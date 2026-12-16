@@ -17,8 +17,16 @@ const FEATURES: Array<[string, boolean, boolean]> = [
   ['Price history', true, true],
   ['Push, webhook and email alerts', false, true],
   ['Advisor tips every few minutes', false, true],
+  ['Linked Home Assistant installs', true, true],
   ['Automation rules (self-hosted devices)', true, true],
 ];
+
+// Per-plan wording for rows whose amount differs.
+const DETAIL: Record<string, [string, string]> = {
+  'Price history': ['Price history (7 days)', 'Price history (12 months)'],
+  'Linked Home Assistant installs': ['1 Home Assistant, syncs every 5 minutes', 'Up to 5 Home Assistants, sync every 30 seconds'],
+  'Automation rules (self-hosted devices)': ['Automation rules on self-hosted devices: 1', 'Automation rules on self-hosted devices: unlimited'],
+};
 
 function Row({ label, on }: { label: string; on: boolean }) {
   return (
@@ -56,7 +64,6 @@ export default function Billing() {
   );
 
   const pro = billing.plan === 'pro';
-  const freeLimit = billing.limits.automations;
   const renews = billing.current_period_end ? new Date(billing.current_period_end).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' }) : null;
 
   return (
@@ -68,14 +75,14 @@ export default function Billing() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16 }}>
         <Card title="FREE" sub="A$0" accent={pro ? undefined : T.amber}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {FEATURES.map(([l, free]) => <Row key={l} label={l === 'Price history' ? 'Price history (7 days)' : l === 'Automation rules (self-hosted devices)' ? `${l}: ${freeLimit ?? 1}` : l} on={free} />)}
+            {FEATURES.map(([l, free]) => <Row key={l} label={DETAIL[l]?.[0] ?? l} on={free} />)}
           </div>
           {!pro && <div style={{ marginTop: 16 }}><Badge color={T.amber}>Your plan</Badge></div>}
         </Card>
 
         <Card title="PRO" sub={[PRICE_MONTH && `${PRICE_MONTH}/month`, PRICE_YEAR && `${PRICE_YEAR}/year`].filter(Boolean).join(' or ') || 'Pro'} accent={pro ? T.amber : undefined}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {FEATURES.map(([l, , p]) => <Row key={l} label={l === 'Price history' ? 'Price history (12 months)' : l === 'Automation rules (self-hosted devices)' ? `${l}: unlimited` : l} on={p} />)}
+            {FEATURES.map(([l, , p]) => <Row key={l} label={DETAIL[l]?.[1] ?? l} on={p} />)}
           </div>
           <div style={{ display: 'flex', gap: 8, marginTop: 16, flexWrap: 'wrap' }}>
             {pro ? (
@@ -85,7 +92,8 @@ export default function Billing() {
               </>
             ) : (
               <>
-                {billing.intervals.includes('month') && <Btn disabled={busy} onClick={() => go('checkout', 'month')}>Upgrade monthly</Btn>}
+                {billing.trial_days > 0 && <div style={{ width: '100%', color: T.green, fontSize: 12, fontFamily: T.sans }}>Try Pro free for {billing.trial_days} days. Cancel before it ends and you pay nothing.</div>}
+                {billing.intervals.includes('month') && <Btn disabled={busy} onClick={() => go('checkout', 'month')}>{billing.trial_days > 0 ? 'Start free trial' : 'Upgrade monthly'}</Btn>}
                 {billing.intervals.includes('year') && <Btn variant="secondary" disabled={busy} onClick={() => go('checkout', 'year')}>Upgrade yearly</Btn>}
               </>
             )}

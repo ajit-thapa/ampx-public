@@ -5,6 +5,7 @@ import { T, fp, getTier } from '../constants';
 import { Card, Badge, Btn, Input, Select, Spinner } from '../components/UI';
 import { useApp } from '../context/AppContext';
 import { apiFetch } from '../lib/api';
+import { HomeAssistantLink, AccountData } from '../components/AccountCards';
 
 // ─── EARNINGS ─────────────────────────────────────────────────
 export function Earnings() {
@@ -297,6 +298,8 @@ export function SettingsTab() {
               <span style={{ color: backendOnline ? T.green : T.red, fontSize: 12, fontFamily: T.font }}>{backendOnline ? 'Backend online' : 'Backend offline'}</span>
             </div>
           </Card>
+          <HomeAssistantLink base={sv('backend_url') ? String(sv('backend_url')).replace(/\/$/, '') : ''} />
+          <AccountData base={sv('backend_url') ? String(sv('backend_url')).replace(/\/$/, '') : ''} />
         </div>
       </div>
     </div>

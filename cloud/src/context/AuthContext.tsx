@@ -8,6 +8,8 @@ interface AuthContextValue {
   profile: Profile | null;
   loading: boolean;
   refreshProfile: () => Promise<void>;
+  recovery: boolean;            // signed in from a password reset link; ask for a new password
+  clearRecovery: () => void;
 }
 
 const AuthContext = createContext<AuthContextValue>({
@@ -15,12 +17,15 @@ const AuthContext = createContext<AuthContextValue>({
   profile: null,
   loading: true,
   refreshProfile: async () => undefined,
+  recovery: false,
+  clearRecovery: () => undefined,
 });
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser]       = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [recovery, setRecovery] = useState(false);
 
   const loadProfile = async (userId: string) => {
     try {
@@ -61,7 +66,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (_event, session) => {
+      async (event, session) => {
+        if (event === 'PASSWORD_RECOVERY') setRecovery(true);
         const u = session?.user ?? null;
         setUser(u);
         try {
@@ -83,7 +89,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const refreshProfile = async () => { if (user) await loadProfile(user.id); };
 
   return (
-    <AuthContext.Provider value={{ user, profile, loading, refreshProfile }}>
+    <AuthContext.Provider value={{ user, profile, loading, refreshProfile, recovery, clearRecovery: () => setRecovery(false) }}>
       {children}
     </AuthContext.Provider>
   );

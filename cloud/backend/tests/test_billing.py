@@ -9,6 +9,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from billing import (  # noqa: E402
     SignatureError,
+    hash_token,
+    looks_like_home_token,
+    new_home_token,
+    sync_allowed,
+    trial_days,
     checkout_link,
     is_newer,
     plan_of,
@@ -105,3 +110,23 @@ def test_out_of_order_events_ignored():
     assert is_newer({"last_event_at": 200}, {"last_event_at": 100})
     assert not is_newer({"last_event_at": 100}, {"last_event_at": 200})
     assert is_newer({"last_event_at": 1}, None)
+
+
+def test_trial_only_for_new_subscribers():
+    assert trial_days(None, 14) == 14
+    assert trial_days({"stripe_customer_id": "cus_1"}, 14) == 14
+    assert trial_days({"stripe_subscription_id": "sub_1"}, 14) == 0
+    assert trial_days(None, 0) == 0
+
+
+def test_home_tokens():
+    a, b = new_home_token(), new_home_token()
+    assert a != b and looks_like_home_token(a)
+    assert hash_token(a) == hash_token(a) and hash_token(a) != hash_token(b) and a not in hash_token(a)
+    assert not looks_like_home_token("eyJhbGciOi.jwt.token")
+
+
+def test_sync_rate_by_plan():
+    assert sync_allowed(None, "free", 1000) == (True, 300)
+    assert sync_allowed(900, "free", 1000) == (False, 201)
+    assert sync_allowed(960, "pro", 1000) == (True, 30)

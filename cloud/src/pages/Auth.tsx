@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Zap, Mail, Lock, User, Eye, EyeOff, AlertCircle, ChevronDown, CheckCircle2, XCircle, Loader2 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { signIn, signUp } from '../lib/supabase';
+import { signIn, signUp, supabase } from '../lib/supabase';
 import { T } from '../constants';
 
 // ─── Helpers ──────────────────────────────────────────────────
@@ -12,6 +12,12 @@ function getSaved() {
     key: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || localStorage.getItem('sb_key') || '',
   };
 }
+
+// A hosted build has the database baked in, so customers never see the connection panel.
+const HOSTED = !!(import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY);
+const PRICE_MONTH = import.meta.env.VITE_PRO_PRICE_MONTHLY as string | undefined;
+const TERMS_URL = import.meta.env.VITE_TERMS_URL as string | undefined;
+const PRIVACY_URL = import.meta.env.VITE_PRIVACY_URL as string | undefined;
 
 type ConnStatus = 'idle' | 'testing' | 'connected' | 'failed';
 
@@ -195,6 +201,7 @@ export default function Auth() {
   const [error, setError]       = useState('');
   const [loading, setLoading]   = useState(false);
   const [done, setDone]         = useState(false);
+  const [notice, setNotice]     = useState('');
   const [dbReady, setDbReady]   = useState(() => {
     const saved = getSaved();
     return !!(saved.url && saved.key);
@@ -214,6 +221,13 @@ export default function Auth() {
     window.history.replaceState(null, '', window.location.pathname);
   }, []);
 
+  const forgot = async () => {
+    setError(''); setNotice('');
+    if (!email.includes('@')) { setError('Enter your email address first.'); return; }
+    const { error: err } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
+    if (err) setError(err.message); else setNotice('If that email has an account, a reset link is on its way.');
+  };
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!dbReady) return;
@@ -232,7 +246,7 @@ export default function Auth() {
     } catch (err) {
       const msg = (err as Error).message || 'Authentication failed';
       if (msg.includes('Email not confirmed')) {
-        setError('Email not confirmed. Check your inbox or disable email confirmation in Supabase → Auth → Settings.');
+        setError(HOSTED ? 'Please confirm your email first. Check your inbox for the link.' : 'Email not confirmed. Check your inbox or disable email confirmation in Supabase → Auth → Settings.');
       } else if (msg.includes('Invalid login credentials')) {
         setError('Invalid email or password.');
       } else {
@@ -276,8 +290,8 @@ export default function Auth() {
             </div>
           </div>
 
-          {/* Database connection — always visible */}
-          <DbSection onConnected={() => setDbReady(true)} />
+          {/* Database connection — self-hosted builds only */}
+          {!HOSTED && <DbSection onConnected={() => setDbReady(true)} />}
 
           {/* Divider */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 20 }}>
@@ -302,6 +316,13 @@ export default function Auth() {
               </div>
             )}
 
+            {mode === 'login' && dbReady && (
+              <div style={{ textAlign: 'right', marginBottom: 10 }}>
+                <button type="button" onClick={forgot} style={{ background: 'none', border: 'none', color: T.muted, cursor: 'pointer', fontSize: 11, fontFamily: T.sans }}>Forgot password?</button>
+              </div>
+            )}
+            {notice && <div style={{ color: T.green, fontSize: 12, fontFamily: T.sans, marginBottom: 10 }}>{notice}</div>}
+
             {error && (
               <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, background: `${T.red}15`, border: `1px solid ${T.red}40`, borderRadius: 8, padding: '10px 14px', marginBottom: 12 }}>
                 <AlertCircle size={14} color={T.red} style={{ flexShrink: 0, marginTop: 1 }} />
@@ -325,6 +346,21 @@ export default function Auth() {
             </button>
           </div>
         </div>
+
+        {HOSTED && (
+          <div style={{ marginTop: 16, background: T.surface, border: `1px solid ${T.border}`, borderRadius: 16, padding: '18px 22px', color: T.muted, fontSize: 12, lineHeight: 1.6 }}>
+            <div style={{ color: T.text, fontWeight: 700, fontSize: 13, marginBottom: 6 }}>Know what your power costs, live</div>
+            <div><b style={{ color: T.text }}>Free:</b> live prices, dashboard, in-app alerts, 7 days of history, one linked Home Assistant.</div>
+            <div><b style={{ color: T.amber }}>Pro{PRICE_MONTH ? ` ${PRICE_MONTH}/month` : ''}:</b> push, webhook and email alerts, advisor tips, 12 months of history, up to 5 homes, faster sync.</div>
+            {(TERMS_URL || PRIVACY_URL) && (
+              <div style={{ marginTop: 8, fontSize: 11 }}>
+                {TERMS_URL && <a href={TERMS_URL} style={{ color: T.muted }}>Terms</a>}
+                {TERMS_URL && PRIVACY_URL && ' · '}
+                {PRIVACY_URL && <a href={PRIVACY_URL} style={{ color: T.muted }}>Privacy</a>}
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

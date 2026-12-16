@@ -17,7 +17,7 @@ import httpx
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from dotenv import load_dotenv
@@ -70,6 +70,9 @@ STRIPE_SECRET_KEY     = os.getenv("STRIPE_SECRET_KEY", "")
 STRIPE_WEBHOOK_SECRET = os.getenv("STRIPE_WEBHOOK_SECRET", "")
 STRIPE_PRICES = {"month": os.getenv("STRIPE_PRICE_PRO_MONTHLY", ""), "year": os.getenv("STRIPE_PRICE_PRO_YEARLY", "")}
 STRIPE_AUTOMATIC_TAX  = os.getenv("STRIPE_AUTOMATIC_TAX", "false").lower() == "true"
+STRIPE_TRIAL_DAYS     = int(os.getenv("STRIPE_TRIAL_DAYS", "0"))
+RATE_LIMIT_PER_MIN    = int(os.getenv("RATE_LIMIT_PER_MIN", "120"))   # per client address, all /api routes
+SYNC_FRESH_SECONDS    = 900   # a home that synced this recently is the source of device data
 BILLING_ENABLED = bool(STRIPE_SECRET_KEY)   # without a Stripe key (self-hosted) everyone gets Pro
 PRO_PRICE_IDS   = {p for p in STRIPE_PRICES.values() if p}
 STRIPE_API      = "https://api.stripe.com/v1"
@@ -655,9 +658,16 @@ async def run_autos(uid: str, s: dict, prices: dict, nv: dict, sg: dict, plan: s
         break  # first match wins
 
 # ─── MAIN POLL ────────────────────────────────────────────────
-async def poll_user(s: dict, plan: str = "pro") -> None:
+async def poll_user(s: dict, plan: str = "pro", synced: bool = False) -> None:
     uid = s["user_id"]; st = gs(uid)
     prices = await fetch_prices(s)
+    if synced:
+        # Home Assistant sends device data and totals; only keep prices fresh here.
+        if prices:
+            await sb_upsert("system_state", {"user_id": uid, **_price_fields(prices),
+                                             "updated_at": datetime.now().isoformat()}, "user_id")
+            await sb_insert("price_history", {"user_id": uid, **_price_fields(prices), "recorded_at": datetime.now().isoformat()})
+        return
     if uid not in DEVICE_USER_IDS:
         # Shared deployment: prices only. Device data will arrive from the Home Assistant integration.
         sg = {"status": "not_connected"}; nv = {"status": "not_connected"}
@@ -756,6 +766,16 @@ _SETTINGS_SELECT = (
         "poll_interval"
     )
 
+def _price_fields(prices: dict) -> dict:
+    return {"import_price": prices.get("import_price", 0), "feedin_price": prices.get("feedin_price", 0),
+            "renewables": prices.get("renewables", 0), "descriptor": prices.get("descriptor", "neutral"),
+            "spike": prices.get("spike", False), "source": prices.get("source", "unknown")}
+
+async def synced_users() -> set:
+    since = (datetime.now(timezone.utc) - timedelta(seconds=SYNC_FRESH_SECONDS)).isoformat()
+    rows = await sb_get("homes", {"select": "user_id", "last_seen_at": f"gte.{since}"})
+    return {r["user_id"] for r in rows}
+
 async def poll_all(only_uid: Optional[str] = None) -> None:
     if not SUPABASE_URL or not SUPABASE_KEY:
         log.warning("Supabase not configured"); return
@@ -764,7 +784,9 @@ async def poll_all(only_uid: Optional[str] = None) -> None:
     users = await sb_get("settings", params)
     if not users: log.info("No users configured"); return
     plans = await plan_map()
-    results = await asyncio.gather(*[poll_user(u, _plan(plans, u["user_id"])) for u in users], return_exceptions=True)
+    synced = await synced_users()
+    results = await asyncio.gather(*[poll_user(u, _plan(plans, u["user_id"]), u["user_id"] in synced) for u in users],
+                                   return_exceptions=True)
     for i,r in enumerate(results):
         if isinstance(r,Exception): log.error(f"Poll error [{users[i]['user_id'][:8]}]: {r}")
     if ws_clients:
@@ -816,6 +838,32 @@ app.add_middleware(
     allow_methods=["GET", "POST"],
     allow_headers=["Authorization", "Content-Type"],
 )
+
+_hits: Dict[str, List[float]] = {}
+
+@app.middleware("http")
+async def guard(request: Request, call_next):
+    """Per-address rate limit on /api, and standard security headers on every response."""
+    path = request.url.path
+    if path.startswith("/api/") and path not in ("/api/health", "/api/billing/webhook"):
+        ip = (request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+              or (request.client.host if request.client else "?"))
+        now = _time.time()
+        recent = [t for t in _hits.get(ip, []) if now - t < 60]
+        if len(recent) >= RATE_LIMIT_PER_MIN:
+            return JSONResponse({"detail": "Too many requests"}, status_code=429, headers={"Retry-After": "30"})
+        recent.append(now); _hits[ip] = recent
+        if len(_hits) > 20000: _hits.clear()
+    resp = await call_next(request)
+    resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+    resp.headers.setdefault("X-Frame-Options", "DENY")
+    resp.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    resp.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    if request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https":
+        resp.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    if path.startswith("/api/"):
+        resp.headers.setdefault("Cache-Control", "no-store")
+    return resp
 
 @app.get("/api/health")
 async def health():
@@ -1046,6 +1094,7 @@ async def billing_status(user: dict = Depends(current_user)):
         "has_customer": bool((sub or {}).get("stripe_customer_id")),
         "intervals": [k for k, v in STRIPE_PRICES.items() if v],
         "device_access": user["id"] in DEVICE_USER_IDS,
+        "trial_days": billing.trial_days(sub, STRIPE_TRIAL_DAYS) if BILLING_ENABLED else 0,
     }
 
 class CheckoutReq(BaseModel):
@@ -1080,6 +1129,9 @@ async def billing_checkout(req: CheckoutReq, user: dict = Depends(current_user))
     }
     if STRIPE_AUTOMATIC_TAX:
         data |= {"automatic_tax[enabled]": "true", "customer_update[address]": "auto"}
+    trial = billing.trial_days(sub, STRIPE_TRIAL_DAYS)
+    if trial:
+        data["subscription_data[trial_period_days]"] = str(trial)
     session = await stripe_post("checkout/sessions", data)
     return {"url": session["url"]}
 
@@ -1142,6 +1194,141 @@ async def ws_ep(ws:WebSocket):
     except WebSocketDisconnect: pass
     finally:
         if ws in ws_clients: ws_clients.remove(ws)
+
+# ─── HOME ASSISTANT LINK ──────────────────────────────────────
+# Each Home Assistant install gets its own token (shown once, stored hashed). The AmpX integration
+# posts a snapshot to /api/sync with it; nothing in Home Assistant is opened to the internet.
+class HomeReq(BaseModel):
+    name: str = "Home"
+
+@app.get("/api/homes")
+async def list_homes(user: dict = Depends(current_user)):
+    return await sb_get("homes", {"user_id": f"eq.{user['id']}", "order": "created_at.asc",
+                                  "select": "id,name,token_prefix,created_at,last_seen_at,integration_version"})
+
+@app.post("/api/homes")
+async def create_home(req: HomeReq, user: dict = Depends(current_user)):
+    uid = user["id"]
+    have = await sb_get("homes", {"user_id": f"eq.{uid}", "select": "id"})
+    cap = billing.limits(await plan_for(uid))["homes"]
+    if len(have) >= cap:
+        raise HTTPException(402, f"Your plan links up to {cap} home{'s' if cap != 1 else ''}")
+    token = billing.new_home_token()
+    r = await _http_client().post(f"{SUPABASE_URL}/rest/v1/homes", headers=_sb_hdrs({"Prefer": "return=representation"}),
+                                  json={"user_id": uid, "name": req.name.strip()[:60] or "Home",
+                                        "token_hash": billing.hash_token(token), "token_prefix": token[:12]})
+    if r.status_code not in (200, 201):
+        raise HTTPException(500, "Could not create the link")
+    home = r.json()[0]
+    return {"id": home["id"], "name": home["name"], "token": token}   # the only time the token is shown
+
+@app.delete("/api/homes/{home_id}")
+async def delete_home(home_id: str, user: dict = Depends(current_user)):
+    try:
+        import uuid; uuid.UUID(home_id)
+    except ValueError:
+        raise HTTPException(400, "Bad id")
+    await sb_delete("homes", f"id=eq.{home_id}&user_id=eq.{user['id']}")
+    return {"ok": True}
+
+class SyncReq(BaseModel):
+    """A snapshot from the AmpX Home Assistant integration. Powers in kW, prices in c/kWh, energy in kWh."""
+    integration_version: Optional[str] = None
+    soc:          Optional[float] = None
+    solar_kw:     Optional[float] = None
+    load_kw:      Optional[float] = None
+    grid_kw:      Optional[float] = None   # + importing, - exporting
+    battery_kw:   Optional[float] = None   # + charging, - discharging
+    import_price: Optional[float] = None
+    feedin_price: Optional[float] = None
+    mode:         Optional[str] = None
+    battery_soh:  Optional[float] = None
+    battery_temp: Optional[float] = None
+    earned_today: Optional[float] = None   # dollars
+    cost_today:   Optional[float] = None
+    solar_kwh_today: Optional[float] = None
+    exported_kwh_today: Optional[float] = None
+    imported_kwh_today: Optional[float] = None
+
+_last_sync: Dict[str, float] = {}
+
+def _clamp(v: Optional[float], lo: float, hi: float) -> Optional[float]:
+    return None if v is None else max(lo, min(hi, float(v)))
+
+@app.post("/api/sync")
+async def sync(req: SyncReq, authorization: str = Header(default="")):
+    token = authorization.partition(" ")[2].strip()
+    if not billing.looks_like_home_token(token):
+        raise HTTPException(401, "Link token required")
+    rows = await sb_get("homes", {"token_hash": f"eq.{billing.hash_token(token)}", "select": "id,user_id"})
+    if not rows:
+        raise HTTPException(401, "This link was removed. Create a new one in AmpX Cloud.")
+    home, uid = rows[0]["id"], rows[0]["user_id"]
+    plan = await plan_for(uid)
+    ok, wait = billing.sync_allowed(_last_sync.get(home), plan, _time.time())
+    if not ok:
+        return JSONResponse({"ok": False, "next_sync_seconds": wait, "plan": plan}, status_code=429)
+    _last_sync[home] = _time.time()
+    now = datetime.now().isoformat()
+    state = {
+        "soc": _clamp(req.soc, 0, 100), "solar_kw": _clamp(req.solar_kw, 0, 1000), "load_kw": _clamp(req.load_kw, 0, 1000),
+        "grid_kw": _clamp(req.grid_kw, -1000, 1000), "battery_kw": _clamp(req.battery_kw, -1000, 1000),
+        "import_price": _clamp(req.import_price, -2000, 2000), "feedin_price": _clamp(req.feedin_price, -2000, 2000),
+        "mode": (req.mode or "")[:40] or None, "battery_soh": _clamp(req.battery_soh, 0, 100),
+        "battery_temp": _clamp(req.battery_temp, -40, 100),
+    }
+    state = {k: v for k, v in state.items() if v is not None}
+    if req.import_price is not None:
+        state["source"] = "home_assistant"
+    await sb_upsert("system_state", {"user_id": uid, **state, "sungrow_status": "online", "neovolt_status": "online",
+                                     "updated_at": now}, "user_id")
+    totals = {"earned_dollars": _clamp(req.earned_today, 0, 10000), "cost_dollars": _clamp(req.cost_today, 0, 10000),
+              "solar_kwh": _clamp(req.solar_kwh_today, 0, 10000), "exported_kwh": _clamp(req.exported_kwh_today, 0, 10000),
+              "imported_kwh": _clamp(req.imported_kwh_today, 0, 10000)}
+    totals = {k: v for k, v in totals.items() if v is not None}
+    if totals:
+        await sb_upsert("earnings", {"user_id": uid, "date": date.today().isoformat(), **totals, "updated_at": now}, "user_id,date")
+    await sb_patch("homes", f"id=eq.{home}", {"last_seen_at": datetime.now(timezone.utc).isoformat(),
+                                              "integration_version": (req.integration_version or "")[:20] or None})
+    return {"ok": True, "next_sync_seconds": wait, "plan": plan}
+
+# ─── ACCOUNT ──────────────────────────────────────────────────
+_EXPORT_TABLES = ["profiles", "settings", "devices", "automations", "system_state", "earnings", "alerts", "subscriptions"]
+
+@app.get("/api/account/export")
+async def account_export(user: dict = Depends(current_user)):
+    """Everything stored about the signed-in user, as JSON (price history: last 30 days)."""
+    uid = user["id"]
+    out: dict = {"exported_at": datetime.now(timezone.utc).isoformat(), "email": user.get("email")}
+    for t in _EXPORT_TABLES:
+        out[t] = await sb_get(t, {("id" if t == "profiles" else "user_id"): f"eq.{uid}", "select": "*"})
+    since = (datetime.now(timezone.utc) - timedelta(days=30)).isoformat()
+    out["price_history"] = await sb_get("price_history", {"user_id": f"eq.{uid}", "recorded_at": f"gte.{since}", "select": "*"})
+    out["homes"] = await list_homes(user)
+    return JSONResponse(out, headers={"Content-Disposition": 'attachment; filename="ampx-cloud-export.json"'})
+
+class DeleteReq(BaseModel):
+    confirm: str
+
+@app.post("/api/account/delete")
+async def account_delete(req: DeleteReq, user: dict = Depends(current_user)):
+    """Cancel any subscription now and delete the account and all its data."""
+    if req.confirm != "DELETE":
+        raise HTTPException(400, 'Type DELETE to confirm')
+    uid = user["id"]
+    sub = await _subscription(uid) if BILLING_ENABLED else None
+    if sub and sub.get("stripe_subscription_id") and sub.get("status") not in ("canceled", "incomplete_expired"):
+        r = await _http_client().delete(f"{STRIPE_API}/subscriptions/{sub['stripe_subscription_id']}",
+                                        headers={"Authorization": f"Bearer {STRIPE_SECRET_KEY}"})
+        if r.status_code >= 400 and r.status_code != 404:
+            raise HTTPException(502, "Could not cancel your subscription; nothing was deleted")
+    r = await _http_client().delete(f"{SUPABASE_URL}/auth/v1/admin/users/{uid}",
+                                    headers={"apikey": SUPABASE_KEY, "Authorization": f"Bearer {SUPABASE_KEY}"})
+    if r.status_code not in (200, 204):
+        raise HTTPException(500, "Could not delete the account")
+    user_states.pop(uid, None)
+    log.info(f"[{uid[:8]}] account deleted")
+    return {"ok": True}   # every table cascades from auth.users
 
 # ─── STATIC FILE SERVING (React SPA) ─────────────────────────
 # Serves the Vite-built frontend from dist/ at the repo root.

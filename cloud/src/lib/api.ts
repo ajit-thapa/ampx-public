@@ -17,6 +17,8 @@ export interface PlanLimits {
   notifications: boolean;
   advisor: boolean;
   history_days: number;
+  homes: number;
+  sync_seconds: number;
 }
 
 export interface BillingStatus {
@@ -29,6 +31,7 @@ export interface BillingStatus {
   has_customer: boolean;
   intervals: string[];
   device_access: boolean;
+  trial_days: number;
 }
 
 // The user's plan, as the backend sees it. null until loaded or when the backend can't be reached.
