@@ -10,6 +10,7 @@ from custom_components.ampx import ladder
 from custom_components.ampx.const import CONF_OBSERVE, DEFAULTS, DOMAIN
 from custom_components.ampx.journal import KEEP
 from custom_components.ampx.migrate import SCHEMA, upgrade
+
 from .home import HOME
 
 

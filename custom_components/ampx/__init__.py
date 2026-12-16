@@ -21,7 +21,7 @@ PLATFORMS = ["sensor", "conversation", "ai_task"]  # the last two only add entit
 PANEL_URL = "ampx"
 FRONTEND_PATH = f"/{DOMAIN}_static"
 FILES_PATH = f"/{DOMAIN}_files"  # photos uploaded from the panel, kept in <config>/ampx
-FRONTEND_VERSION = "0.62.1"  # cache-buster for the panel scripts
+FRONTEND_VERSION = "0.66.0"  # cache-buster for the panel scripts
 
 
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
@@ -57,7 +57,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 from homeassistant.components import frontend
 
                 frontend.async_remove_panel(hass, PANEL_URL)
-            except Exception:  # noqa: BLE001 - panel may never have been registered
+            except Exception:
                 pass
             hass.data.pop(f"{DOMAIN}_panel", None)
     return ok
@@ -96,5 +96,5 @@ async def _async_register_panel(hass: HomeAssistant) -> None:
         add_extra_js_url(hass, f"{FRONTEND_PATH}/ampx-home.js?v={FRONTEND_VERSION}")  # custom:ampx-home
         add_extra_js_url(hass, f"{FRONTEND_PATH}/ampx-analysis.js?v={FRONTEND_VERSION}")  # custom:ampx-analysis
         hass.data[f"{DOMAIN}_panel"] = True
-    except Exception as err:  # noqa: BLE001 - the panel is optional
+    except Exception as err:
         _LOGGER.warning("AmpX panel not registered: %s", err)

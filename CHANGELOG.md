@@ -6,6 +6,49 @@
 - Wholesale prices in $/MWh (AEMO spot) are read as cents per kWh, not 100 times too high.
 - Brought over from Voltiq, which this replaces for Home Assistant.
 
+## 0.66.0
+
+- New: long history. AmpX keeps an hourly record of solar, house load, grid, battery, battery level and prices for 400 days (set 30 to 1000 under Assistant, Long history and InfluxDB), in a store of its own, so smart automation is no longer limited to the recorder's ten days.
+- On start, the past is filled in from Home Assistant's long-term statistics (grid, battery, load, battery level; solar and load from the daily counters when the power sensor has no statistics).
+- Optional InfluxDB mirror: give the address, bucket and token (organisation for InfluxDB 2, none for InfluxDB 1) and every hour is written as measurement `ampx_hourly`. Hours it has not seen are sent first.
+- New websocket command `ampx/history` (daily kWh roll-up and status) and service `ampx.history_backfill`.
+
+## 0.65.3
+
+- Fix: the live energy flow showed on every Energy submenu. It now shows on Today only.
+- Energy menu cut from eight buttons to five: Today, Plan, History, Analysis, Devices. Battery, Car and Charger sit under Devices.
+- Removed the Live view, which repeated the flow already on Today.
+- "Forecast and history" on Today is folded by default, as History has its own view.
+
+## 0.65.2
+
+- Fix: AmpX could lock in the wrong grid direction (showing import while exporting) when a house-power sensor leaves out the car's charging. The check now allows for the car.
+- A learnt grid or battery direction is now overturned when eight of the last nine readings disagree, instead of staying forever.
+- New service `ampx.reset_signs` (optional `side`: battery or grid) forgets what was learnt so it is learnt again.
+
+## 0.65.1
+
+- No more phone alerts for house health (low device batteries, offline lights and switches, available updates). They still show in the house health sensor and the briefing. Turn the alerts back on under Settings, House, "Phone alert for house health".
+
+## 0.65.0
+
+- Less clutter: on Home, "How AmpX decides" is now collapsed to one line (who is in charge and the last decision). Open it for who, last decision and next move; the 10-rule list is one more tap down. Both stay as you left them when the page refreshes.
+- Repairs: a power or battery sensor that stops reporting, or an inverter left off its schedule, now appears on Home Assistant's Repairs page and clears itself when fixed. It still shows in house health and still pushes one notification.
+- Panel security test: a headless browser test feeds hostile entity names and states through the Home panel and fails if any becomes live markup. It runs in CI.
+
+## 0.64.0
+
+- Code quality: lint is clean and now runs on every push, together with type checking. Unused code and variables removed.
+- Releases: pushing a `vX.Y.Z` tag now publishes a GitHub Release with the changelog text, after checking the tag matches the manifest.
+- A test fails if the manifest, panel cache version and newest changelog entry disagree, or if the two translation files drift apart.
+- The package is marked as typed.
+
+## 0.63.0
+
+- Safer: only a Home Assistant admin can change battery or EV settings, start or stop a charge or export, run or delete routines, create backups, save plans or upload photos from the panel. Household members can still look, dismiss suggestions, add memory notes and hush alerts.
+- 49 new tests cover who may do what and how every panel command answers to bad or missing input.
+- The test run now fails if coverage drops below 83%.
+
 ## 0.62.1
 
 - Energy page has one row of views: Today, Live, Plan, History, Analysis, Battery, Car and Charger. Energy Studio's own second row of tabs is gone.

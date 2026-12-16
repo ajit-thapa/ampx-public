@@ -6,11 +6,11 @@ from __future__ import annotations
 
 import base64
 import json
+import logging
 import re
 from collections.abc import AsyncGenerator, AsyncIterator, Callable
 from mimetypes import guess_file_type
 from pathlib import Path
-import logging
 from typing import Any
 
 import voluptuous as vol
@@ -23,7 +23,6 @@ from homeassistant.util import ulid
 from voluptuous_openapi import UNSUPPORTED, convert
 
 from .gateway import GatewayClient, GatewayError
-
 
 LOGGER = logging.getLogger(__name__)
 MAX_TOOL_ITERATIONS = 10
@@ -298,7 +297,7 @@ async def async_run_chat_log(
 
 def parse_json_reply(text: str) -> Any:
     """JSON from a model reply, forgiving code fences and prose around the object."""
-    m = re.match(r"^\s*```(?:json)?\s*(.*?)\s*```\s*$", text, re.S)
+    m = re.match(r"^\s*```(?:json)?\s*(.*?)\s*```\s*$", text, re.DOTALL)
     if m:
         text = m.group(1)
     try:

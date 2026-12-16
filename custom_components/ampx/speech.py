@@ -2,18 +2,26 @@
 
 from __future__ import annotations
 
-from collections import deque
-from datetime import timedelta
 import logging
 import re
+from collections import deque
+from datetime import timedelta
 from typing import TYPE_CHECKING
 
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import area_registry as ar, device_registry as dr, entity_registry as er
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
-from .const import CONF_MOTION, CONF_MUTE_PUSH, CONF_NOTIFY, CONF_SPEAKERS, CONF_TTS_ENGINE, EVENT_SPOKEN
+from .const import (
+    CONF_MOTION,
+    CONF_MUTE_PUSH,
+    CONF_NOTIFY,
+    CONF_SPEAKERS,
+    CONF_TTS_ENGINE,
+    EVENT_SPOKEN,
+)
 from .gate import SpeechGate
 
 if TYPE_CHECKING:

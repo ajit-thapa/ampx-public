@@ -2,17 +2,19 @@
 
 from __future__ import annotations
 
+import hashlib
+import logging
+import re
+import uuid
 from collections import deque
 from collections.abc import Callable
 from datetime import datetime, timedelta
-import logging
-import re
 from typing import Any
-import uuid
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import (
@@ -24,76 +26,81 @@ from homeassistant.helpers.event import (
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
+from . import advisor, ladder
+from . import alerts as alerts_mod
+from . import orb as orb_mod
+from .autopilot import Autopilot
+from .backup import Backup
+from .briefing import Briefing
 from .const import (
+    CONF_AGENT,
+    CONF_AI_PER_HOUR,
+    CONF_AI_TASK,
+    CONF_AUTO_EXPORT,
+    CONF_AUTO_TOPUP,
+    CONF_BANNED,
+    CONF_DEDUPE,
+    CONF_ENGINE,
+    CONF_EV_GATE,
+    CONF_EV_PLUG,
+    CONF_EV_SOC,
+    CONF_EV_TARGET,
     CONF_GW_KEY,
     CONF_GW_TIMEOUT,
     CONF_GW_URL,
     CONF_GW_VERIFY,
-    CONF_ENGINE,
+    CONF_HEALTH_IGNORE,
+    CONF_HEALTH_PUSH,
+    CONF_HOLIDAYS,
+    CONF_MODE,
+    CONF_NAME_BATTERY,
     CONF_OBSERVE,
-    ENGINE_AMPX,
-    EXTERNAL_ENGINES,
-    EVENT_SNAPSHOT,
-    CONF_AGENT,
+    CONF_PV_TODAY,
+    CONF_PV_TOMORROW,
+    CONF_QUIET_END,
+    CONF_QUIET_START,
     CONF_RESERVE,
+    CONF_SOC,
     CONF_ST_BATT,
     CONF_ST_BATT_INVERT,
     CONF_ST_EV,
     CONF_ST_GRID,
     CONF_ST_GRID_INVERT,
-    CONF_ST_PV,
     CONF_ST_LOAD,
-    CONF_MODE,
-    CONF_NAME_BATTERY,
-    ENGINE_INVERTER,
-    CONF_AI_PER_HOUR,
-    CONF_AI_TASK,
-    CONF_HEALTH_IGNORE,
-    CONF_AUTO_EXPORT,
-    CONF_AUTO_TOPUP,
-    CONF_BANNED,
-    CONF_DEDUPE,
-    CONF_EV_GATE,
-    CONF_EV_PLUG,
-    CONF_EV_SOC,
-    CONF_EV_TARGET,
-    CONF_HOLIDAYS,
-    CONF_PV_TODAY,
-    CONF_PV_TOMORROW,
-    CONF_SOC,
-    CONF_QUIET_END,
-    CONF_QUIET_START,
+    CONF_ST_PV,
     DEFAULTS,
     DOMAIN,
+    ENGINE_AMPX,
+    ENGINE_INVERTER,
+    EVENT_SNAPSHOT,
+    EXTERNAL_ENGINES,
     SAFETY_CLASSES,
     SIGNAL_UPDATE,
     STORAGE_VERSION,
 )
-from . import advisor, alerts as alerts_mod, ladder, orb as orb_mod
-from .gateway import GatewayClient
-from .autopilot import Autopilot
-from .backup import Backup
-from .briefing import Briefing
+from .consumption_feature import Consumption
 from .energy import EnergyBrain
+from .gate import SpeechGate, parse_time
+from .gateway import GatewayClient
 from .heating import Heating
+from .history_feature import History
+from .household import Household
 from .journal import Journal
 from .learning import Learning
-from .consumption_feature import Consumption
+from .memory import MemoryBook
+from .motion_lights import MotionLights
 from .powerguard_feature import PowerGuard
 from .price_rules_feature import PriceRules
 from .readiness_feature import Readiness
-from .signs import SignLearner
-from .solar_feature import Solar
-from .motion_lights import MotionLights
 from .routines import Routines
 from .sealion7_feature import Sealion7Feature
 from .security import Security
-from .household import Household
-from .timeline import Timeline
-from .visitors import PROMPT as LOOK_PROMPT, Visitors
-from .gate import SpeechGate, parse_time
-from .memory import MemoryBook
+from .signs import SignLearner
+from .solar_feature import Solar
 from .speech import Speaker
+from .timeline import Timeline
+from .visitors import PROMPT as LOOK_PROMPT
+from .visitors import Visitors
 
 _LOGGER = logging.getLogger(__name__)
 HEALTH_EVERY = timedelta(minutes=5)
@@ -103,7 +110,7 @@ SOURCE_KEYS = (
 )
 LOW_BATTERY = 15
 # Sensors that borrow the battery device class but are energy counters or settings, not a device battery
-NOT_A_BATTERY = re.compile(r"export|import|consumption|consumed|feed.?in|generated|charged|discharged|energy|kwh|_today|cutoff|minimum soc|reserve|target", re.I)
+NOT_A_BATTERY = re.compile(r"export|import|consumption|consumed|feed.?in|generated|charged|discharged|energy|kwh|_today|cutoff|minimum soc|reserve|target", re.IGNORECASE)
 WATCH_AFTER = timedelta(minutes=10)  # a dead energy sensor or an off-schedule battery, after this long
 OFFLINE_AFTER = timedelta(minutes=30)  # a restart or a Wi-Fi blip is not a fault
 VOICE_STATES = {"listening", "processing", "responding"}
@@ -141,6 +148,7 @@ class AmpX:
         self.learning = Learning(self)
         self.solar = Solar(self)
         self.consumption = Consumption(self)
+        self.history = History(self)
         self.readiness = Readiness(self)
         self.motion_lights = MotionLights(self)
         self.heating = Heating(self)
@@ -156,6 +164,7 @@ class AmpX:
         self._ai_calls: deque[datetime] = deque()
         self.snapshot: dict[str, Any] = {}
         self.health: list[str] = []
+        self._repair_ids: set[str] = set()
         self._unsubs: list[Callable[[], None]] = []
         self._timers: dict[str, Callable[[], None]] = {}
         self._known_issues: set[str] = set()
@@ -168,7 +177,7 @@ class AmpX:
             self.timeline, self.journal, self.routines, self.learning, self.motion_lights,
             self.heating, self.security, self.visitors, self.briefing, self.backup, self.autopilot,
             self.sealion7, self.household, self.solar, self.consumption, self.readiness, self.price_rules,
-            self.powerguard,
+            self.powerguard, self.history,
         )
 
     # ---- lifecycle ------------------------------------------------------
@@ -203,7 +212,9 @@ class AmpX:
         self.ui_seeded = bool(data.get("ui_seeded"))
         self.signs = SignLearner(data.get("signs"))
         if self.entry.data.get("ui_seed") and not self.ui_seeded:
-            from .dashboard import seed  # what the setup wizard found for the dashboard, applied once
+            from .dashboard import (
+                seed,  # what the setup wizard found for the dashboard, applied once
+            )
 
             self.ui = seed(self.entry.data["ui_seed"], self.ui)
             self.ui_seeded = True
@@ -351,7 +362,7 @@ class AmpX:
                         r = await self.gateway.async_chat({"model": self.opts.get(CONF_GW_MODEL) or "auto", "temperature": 0.4, "max_tokens": 300,
                                                            "messages": [{"role": "system", "content": orb_mod.SYSTEM}, {"role": "user", "content": ctx}]})
                         text = ((r.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
-                    except Exception as err:  # noqa: BLE001 - gateway down: the conversation agent is the other way to an AI
+                    except Exception as err:
                         self._gw_ok, self._gw_at = False, None
                         _LOGGER.debug("Gateway read failed, trying the conversation agent: %s", err)
                 if not text:
@@ -360,7 +371,7 @@ class AmpX:
                 self._gw_ok = True
                 if data:
                     data["source"] = "ai"
-            except Exception as err:  # noqa: BLE001 - fall back to rules
+            except Exception as err:
                 self._gw_ok, self._gw_at = False, None
                 _LOGGER.debug("Orb AI read failed: %s", err)
         if not data:
@@ -388,7 +399,7 @@ class AmpX:
                     text = ((r.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
                 elif self.opts.get(CONF_AGENT) or self.gateway_agent:
                     text = await self.ask_agent(orb_mod.BINS_SYSTEM + "\n\n" + ctx)
-            except Exception as err:  # noqa: BLE001 - the note is nice to have, never required
+            except Exception as err:
                 _LOGGER.debug("Bin note failed: %s", err)
         note = orb_mod.clean_note(text)
         data = {"note": note or orb_mod.bins_fallback(bins, now), "source": "ai" if note else "rules",
@@ -486,7 +497,8 @@ class AmpX:
             batt = -raw_batt if self.signs.invert("battery") else raw_batt
         pv = max(self._raw_kw(CONF_ST_PV) or 0.0, 0.0)
         load = self._raw_kw(CONF_ST_LOAD) if self.opts.get(CONF_ST_LOAD) else None
-        changed = self.signs.grid(self._raw_kw(CONF_ST_GRID), pv, batt, load) or changed
+        ev = max(self._raw_kw(CONF_ST_EV) or 0.0, 0.0) if self.opts.get(CONF_ST_EV) and "placeholder" not in str(self.opts.get(CONF_ST_EV)) else 0.0
+        changed = self.signs.grid(self._raw_kw(CONF_ST_GRID), pv, batt, load, ev) or changed
         if changed:
             self.log("energy", f"Learnt sensor directions: {self.signs.decided}")
             self.save()
@@ -536,9 +548,15 @@ class AmpX:
 
     def _batteries(self) -> list[alerts_mod.Battery]:
         """Home battery, EV and every other battery-level sensor in the house."""
-        from .const import CONF_BATTERY_KWH, CONF_EV_CHARGER_KW, CONF_EV_KWH, CONF_NAME_EV, CONF_BATT_MAX_KW
+        from .const import (
+            CONF_BATT_MAX_KW,
+            CONF_BATTERY_KWH,
+            CONF_EV_CHARGER_KW,
+            CONF_EV_KWH,
+            CONF_NAME_EV,
+        )
         snap, o = self.snapshot or {}, self.opts
-        f = lambda k, d: float(o.get(k) or d)  # noqa: E731
+        f = lambda k, d: float(o.get(k) or d)
         out = [alerts_mod.Battery("battery", o.get(CONF_NAME_BATTERY) or "Home battery", snap.get("battery_soc"),
                                   f(CONF_BATTERY_KWH, 13.5), f(CONF_BATT_MAX_KW, 5.0), 100.0),
                alerts_mod.Battery("ev", o.get(CONF_NAME_EV) or "EV", snap.get("ev_soc"), f(CONF_EV_KWH, 60.0),
@@ -558,8 +576,8 @@ class AmpX:
         """Low SoC anywhere, grid import or cheap export outside the cheap window; new warnings go to the phone."""
         from .const import CONF_SHOULDER_END, CONF_SHOULDER_START
         c = self.ui.get("alerts") or {}
-        num = lambda k, d: float(c[k]) if c.get(k) not in (None, "") else d  # noqa: E731
-        hour = lambda v, d: int(str(v or d).split(":")[0])  # noqa: E731
+        num = lambda k, d: float(c[k]) if c.get(k) not in (None, "") else d
+        hour = lambda v, d: int(str(v or d).split(":")[0])
         hide = {"Home battery low": "soc_battery", "EV low": "soc_ev", "Grid import": "grid_import",
                 "Cheap feed-in": "grid_export", "Device batteries": "soc_devices", "Bill over budget": "bill_budget"}
         skip = tuple(v for k, v in hide.items() if k in (c.get("hide") or []))
@@ -616,7 +634,7 @@ class AmpX:
             try:
                 await self.gateway.async_ping()
                 self._gw_ok = True
-            except Exception:  # noqa: BLE001 - any failure means the AI is unreachable
+            except Exception:
                 self._gw_ok = False
         if self._gw_ok is False:
             return [{"id": "ai_gateway", "level": "info", "title": "AI gateway offline",
@@ -634,7 +652,12 @@ class AmpX:
         return sw, (start if self.hass.states.get(start) else None), (end if self.hass.states.get(end) else None)
 
     async def _offer_ev_schedule(self, now: datetime, c: dict[str, Any]) -> None:
-        from .const import CONF_EV_PLUG, CONF_NAME_EV, CONF_SHOULDER_END, CONF_SHOULDER_START
+        from .const import (
+            CONF_EV_PLUG,
+            CONF_NAME_EV,
+            CONF_SHOULDER_END,
+            CONF_SHOULDER_START,
+        )
         sw, start, end = self._car_schedule()
         svc = self._mobile_service()
         if not (sw and start and end and svc) or float(c.get("offer_ev") if c.get("offer_ev") not in (None, "") else 1) < 1:
@@ -667,7 +690,7 @@ class AmpX:
         sw, start, end = self._car_schedule()
         if not (sw and start and end):
             return
-        hhmm = lambda v, d: f"{int(str(v or d).split(':')[0]):02d}:00:00"  # noqa: E731
+        hhmm = lambda v, d: f"{int(str(v or d).split(':')[0]):02d}:00:00"
         await self.hass.services.async_call("time", "set_value", {"entity_id": start, "time": hhmm(self.opts.get(CONF_SHOULDER_START), 10)}, blocking=True)
         await self.hass.services.async_call("time", "set_value", {"entity_id": end, "time": hhmm(self.opts.get(CONF_SHOULDER_END), 14)}, blocking=True)
         await self.hass.services.async_call("switch", "turn_on", {"entity_id": sw}, blocking=True)
@@ -731,14 +754,14 @@ class AmpX:
             try:
                 self.energy.house_kwh_day = await self.autopilot.avg_daily_load()
                 await self.energy.refresh_profile()  # overrides the average when there is enough history
-            except Exception as err:  # noqa: BLE001 - keep the last value
+            except Exception as err:
                 _LOGGER.debug("Average load not refreshed: %s", err)
         if first or (_now.hour == 3 and _now.minute == 13):
             await self.energy.refresh_holidays()
         if first or _now.minute % 15 == 3:
             try:
                 self.energy.run_planner()
-            except Exception as err:  # noqa: BLE001 - the plan is advisory until followed
+            except Exception as err:
                 _LOGGER.warning("Battery planner failed: %s", err)
         before = self.energy.earned["cents"]
         if self.energy.track_export() != before:
@@ -747,15 +770,15 @@ class AmpX:
             self.save()
         try:
             await self.check_alerts(_now)
-        except Exception as err:  # noqa: BLE001 - alerts are advisory
+        except Exception as err:
             _LOGGER.warning("Energy alerts failed: %s", err)
         try:
             await self.energy.house_guard()
-        except Exception as err:  # noqa: BLE001 - a failed guard must not stop the minute tick
+        except Exception as err:
             _LOGGER.warning("House rule guard failed: %s", err)
         try:
             await self.energy.ev_guard()
-        except Exception as err:  # noqa: BLE001 - a failed guard must not stop the minute tick
+        except Exception as err:
             _LOGGER.warning("EV-first export guard failed: %s", err)
         self.refresh()
 
@@ -954,6 +977,18 @@ class AmpX:
     async def _tick_health(self, _now: datetime) -> None:
         await self.run_health()
 
+    def _sync_repairs(self, problems: list[str]) -> None:
+        """Mirror sensor and schedule faults into Home Assistant's Repairs page, and clear them when they mend."""
+        want = {hashlib.sha1(re.sub(r"\d+", "#", text).encode()).hexdigest()[:12]: text for text in problems}
+        for issue_id, text in want.items():
+            ir.async_create_issue(
+                self.hass, DOMAIN, f"watch_{issue_id}", is_fixable=False, severity=ir.IssueSeverity.WARNING,
+                translation_key="energy_watch", translation_placeholders={"detail": text},
+            )
+        for issue_id in self._repair_ids - set(want):
+            ir.async_delete_issue(self.hass, DOMAIN, f"watch_{issue_id}")
+        self._repair_ids = set(want)
+
     def _energy_watch(self, now: datetime) -> list[str]:
         """Sensor guard and schedule watchdog.
 
@@ -1022,15 +1057,17 @@ class AmpX:
                 issues.append(f"{', '.join(offline)} {'is' if len(offline) == 1 else 'are'} offline")
             else:
                 issues.append(f"{len(offline)} devices are offline: {', '.join(offline[:3])} and {len(offline) - 3} more")
-        issues += self._energy_watch(now)
+        watch = self._energy_watch(now)
+        issues += watch
+        self._sync_repairs(watch)
         issues += self.household.issues()
         self.health = sorted(issues)
         # Compare without numbers so "battery at 12%" then "battery at 11%" is one issue, not a new alert each run.
-        key = lambda i: re.sub(r"\d+(\.\d+)?", "#", i)  # noqa: E731
+        key = lambda i: re.sub(r"\d+(\.\d+)?", "#", i)
         current = {key(i): i for i in issues if "Update available" not in i}
         fresh = {txt for k, txt in current.items() if k not in self._known_issues}
         self._known_issues = set(current)
-        if fresh:
+        if fresh and self.opts.get(CONF_HEALTH_PUSH):
             await self.speaker.push("; ".join(sorted(fresh)), title="AmpX house health")
         self.notify_update()
         return self.health

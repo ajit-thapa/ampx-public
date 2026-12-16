@@ -6,6 +6,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.ampx import ladder
 from custom_components.ampx.const import DEFAULTS, DOMAIN
 from custom_components.ampx.migrate import SCHEMA
+
 from .home import HOME
 
 BUY, SELL, LIMIT = "sensor.live_import_price", "sensor.live_feed_in_price", "number.inverter_export_limit"

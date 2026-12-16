@@ -10,7 +10,10 @@ from datetime import date, datetime, timedelta
 from typing import Any
 
 from homeassistant.core import Event, callback
-from homeassistant.helpers.event import async_track_state_change_event, async_track_time_change
+from homeassistant.helpers.event import (
+    async_track_state_change_event,
+    async_track_time_change,
+)
 from homeassistant.util import dt as dt_util
 
 from .feature import Feature
@@ -41,7 +44,7 @@ def daytype(day: date) -> str:
 
 
 def _digest(*parts: str) -> str:
-    return hashlib.md5("|".join(parts).encode()).hexdigest()[:8]  # noqa: S324 - id only
+    return hashlib.md5("|".join(parts).encode()).hexdigest()[:8]
 
 
 def detect_routines(

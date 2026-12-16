@@ -4,7 +4,8 @@ import pytest
 
 from custom_components.ampx import backtest
 from custom_components.ampx.planner import BatterySpec
-from custom_components.ampx.tariff import FixedTOU, Plan as Tariff
+from custom_components.ampx.tariff import FixedTOU
+from custom_components.ampx.tariff import Plan as Tariff
 
 SHAPE = [0.4] * 6 + [0.9] * 4 + [0.6] * 6 + [1.4] * 5 + [0.8] * 3  # mean kW by hour
 

@@ -7,9 +7,9 @@ from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_mock_service
 
 from custom_components.ampx.const import CONF_SL7_PEAK, CONF_SL7_WINDOW, DEFAULTS, DOMAIN
-from custom_components.ampx.migrate import SCHEMA
-from .home import HOME
 from custom_components.ampx.sealion7 import Window
+
+from .home import HOME
 
 SOC, PLUG, START = HOME["ev_soc"], HOME["ev_plug"], HOME["ev_start_button"]
 

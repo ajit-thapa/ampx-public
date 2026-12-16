@@ -14,9 +14,10 @@ battery and is free at the margin.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any, Iterable
+from typing import Any
 
 
 @dataclass
@@ -67,7 +68,7 @@ def summarise(hours: Iterable[Hour], capacity_kwh: float, l_per_100: float = 7.0
     km_per_pct = km / drive_pct if drive_pct >= 5 else None
     kwh_per_100 = (drive_pct / 100 * capacity_kwh) / km * 100 if km_per_pct else None
     petrol = km * l_per_100 / 100 * fuel_price
-    r = lambda v, n=2: None if v is None else round(v, n)  # noqa: E731
+    r = lambda v, n=2: None if v is None else round(v, n)
     return {
         "km": r(km, 1), "home_kwh": r(home_kwh), "grid_kwh": r(grid_kwh), "cost": r(cost),
         "petrol_cost": r(petrol), "saved": r(petrol - cost),

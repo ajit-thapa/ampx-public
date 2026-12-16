@@ -125,7 +125,7 @@ class PriceRules(Feature):
             cap = float(o.get(CONF_BATTERY_KWH) or 0) or 1.0
             try:
                 need = energy.house_needs().get("until_cheap") or 0.0
-            except Exception:  # noqa: BLE001 - no profile yet: the export floor stands
+            except Exception:
                 need = 0.0
             floor = max(floor, min(round(float(o.get(CONF_RESERVE) or 20) + need / cap * 100 + 2), 100))
         return float(floor)

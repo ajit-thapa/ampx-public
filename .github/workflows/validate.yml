@@ -2,7 +2,21 @@ name: Validate
 on:
   push:
   pull_request:
+concurrency:
+  group: validate-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install ruff
+      - run: ruff check .
   tests:
     runs-on: ubuntu-latest
     steps:
@@ -10,8 +24,22 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - run: pip install -r requirements_test.txt
-      - run: pytest -q
+          cache: pip
+          cache-dependency-path: requirements_test.txt
+      - run: pip install -r requirements_test.txt mypy
+      - run: mypy
+      - run: pytest -q --cov=custom_components/ampx --cov-fail-under=83
+  panel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install --no-audit --no-fund
+        working-directory: tests/js
+      - run: node --test --test-timeout=60000
+        working-directory: tests/js
   hacs:
     runs-on: ubuntu-latest
     steps:

@@ -1,0 +1,25 @@
+[tool.ruff]
+target-version = "py313"
+line-length = 160
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "UP", "B", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003", "RUF005", "RUF012", "RUF059", "SIM102", "SIM105", "SIM108", "B007", "B008", "B905", "E731", "E402"]
+
+[tool.ruff.lint.per-file-ignores]
+"custom_components/ampx/config_flow.py" = ["F403", "F405"]
+"custom_components/ampx/websocket.py" = ["F403", "F405"]
+"tests/*" = ["B", "SIM", "RUF", "F403", "F405", "E731", "E402"]
+
+[tool.mypy]
+python_version = "3.13"
+ignore_missing_imports = true
+warn_unused_ignores = true
+check_untyped_defs = false
+files = ["custom_components/ampx"]
+
+# Baseline: these modules still carry typing noise from Home Assistant's JSON and State types.
+# New modules are type-checked strictly; remove a name from this list once its errors are fixed.
+[[tool.mypy.overrides]]
+module = ["Found 119 errors in 23 files (checked 64 source files)","custom_components.ampx.alerts","custom_components.ampx.autopilot","custom_components.ampx.config_flow","custom_components.ampx.consumption_feature","custom_components.ampx.energy","custom_components.ampx.heating","custom_components.ampx.household","custom_components.ampx.ladder","custom_components.ampx.learning","custom_components.ampx.llm_api","custom_components.ampx.motion_lights","custom_components.ampx.powerguard_feature","custom_components.ampx.price_rules","custom_components.ampx.price_rules_feature","custom_components.ampx.routines","custom_components.ampx.runtime","custom_components.ampx.sealion7_feature","custom_components.ampx.security","custom_components.ampx.services","custom_components.ampx.speech","custom_components.ampx.tariff","custom_components.ampx.visitors","custom_components.ampx.websocket"]
+ignore_errors = true

@@ -2,18 +2,17 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
-from datetime import datetime, timezone
 import re
-from typing import Any
 import uuid
+from dataclasses import asdict, dataclass, field
+from datetime import UTC, datetime
+from typing import Any
 
 CATEGORIES = ("fact", "preference", "person", "place", "routine", "note")
 MAX_ITEMS = 400
 _TOKEN = re.compile(r"[a-z0-9']+")
 _STOP = frozenset(
-    "the a an is are was to of and in on at it my me i you do does what who when "
-    "where for with that this about like likes".split()
+    ["the", "a", "an", "is", "are", "was", "to", "of", "and", "in", "on", "at", "it", "my", "me", "i", "you", "do", "does", "what", "who", "when", "where", "for", "with", "that", "this", "about", "like", "likes"]
 )
 
 
@@ -26,7 +25,7 @@ class Memory:
     text: str
     category: str = "fact"
     id: str = field(default_factory=lambda: uuid.uuid4().hex[:8])
-    created: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    created: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
     source: str | None = None
     hits: int = 0
 

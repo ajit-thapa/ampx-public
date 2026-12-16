@@ -1,0 +1,26 @@
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the tag matches the manifest
+        run: |
+          want="${GITHUB_REF_NAME#v}"
+          have=$(python3 -c "import json;print(json.load(open('custom_components/ampx/manifest.json'))['version'])")
+          [ "$want" = "$have" ] || { echo "tag $want != manifest $have"; exit 1; }
+      - name: Notes from the changelog
+        run: |
+          want="${GITHUB_REF_NAME#v}"
+          awk -v v="$want" '$0 ~ "^## "v"$" {on=1; next} /^## / {on=0} on' CHANGELOG.md > notes.md
+          test -s notes.md || { echo "no changelog entry for $want"; exit 1; }
+      - name: Zip the integration for HACS
+        run: cd custom_components/ampx && zip -qr ../../ampx.zip .
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" ampx.zip --title "AmpX ${GITHUB_REF_NAME#v}" --notes-file notes.md

@@ -8,7 +8,13 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import CONF_GW_MODEL, CONF_GW_STRUCTURED, CONF_GW_TASK_MODEL, CONF_GW_TEMPERATURE, DOMAIN
+from .const import (
+    CONF_GW_MODEL,
+    CONF_GW_STRUCTURED,
+    CONF_GW_TASK_MODEL,
+    CONF_GW_TEMPERATURE,
+    DOMAIN,
+)
 from .gateway_entity import GatewayEntity
 from .gateway_llm import async_run_chat_log, parse_json_reply
 

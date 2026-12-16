@@ -3,6 +3,7 @@ from homeassistant.helpers import llm
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_mock_service
 
 from custom_components.ampx.const import DEFAULTS, DOMAIN
+
 from .home import HOME
 
 
@@ -128,12 +129,12 @@ async def test_options_flow(hass: HomeAssistant):
 
 
 async def test_sensors_fill_when_sources_appear_after_start(hass: HomeAssistant):
-    entry = await _setup(hass)  # nothing exists yet, like a restart race
+    await _setup(hass)  # nothing exists yet, like a restart race
     assert hass.states.get("sensor.ampx_battery_stored").state == "unknown"
     hass.states.async_set("sensor.inverter_soc", "50")
     await hass.async_block_till_done()
     assert float(hass.states.get("sensor.ampx_battery_stored").state) == 25.0
-    assert hass.states.get(f"sensor.ampx_storage_summary").state.startswith("Battery 25.0/50")
+    assert hass.states.get("sensor.ampx_storage_summary").state.startswith("Battery 25.0/50")
 
 
 async def test_llm_tools_declare_integration_and_return_dicts(hass: HomeAssistant):
@@ -150,7 +151,7 @@ async def test_llm_tools_declare_integration_and_return_dicts(hass: HomeAssistan
 
 
 async def test_battery_control_and_advice_tools(hass: HomeAssistant):
-    brain = await _setup(hass)
+    await _setup(hass)
     hass.states.async_set("sensor.inverter_soc", "80")
     for domain, svc in (("number", "set_value"), ("select", "select_option"), ("button", "press")):
         hass.services.async_register(domain, svc, lambda call: None)

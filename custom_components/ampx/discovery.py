@@ -45,9 +45,9 @@ from .const import (
     CONF_ST_GRID,
     CONF_ST_LOAD,
     CONF_ST_PV,
+    CONF_STORM_WARNING,
     CONF_TARIFF_TYPE,
     CONF_TTS_ENGINE,
-    CONF_STORM_WARNING,
     CONF_WEATHER,
 )
 

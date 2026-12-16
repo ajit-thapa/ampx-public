@@ -8,15 +8,15 @@ sealion7.py; this file only does Home Assistant I/O.
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
 import re
+from datetime import datetime, timedelta
 from typing import Any
 
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.util import dt as dt_util
 
-from . import ev_control
+from . import ev_control, tariff
 from . import powerguard as pg
 from .const import (
     CONF_EV_AMPS,
@@ -27,11 +27,11 @@ from .const import (
     CONF_EV_MIN_A,
     CONF_EV_MODE,
     CONF_EV_PHASES,
-    CONF_EV_VOLTS,
     CONF_EV_PLUG,
     CONF_EV_PLUG_SWITCH,
     CONF_EV_SOC,
     CONF_EV_START,
+    CONF_EV_VOLTS,
     CONF_SL7_CHARGING,
     CONF_SL7_CURRENT,
     CONF_SL7_ENABLED,
@@ -50,7 +50,6 @@ from .const import (
     CONF_SOC,
 )
 from .ev_plan import cheapest_window
-from . import tariff
 from .feature import Feature
 from .sealion7 import (
     ACTION_HOLD,

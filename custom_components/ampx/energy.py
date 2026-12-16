@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta
 import logging
+from datetime import date, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import HomeAssistant
@@ -12,51 +12,52 @@ from homeassistant.util import dt as dt_util
 
 from . import ladder, planner, safety, tariff
 from .const import (
+    CONF_AP_PLANNER,
+    CONF_BATT_MAX_KW,
+    CONF_BATTERY_KWH,
+    CONF_CHARGE_TARGET,
+    CONF_CYCLE_COST,
+    CONF_DEMAND_HIGH,
+    CONF_DEMAND_LOW,
+    CONF_DISCHARGE_TARGET,
+    CONF_DURATION,
+    CONF_EFFICIENCY,
+    CONF_ENGINE,
+    CONF_EV_ENERGY,
+    CONF_EV_KWH,
+    CONF_EV_PLUG,
+    CONF_EV_PRIORITY,
+    CONF_EV_SOC,
+    CONF_EV_START,
+    CONF_EV_TARGET,
+    CONF_EV_TRICKLE_KW,
+    CONF_EXPORT_FLOOR,
+    CONF_EXPORT_KW,
+    CONF_EXPORT_MIN_SOC,
+    CONF_FIT_EVENING,
+    CONF_FIT_EVENING_END,
+    CONF_FIT_EVENING_START,
+    CONF_FIT_MORNING,
+    CONF_FIT_MORNING_END,
+    CONF_FIT_MORNING_START,
+    CONF_FIT_OTHER,
     CONF_FLAT_FIT,
     CONF_FLAT_RATE,
+    CONF_HIGH_MONTHS,
+    CONF_HOLIDAYS,
+    CONF_HOUSE_RULE,
+    CONF_LOW_SOLAR,
+    CONF_MODE,
+    CONF_MPC,
+    CONF_PEAK_DAYS,
+    CONF_PEAK_END,
+    CONF_PEAK_START,
+    CONF_POWER,
     CONF_PRICE_BUY,
     CONF_PRICE_CHEAP,
     CONF_PRICE_PEAK,
     CONF_PRICE_SELL,
     CONF_PRICE_SELL_NEGATIVE,
-    CONF_TARIFF_TYPE,
-    CONF_ENGINE,
-    ENGINE_AMPX,
-    ENGINE_LABELS,
-    CONF_AP_PLANNER,
-    CONF_MPC,
-    CONF_BATT_MAX_KW,
-    CONF_CYCLE_COST,
-    CONF_EV_ENERGY,
-    CONF_ST_DAY_LOAD,
-    CONF_ST_BATT,
-    CONF_ST_GRID,
-    CONF_ST_DAY_PV,
-    CONF_BATTERY_KWH,
-    CONF_EV_PRIORITY,
-    CONF_EV_TRICKLE_KW,
-    CONF_ST_DAY_EXPORT,
-    CONF_CHARGE_TARGET,
-    CONF_DISCHARGE_TARGET,
-    CONF_DURATION,
-    CONF_EV_KWH,
-    CONF_EV_PLUG,
-    CONF_EV_SOC,
-    CONF_EV_START,
-    CONF_EV_TARGET,
-    CONF_EXPORT_FLOOR,
-    CONF_EXPORT_KW,
-    CONF_EXPORT_MIN_SOC,
-    CONF_FIT_EVENING,
-    CONF_FIT_MORNING,
-    CONF_FIT_OTHER,
-    CONF_DEMAND_HIGH,
-    CONF_DEMAND_LOW,
-    CONF_ST_DAY_IMPORT,
-    CONF_HOLIDAYS,
-    CONF_LOW_SOLAR,
-    CONF_MODE,
-    CONF_POWER,
     CONF_PV_TODAY,
     CONF_PV_TOMORROW,
     CONF_RATE_HIGH_PEAK,
@@ -64,22 +65,21 @@ from .const import (
     CONF_RATE_OFF_PEAK,
     CONF_RATE_SHOULDER,
     CONF_RESERVE,
-    CONF_SOC,
-    CONF_STOP,
-    CONF_SUPPLY,
-    CONF_TOPUP_KW,
-    CONF_EFFICIENCY,
-    CONF_HOUSE_RULE,
-    CONF_FIT_EVENING_END,
-    CONF_FIT_EVENING_START,
-    CONF_FIT_MORNING_END,
-    CONF_FIT_MORNING_START,
-    CONF_HIGH_MONTHS,
-    CONF_PEAK_DAYS,
-    CONF_PEAK_END,
-    CONF_PEAK_START,
     CONF_SHOULDER_END,
     CONF_SHOULDER_START,
+    CONF_SOC,
+    CONF_ST_BATT,
+    CONF_ST_DAY_EXPORT,
+    CONF_ST_DAY_IMPORT,
+    CONF_ST_DAY_LOAD,
+    CONF_ST_DAY_PV,
+    CONF_ST_GRID,
+    CONF_STOP,
+    CONF_SUPPLY,
+    CONF_TARIFF_TYPE,
+    CONF_TOPUP_KW,
+    ENGINE_AMPX,
+    ENGINE_LABELS,
 )
 
 if TYPE_CHECKING:
@@ -338,7 +338,7 @@ class EnergyBrain:
                 {"entity_id": entity_id, "start_date_time": now.isoformat(), "end_date_time": (now + timedelta(days=366)).isoformat()},
                 blocking=True, return_response=True,
             )
-        except Exception as err:  # noqa: BLE001 - holidays are a nicety
+        except Exception as err:
             _LOGGER.debug("Holidays not loaded: %s", err)
             return
         days: set[date] = set()
@@ -357,14 +357,16 @@ class EnergyBrain:
             return
         try:
             from homeassistant.components.recorder import get_instance
-            from homeassistant.components.recorder.statistics import statistics_during_period
+            from homeassistant.components.recorder.statistics import (
+                statistics_during_period,
+            )
 
             ids = {load_id} | ({ev_id} if ev_id else set())
             start = dt_util.utcnow() - timedelta(days=days)
             stats = await get_instance(self.hass).async_add_executor_job(
                 statistics_during_period, self.hass, start, None, ids, "hour", None, {"state"}
             )
-        except Exception as err:  # noqa: BLE001 - history is a nicety, never a blocker
+        except Exception as err:
             _LOGGER.debug("No load history: %s", err)
             return
         self.profile_from_stats(stats.get(load_id, []), stats.get(ev_id, []) if ev_id else [])
@@ -411,7 +413,7 @@ class EnergyBrain:
         cap, res = float(o[CONF_BATTERY_KWH]), float(o[CONF_RESERVE])
         b = tariff.battery_budget(now, 100.0, cap, res, plan, self.house_kwh_day, 0.0, self.profile)
         end = now.replace(hour=plan.shoulder_window[1] % 24, minute=0, second=0, microsecond=0)
-        at = end if end > now else now
+        at = max(now, end)
         n = tariff.battery_budget(at, 100.0, cap, res, plan, self.house_kwh_day, 0.0, self.profile)
         pv = self._num(CONF_PV_TODAY)
         hours = [h / 2 for h in range(48)]
@@ -782,7 +784,6 @@ class EnergyBrain:
         soc = self._num(CONF_SOC)
         if not force and (soc is None or soc <= float(o[CONF_EXPORT_MIN_SOC])):
             return "skipped: battery too low to export"
-        plan = self.plan()
         if o.get(CONF_HOUSE_RULE):
             # never export what the house needs before the next cheap window
             cap, res = float(o[CONF_BATTERY_KWH]), float(o[CONF_RESERVE])

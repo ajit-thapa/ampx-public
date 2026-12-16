@@ -5,8 +5,12 @@ from __future__ import annotations
 from datetime import timedelta
 
 import voluptuous as vol
-
-from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
+from homeassistant.core import (
+    HomeAssistant,
+    ServiceCall,
+    ServiceResponse,
+    SupportsResponse,
+)
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.util import dt as dt_util
@@ -187,6 +191,19 @@ def async_register_services(hass: HomeAssistant) -> None:
     async def set_spot(call: ServiceCall) -> None:
         _brain(hass).visitors.set_spot(call.data["camera"], call.data["spot"])
 
+    async def reset_signs(call: ServiceCall) -> None:
+        brain = _brain(hass)
+        brain.signs.reset(call.data.get("side"))
+        brain.save()
+        brain.notify_update()
+
+    async def history_backfill(call: ServiceCall) -> ServiceResponse:
+        """Fill the long history from the recorder's statistics now, and send anything new to InfluxDB."""
+        brain = _brain(hass)
+        added = await brain.history.backfill()
+        await brain.history.push_influx()
+        return {"added": added, **brain.history.status()}
+
     async def parcels_collected(call: ServiceCall) -> None:
         _brain(hass).visitors.collected()
 
@@ -300,6 +317,8 @@ def async_register_services(hass: HomeAssistant) -> None:
             vol.Required("spot"): vol.Any(cv.string, None),
         }), S),
         ("parcels_collected", parcels_collected, vol.Schema({}), S),
+        ("history_backfill", history_backfill, vol.Schema({}), SupportsResponse.OPTIONAL),
+        ("reset_signs", reset_signs, vol.Schema({vol.Optional("side"): vol.In(["battery", "grid"])}), S),
         ("weekly_report", weekly_report, vol.Schema({vol.Optional("speak", default=False): cv.boolean}), SupportsResponse.OPTIONAL),
         ("autopilot_decide", autopilot_decide, vol.Schema({
             vol.Required("window"): vol.In(["topup", "export"]),

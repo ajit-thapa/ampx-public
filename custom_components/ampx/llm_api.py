@@ -2,15 +2,13 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import Any
 
 import voluptuous as vol
-
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import llm
 from homeassistant.util import dt as dt_util
-
-from datetime import timedelta
 
 from .const import CONF_AS_NOTES, CONF_AS_STYLE, DOMAIN
 from .memory import CATEGORIES
@@ -251,7 +249,7 @@ class CameraLookTool(_Tool):
             return _out({"error": f"no camera {cam}", "cameras": sorted(s.entity_id for s in hass.states.async_all("camera"))})
         try:
             return _out({"camera": cam, "sees": await self.brain.look(cam, a.get("question"))})
-        except Exception as err:  # noqa: BLE001 - tell the model, it can explain to the user
+        except Exception as err:
             return _out({"error": str(err)})
 
 

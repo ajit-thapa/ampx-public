@@ -4,14 +4,13 @@ from __future__ import annotations
 
 import base64
 import binascii
-from datetime import timedelta
-from pathlib import Path
 import re
 import secrets
+from datetime import timedelta
+from pathlib import Path
 from typing import Any
 
 import voluptuous as vol
-
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
@@ -23,42 +22,42 @@ def _frontend_version() -> str:
     try:
         from . import FRONTEND_VERSION
         return FRONTEND_VERSION
-    except Exception:  # noqa: BLE001
+    except Exception:
         return ""
+from . import tariff
+from .const import *
 from .const import (
+    AP_MODES,
+    AS_STYLES,
+    CONF_AGENT,
+    CONF_AI_PER_HOUR,
+    CONF_AP_LLM,
+    CONF_AP_MODE,
+    CONF_AP_PLANNER,
+    CONF_AS_NOTES,
+    CONF_AS_STYLE,
+    CONF_AUTO_EXPORT,
+    CONF_AUTO_TOPUP,
+    CONF_BATT_MAX_KW,
+    CONF_EV_PRIORITY,
+    CONF_EV_TRICKLE_KW,
+    CONF_EXPORT_FLOOR,
+    CONF_EXPORT_KW,
+    CONF_HEALTH_IGNORE,
+    CONF_MPC,
+    CONF_MUTE_PUSH,
     CONF_SOC,
     CONF_ST_BATT,
     CONF_ST_BATT_INVERT,
     CONF_ST_GRID,
     CONF_ST_GRID_INVERT,
     CONF_ST_PV,
-    AP_MODES,
-    CONF_AGENT,
-    CONF_AI_PER_HOUR,
-    CONF_AS_NOTES,
-    CONF_AS_STYLE,
-    AS_STYLES,
-    CONF_AP_LLM,
-    CONF_AP_PLANNER,
-    CONF_MPC,
-    CONF_AP_MODE,
-    CONF_AUTO_EXPORT,
-    CONF_AUTO_TOPUP,
-    CONF_EXPORT_FLOOR,
-    CONF_BATT_MAX_KW,
-    CONF_EV_PRIORITY,
-    CONF_EV_TRICKLE_KW,
-    CONF_EXPORT_KW,
-    CONF_HEALTH_IGNORE,
-    CONF_MUTE_PUSH,
-    PUSH_CATEGORIES,
     CONF_TOPUP_KW,
     DOMAIN,
+    PUSH_CATEGORIES,
 )
-from .const import *  # noqa: F403 - profile and setup option keys
 from .memory import CATEGORIES
 from .runtime import AmpX
-from . import tariff
 
 
 def _brain(hass: HomeAssistant) -> AmpX | None:
@@ -107,6 +106,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_solar_seed)
     websocket_api.async_register_command(hass, ws_load_seed)
     websocket_api.async_register_command(hass, ws_consumption_report)
+    websocket_api.async_register_command(hass, ws_history)
     websocket_api.async_register_command(hass, ws_readiness)
     websocket_api.async_register_command(hass, ws_memory_add)
     websocket_api.async_register_command(hass, ws_memory_delete)
@@ -121,8 +121,8 @@ def async_register_websocket(hass: HomeAssistant) -> None:
 def _profile(brain: AmpX) -> dict[str, Any]:
     """Everything the panel needs to know about this home: names, photos, entities, tariff."""
     o, p = brain.opts, brain.energy.plan()
-    f = lambda k, d=0.0: float(o.get(k) or d)  # noqa: E731
-    lst = lambda k: [x for x in (o.get(k) or []) if isinstance(x, str) and x]  # noqa: E731
+    f = lambda k, d=0.0: float(o.get(k) or d)
+    lst = lambda k: [x for x in (o.get(k) or []) if isinstance(x, str) and x]
     return {
         "names": {"battery": o.get(CONF_NAME_BATTERY) or "Home battery", "ev": o.get(CONF_NAME_EV) or "EV",
                   "charger": o.get(CONF_NAME_CHARGER) or "EV charger", "plan": o.get(CONF_PLAN_NAME) or "My plan"},
@@ -335,6 +335,10 @@ ACTIONS = (
 # Actions that would make AmpX drive the battery: refused while an external engine is the brain.
 ENERGY_ACTIONS = ("autopilot_topup", "autopilot_export", "manual_export", "manual_topup", "manual_stop")
 
+# Actions that move energy, run saved routines or write backups. Household members without admin may still
+# accept or dismiss suggestions, mark parcels collected and so on.
+ADMIN_ACTIONS = ENERGY_ACTIONS + ("run_routine", "delete_routine", "backup", "weekly_report")
+
 # Options the panel may change. Anything else is rejected.
 CONTROL_OPTIONS = {
     CONF_AP_MODE: vol.In(AP_MODES),
@@ -510,6 +514,9 @@ async def ws_action(hass: HomeAssistant, connection, msg) -> None:
         connection.send_error(msg["id"], "not_loaded", "AmpX is not set up")
         return
     action, ident = msg["action"], msg.get("target", "")
+    if action in ADMIN_ACTIONS and not connection.user.is_admin:
+        connection.send_error(msg["id"], "unauthorized", "Only a Home Assistant admin can do that")
+        return
     if action in ENERGY_ACTIONS and brain.face():
         connection.send_error(msg["id"], "external_engine", f"{ENGINE_LABELS.get(brain.engine(), brain.engine())} drives the battery; AmpX only shows it")
         return
@@ -543,7 +550,7 @@ async def ws_action(hass: HomeAssistant, connection, msg) -> None:
             result = await brain.backup.create()
         else:
             result = await brain.briefing.weekly_report()
-    except Exception as err:  # noqa: BLE001 - report to the panel instead of a stack trace
+    except Exception as err:
         connection.send_error(msg["id"], "failed", str(err))
         return
     connection.send_result(msg["id"], {"result": result})
@@ -552,6 +559,7 @@ async def ws_action(hass: HomeAssistant, connection, msg) -> None:
 @websocket_api.websocket_command(
     {vol.Required("type"): "ampx/set_options", vol.Required("options"): dict}
 )
+@websocket_api.require_admin
 @websocket_api.async_response
 async def ws_set_options(hass: HomeAssistant, connection, msg) -> None:
     """Change battery control settings (automatic or manual) from the panel."""
@@ -581,6 +589,7 @@ async def ws_set_options(hass: HomeAssistant, connection, msg) -> None:
 @websocket_api.websocket_command(
     {vol.Required("type"): "ampx/plans_save", vol.Required("plans"): vol.All(list, vol.Length(max=8))}
 )
+@websocket_api.require_admin
 @websocket_api.async_response
 async def ws_plans_save(hass: HomeAssistant, connection, msg) -> None:
     """Store the tariffs the panel compares the current plan against."""
@@ -612,6 +621,9 @@ async def ws_ev_timer(hass: HomeAssistant, connection, msg) -> None:
         connection.send_error(msg["id"], "not_loaded", "AmpX is not set up")
         return
     ev = brain.sealion7
+    if msg["action"] != "status" and not connection.user.is_admin:
+        connection.send_error(msg["id"], "unauthorized", "Only a Home Assistant admin can do that")
+        return
     if msg["action"] == "start":
         out = await ev.start_timer(msg.get("minutes"), msg.get("target"))
     elif msg["action"] == "stop":
@@ -703,7 +715,7 @@ async def ws_price_rules_replay(hass: HomeAssistant, connection, msg) -> None:
         hist = await rec.async_add_executor_job(
             lambda: get_significant_states(hass, start, end, list(ids.values()), None, True, False, False, True)
         )
-    except Exception as err:  # noqa: BLE001 - no recorder means no replay, not a crash
+    except Exception as err:
         connection.send_error(msg["id"], "no_history", str(err))
         return
 
@@ -754,12 +766,14 @@ async def ws_car(hass: HomeAssistant, connection, msg) -> None:
     start = end - timedelta(days=msg["days"])
     try:
         from homeassistant.components.recorder import get_instance
-        from homeassistant.components.recorder.statistics import statistics_during_period
+        from homeassistant.components.recorder.statistics import (
+            statistics_during_period,
+        )
 
         stats = await get_instance(hass).async_add_executor_job(
             statistics_during_period, hass, start, end, set(ids.values()), "hour", None, {"change", "mean"}
         )
-    except Exception as err:  # noqa: BLE001
+    except Exception as err:
         connection.send_error(msg["id"], "no_history", str(err))
         return
     tz = dt_util.get_default_time_zone()
@@ -884,7 +898,7 @@ def _power_series(hass, o, powers, hist, start, end, step_min: int = 5) -> list[
                 idx[k] += 1
         pv, grid, bat = last.get("pv"), last.get("grid"), last.get("battery")
         load = None if pv is None and grid is None and bat is None else max((pv or 0) + (grid or 0) + (bat or 0), 0)
-        rnd = lambda v, n=3: None if v is None else round(v, n)  # noqa: E731
+        rnd = lambda v, n=3: None if v is None else round(v, n)
         out.append({"t": dt_util.as_local(dt_util.utc_from_timestamp(t)).strftime("%H:%M"), "pv": rnd(pv), "grid": rnd(grid),
                     "battery": rnd(bat), "load": rnd(load), "soc": rnd(last.get("soc"), 1)})
         t += step_min * 60
@@ -926,7 +940,9 @@ async def ws_analysis(hass: HomeAssistant, connection, msg) -> None:
     try:
         from homeassistant.components.recorder import get_instance
         from homeassistant.components.recorder.history import get_significant_states
-        from homeassistant.components.recorder.statistics import statistics_during_period
+        from homeassistant.components.recorder.statistics import (
+            statistics_during_period,
+        )
 
         rec = get_instance(hass)
         stats = await rec.async_add_executor_job(
@@ -935,7 +951,7 @@ async def ws_analysis(hass: HomeAssistant, connection, msg) -> None:
         hist = await rec.async_add_executor_job(
             lambda: get_significant_states(hass, start, end, list(powers.values()), None, True, False, True, True)
         ) if period == "day" and powers and start < end else {}
-    except Exception as err:  # noqa: BLE001 - no recorder means no analysis, not a crash
+    except Exception as err:
         connection.send_error(msg["id"], "no_history", str(err))
         return
 
@@ -985,11 +1001,13 @@ async def ws_bills(hass: HomeAssistant, connection, msg) -> None:
     if ids and start < end:
         try:
             from homeassistant.components.recorder import get_instance
-            from homeassistant.components.recorder.statistics import statistics_during_period
+            from homeassistant.components.recorder.statistics import (
+                statistics_during_period,
+            )
 
             stats = await get_instance(hass).async_add_executor_job(
                 statistics_during_period, hass, start, end, set(ids), "month", None, {"change"})
-        except Exception as err:  # noqa: BLE001 - no recorder means no bills, not a crash
+        except Exception as err:
             connection.send_error(msg["id"], "no_history", str(err))
             return
     out = []
@@ -1030,6 +1048,7 @@ def _photo_ext(raw: bytes) -> str | None:
         vol.Optional("data"): vol.Any(None, str),  # base64 or a data: URL; leave out to remove the photo
     }
 )
+@websocket_api.require_admin
 @websocket_api.async_response
 async def ws_upload(hass: HomeAssistant, connection, msg) -> None:
     """Save a photo (car, battery or background) under <config>/ampx and point the option at it."""
@@ -1093,7 +1112,7 @@ async def ws_orb_ask(hass: HomeAssistant, connection, msg) -> None:
         return
     try:
         connection.send_result(msg["id"], {"answer": await brain.orb_ask(msg["question"], msg.get("vibe"))})
-    except Exception as err:  # noqa: BLE001 - surface to the panel
+    except Exception as err:
         connection.send_error(msg["id"], "orb_failed", str(err))
 
 
@@ -1172,6 +1191,20 @@ async def ws_consumption_report(hass: HomeAssistant, connection, msg) -> None:
         now_temp = series[-1]["temp_c"]
     connection.send_result(msg["id"], {"report": brain.consumption.report(float(now_temp)) if now_temp is not None else None,
                                        "status": brain.consumption.status()})
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "ampx/history",
+    vol.Optional("days", default=90): vol.All(int, vol.Range(min=1, max=1000)),
+})
+@websocket_api.async_response
+async def ws_history(hass: HomeAssistant, connection, msg) -> None:
+    """Long history: how much AmpX holds and the days rolled up (kWh, prices in cents)."""
+    brain = _brain(hass)
+    if brain is None:
+        connection.send_error(msg["id"], "not_loaded", "AmpX is not set up")
+        return
+    connection.send_result(msg["id"], {"status": brain.history.status(), "daily": brain.history.daily(msg["days"])})
 
 
 @websocket_api.websocket_command({vol.Required("type"): "ampx/readiness"})

@@ -7,7 +7,6 @@ from datetime import datetime
 from typing import Any
 
 from homeassistant.helpers.event import async_track_time_change
-from homeassistant.util import dt as dt_util
 
 from . import solar
 from .const import (

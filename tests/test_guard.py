@@ -1,6 +1,6 @@
 """The decision ladder wired to the battery: stale hand-back, peak guard, floors, export cap, dwell."""
 
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
@@ -9,6 +9,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry, async_
 from custom_components.ampx import ladder
 from custom_components.ampx.const import DEFAULTS, DOMAIN
 from custom_components.ampx.migrate import SCHEMA
+
 from .home import HOME
 
 MODE, POWER, SOC = HOME["dispatch_mode"], HOME["dispatch_power"], HOME["battery_soc"]

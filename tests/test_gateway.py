@@ -18,6 +18,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMockResponse
 
 from custom_components.ampx.const import DEFAULTS, DOMAIN
+
 from .home import HOME
 
 BASE = "http://omni.local:20128/v1"

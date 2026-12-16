@@ -31,7 +31,7 @@ def tips(s: dict[str, Any], live: dict[str, float], now: datetime, *, mode: str 
     engine drives the battery, so no tip steers it; EV and appliance tips stay).
     """
     out: list[dict[str, str]] = []
-    add = lambda level, text, why="": out.append({"level": level, "text": text, "why": why})  # noqa: E731
+    add = lambda level, text, why="": out.append({"level": level, "text": text, "why": why})
 
     period, rate, fit = s.get("period"), s.get("import_rate") or 0.0, s.get("feed_in_rate") or 0.0
     soc, usable = s.get("battery_soc"), s.get("battery_usable")

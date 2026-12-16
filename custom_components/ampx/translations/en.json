@@ -196,7 +196,8 @@
           "general": "Voice and rules",
           "gateway": "AI gateway",
           "briefing": "Briefings and reports",
-          "house": "House, cameras and learning"
+          "house": "House, cameras and learning",
+          "history": "Long history and InfluxDB"
         }
       },
       "gateway": {
@@ -452,6 +453,7 @@
               "night_start": "Night starts",
               "night_end": "Night ends",
               "learn_entities": "Entities to learn routines from",
+              "health_push": "Phone alert for house health (device batteries, offline devices, updates)",
               "health_ignore": "Entities house health should ignore"
             }
           }
@@ -522,6 +524,24 @@
               "ev_max_amps": "Charger maximum current"
             }
           }
+        }
+      },
+      "history": {
+        "title": "Long history and InfluxDB",
+        "description": "AmpX keeps an hourly record of solar, house, grid, battery and price for as long as you choose, whatever the Home Assistant recorder purges, and learns from it. Fill in InfluxDB to mirror every hour there as well (measurement ampx_hourly). Leave the address empty to keep it off.",
+        "data": {
+          "history_days": "Days to keep",
+          "influx_url": "InfluxDB address",
+          "influx_org": "Organisation (InfluxDB 2)",
+          "influx_bucket": "Bucket, or database for InfluxDB 1",
+          "influx_token": "API token"
+        },
+        "data_description": {
+          "history_days": "30 to 1000. About 25 KB a month.",
+          "influx_url": "For example http://192.168.1.20:8086",
+          "influx_org": "Leave empty for InfluxDB 1.",
+          "influx_bucket": "Must already exist.",
+          "influx_token": "A token that can write to the bucket. Empty for a server without auth."
         }
       }
     },
@@ -751,6 +771,12 @@
         "prefer_solar": "Prefer solar: spare solar, never below the minimum",
         "ready_by": "Ready by: cheapest hours before the ready-by hour"
       }
+    }
+  },
+  "issues": {
+    "energy_watch": {
+      "title": "AmpX needs your attention",
+      "description": "{detail}.\n\nCheck the device or integration that provides it. This clears by itself once it is working again."
     }
   }
 }

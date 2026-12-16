@@ -1,7 +1,7 @@
 """Grid and storm guard inside Home Assistant: outage alert and pause, storm hold, battery hold,
 import limit and solar EV charging."""
 
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util

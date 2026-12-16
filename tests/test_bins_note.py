@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import datetime
 
 from custom_components.ampx.orb import bins_context, bins_fallback, clean_note
 

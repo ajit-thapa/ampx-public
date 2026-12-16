@@ -22,6 +22,7 @@ def test_efficiency_cost_and_petrol():
 
 def test_series_is_cumulative_per_day():
     from datetime import datetime
+
     from custom_components.ampx.car import Hour, summarise
     hs = [Hour(datetime(2026, 12, 1, 8), km=10), Hour(datetime(2026, 12, 1, 12), kwh=5, grid=5, rate=20), Hour(datetime(2026, 12, 2, 8), km=5)]
     s = summarise(hs, 80)["series"]

@@ -1,8 +1,8 @@
 """Public-release setup: blank defaults, upgrade of older installs, profile, photos, tariff windows."""
 
 import base64
-from datetime import datetime
 import os
+from datetime import datetime
 
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import MockConfigEntry

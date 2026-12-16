@@ -1,11 +1,11 @@
 import json
 
 from homeassistant.core import HomeAssistant, SupportsResponse
-import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_mock_service
 
 from custom_components.ampx import autopilot_rules as r
 from custom_components.ampx.const import DEFAULTS, DOMAIN
+
 from .home import HOME
 
 CTX = dict(
@@ -221,6 +221,7 @@ async def test_hung_model_falls_back_to_rules(hass: HomeAssistant, monkeypatch):
 
 def test_battery_budget_until_the_shoulder_window():
     from datetime import datetime
+
     from custom_components.ampx.tariff import Plan, battery_budget
     plan = Plan()
     b = battery_budget(datetime(2026, 11, 5, 18, 0), 70.0, 50.0, 20.0, plan, 24.0, 1.0)
