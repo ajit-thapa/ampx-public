@@ -544,7 +544,7 @@
           "influx_org": "Leave empty for InfluxDB 1.",
           "influx_bucket": "Must already exist.",
           "influx_token": "A token that can write to the bucket. Empty for a server without auth.",
-          "cloud_url": "The web app address, for example https://app.example.com. Plain http only on your local network.",
+          "cloud_url": "The web app address you sign in at. It must start with https, except on your local network.",
           "cloud_token": "In the web app: Settings, Home Assistant, Link a home. It is shown once. Sends solar, house, grid and battery power, battery level and prices, nothing else."
         }
       }
