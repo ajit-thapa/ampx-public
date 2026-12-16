@@ -40,6 +40,24 @@ jobs:
         working-directory: tests/js
       - run: node --test --test-timeout=60000
         working-directory: tests/js
+  cloud:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cloud
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r backend/requirements.txt pytest
+      - run: python -c "import sys; sys.path.insert(0, 'backend'); import main"
+      - run: pytest -q backend/tests
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: npm ci --legacy-peer-deps --no-audit --no-fund
+      - run: npm run build
   hacs:
     runs-on: ubuntu-latest
     steps:
