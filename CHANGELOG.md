@@ -1,5 +1,11 @@
 # AmpX — changelog
 
+## 0.65.0
+
+- Less clutter: on Home, "How AmpX decides" is now collapsed to one line (who is in charge and the last decision). Open it for who, last decision and next move; the 10-rule list is one more tap down. Both stay as you left them when the page refreshes.
+- Repairs: a power or battery sensor that stops reporting, or an inverter left off its schedule, now appears on Home Assistant's Repairs page and clears itself when fixed. It still shows in house health and still pushes one notification.
+- Panel security test: a headless browser test feeds hostile entity names and states through the Home panel and fails if any becomes live markup. It runs in CI.
+
 ## 0.64.0
 
 - Code quality: lint is clean and now runs on every push, together with type checking. Unused code and variables removed.

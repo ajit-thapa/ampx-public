@@ -29,6 +29,17 @@ jobs:
       - run: pip install -r requirements_test.txt mypy
       - run: mypy
       - run: pytest -q --cov=custom_components/ampx --cov-fail-under=83
+  panel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install --no-audit --no-fund
+        working-directory: tests/js
+      - run: node --test --test-timeout=60000
+        working-directory: tests/js
   hacs:
     runs-on: ubuntu-latest
     steps:

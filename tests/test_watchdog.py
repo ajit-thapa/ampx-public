@@ -64,3 +64,20 @@ async def test_runtime_is_in_the_energy_snapshot(hass: HomeAssistant):
     hass.states.async_set(brain.opts["battery_soc"], "60", {"unit_of_measurement": "%"})
     data = brain.energy.snapshot()
     assert data["battery_runtime"]["hours"] > 0
+
+
+async def test_dead_sensor_shows_on_the_repairs_page_and_clears(hass: HomeAssistant):
+    from homeassistant.helpers import issue_registry as ir
+
+    brain = await _setup(hass, decision_engine=ENGINE_INVERTER)
+    pv = brain.opts["studio_pv"]
+    hass.states.async_set(pv, "unavailable")
+    await brain.run_health()
+    _backdate(brain, pv, 15)
+    await brain.run_health()
+    registry = ir.async_get(hass)
+    ours = [i for (dom, _), i in registry.issues.items() if dom == "ampx"]
+    assert len(ours) == 1 and pv in ours[0].translation_placeholders["detail"]
+    hass.states.async_set(pv, "2.5", {"unit_of_measurement": "kW"})
+    await brain.run_health()
+    assert not [1 for (dom, _) in registry.issues if dom == "ampx"]

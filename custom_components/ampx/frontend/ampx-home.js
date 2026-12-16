@@ -2231,7 +2231,9 @@ class AmpxHome extends HTMLElement {
     const lastTxt = last ? `<b>${escapeHTML(pretty(last.action))}</b> · ${escapeHTML(pretty(last.rule))} · ${this.time(Date.parse(last.time))}${last.observe ? ' · advice only' : ''}<br><span style="color:var(--muted)">${escapeHTML(last.reason || '')}</span>` : 'No decision yet.';
     const rows = [['In charge', who], ['Last decision', lastTxt], ['Next move', next], ...(plan.summary ? [['Plan', `${escapeHTML(plan.summary)}${plan.saving != null ? ` · saves $${Number(plan.saving).toFixed(2)}` : ''}`]] : [])]
       .map(([k, v]) => `<div style="display:grid;grid-template-columns:96px 1fr;gap:10px;padding:6px 0;font-size:13px"><span style="color:var(--muted)">${k}</span><span>${v}</span></div>`).join('');
-    return `<section class="section ax-logic"><details class="ax-more" open><summary>How AmpX decides</summary><div class="cv-card">${rows}<p class="ax-note" style="margin:10px 0 4px">Rules run top to bottom; the first that applies decides. ● marks the one deciding now.</p>${ladder}</div></details></section>`;
+    const peek = last ? `${escapeHTML(pretty(last.action))} · ${this.time(Date.parse(last.time))}` : 'no decision yet';
+    const lead = c.face ? escapeHTML(c.engine_label || 'External engine') : c.observe ? 'AmpX advises' : 'AmpX in charge';
+    return `<section class="section ax-logic"><details class="ax-more ax-logic-d"${this._logicOpen ? ' open' : ''}><summary>How AmpX decides<span style="margin-left:auto;font-size:12px;opacity:.8">${lead} · ${peek}</span></summary><div class="cv-card">${rows}<details class="ax-more ax-rules"${this._rulesOpen ? ' open' : ''}><summary>All ${LADDER.length} rules, top to bottom</summary><p class="ax-note" style="margin:6px 0 4px">The first rule that applies decides. ● marks the one deciding now.</p>${ladder}</details></div></details></section>`;
   }
   ampxHome() {
     const d = this.ampx(); if (!d) return '';
@@ -3713,6 +3715,8 @@ class AmpxHome extends HTMLElement {
     const g = ev.target.closest('[data-gear]');
     if (g) { ev.stopPropagation(); ev.preventDefault(); this.openSettings(g.dataset.gear); return; }
     const sum = ev.target.closest('.ax-al-sum > summary'); if (sum) { this._alOpen = !sum.parentElement.open; return; }
+    const lsum = ev.target.closest('.ax-logic-d > summary'); if (lsum) { this._logicOpen = !lsum.parentElement.open; return; }
+    const rsum = ev.target.closest('.ax-rules > summary'); if (rsum) { this._rulesOpen = !rsum.parentElement.open; return; }
     const button = ev.target.closest('button') || this.hitDuringEnter(ev);
     if (!button) {
       const card = ev.target.closest('[data-card]');

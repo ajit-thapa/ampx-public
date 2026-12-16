@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import re
 import uuid
@@ -13,6 +14,7 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import (
@@ -159,6 +161,7 @@ class AmpX:
         self._ai_calls: deque[datetime] = deque()
         self.snapshot: dict[str, Any] = {}
         self.health: list[str] = []
+        self._repair_ids: set[str] = set()
         self._unsubs: list[Callable[[], None]] = []
         self._timers: dict[str, Callable[[], None]] = {}
         self._known_issues: set[str] = set()
@@ -970,6 +973,18 @@ class AmpX:
     async def _tick_health(self, _now: datetime) -> None:
         await self.run_health()
 
+    def _sync_repairs(self, problems: list[str]) -> None:
+        """Mirror sensor and schedule faults into Home Assistant's Repairs page, and clear them when they mend."""
+        want = {hashlib.sha1(re.sub(r"\d+", "#", text).encode()).hexdigest()[:12]: text for text in problems}
+        for issue_id, text in want.items():
+            ir.async_create_issue(
+                self.hass, DOMAIN, f"watch_{issue_id}", is_fixable=False, severity=ir.IssueSeverity.WARNING,
+                translation_key="energy_watch", translation_placeholders={"detail": text},
+            )
+        for issue_id in self._repair_ids - set(want):
+            ir.async_delete_issue(self.hass, DOMAIN, f"watch_{issue_id}")
+        self._repair_ids = set(want)
+
     def _energy_watch(self, now: datetime) -> list[str]:
         """Sensor guard and schedule watchdog.
 
@@ -1038,7 +1053,9 @@ class AmpX:
                 issues.append(f"{', '.join(offline)} {'is' if len(offline) == 1 else 'are'} offline")
             else:
                 issues.append(f"{len(offline)} devices are offline: {', '.join(offline[:3])} and {len(offline) - 3} more")
-        issues += self._energy_watch(now)
+        watch = self._energy_watch(now)
+        issues += watch
+        self._sync_repairs(watch)
         issues += self.household.issues()
         self.health = sorted(issues)
         # Compare without numbers so "battery at 12%" then "battery at 11%" is one issue, not a new alert each run.

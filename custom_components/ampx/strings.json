@@ -751,5 +751,11 @@
         "ready_by": "Ready by: cheapest hours before the ready-by hour"
       }
     }
+  },
+  "issues": {
+    "energy_watch": {
+      "title": "AmpX needs your attention",
+      "description": "{detail}.\n\nCheck the device or integration that provides it. This clears by itself once it is working again."
+    }
   }
 }
