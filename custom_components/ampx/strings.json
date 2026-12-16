@@ -452,6 +452,7 @@
               "night_start": "Night starts",
               "night_end": "Night ends",
               "learn_entities": "Entities to learn routines from",
+              "health_push": "Phone alert for house health (device batteries, offline devices, updates)",
               "health_ignore": "Entities house health should ignore"
             }
           }

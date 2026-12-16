@@ -462,9 +462,23 @@ async def test_ev_first_export_guard(hass: HomeAssistant):
     assert await en.ev_guard(evening) is None
 
 
+async def test_house_health_sends_no_phone_alert_unless_asked(hass: HomeAssistant):
+    brain = await _setup(hass)
+    pushes = []
+
+    async def push(text, title="AmpX"):
+        pushes.append(text)
+        return True
+
+    brain.speaker.push = push
+    hass.states.async_set("sensor.door_battery", "9", {"device_class": "battery", "unit_of_measurement": "%", "friendly_name": "Door"})
+    assert await brain.run_health() == ["Door battery at 9%"]  # still listed in house health
+    assert pushes == []
+
+
 async def test_health_skips_energy_counters_and_does_not_repeat(hass: HomeAssistant):
     async_mock_service(hass, "notify", "send_message")
-    brain = await _setup(hass)
+    brain = await _setup(hass, health_push=True)
     pushes = []
     async def push(text, title="AmpX"):
         pushes.append(text)

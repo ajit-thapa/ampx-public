@@ -50,6 +50,7 @@ from .const import (
     CONF_GW_URL,
     CONF_GW_VERIFY,
     CONF_HEALTH_IGNORE,
+    CONF_HEALTH_PUSH,
     CONF_HOLIDAYS,
     CONF_MODE,
     CONF_NAME_BATTERY,
@@ -1063,7 +1064,7 @@ class AmpX:
         current = {key(i): i for i in issues if "Update available" not in i}
         fresh = {txt for k, txt in current.items() if k not in self._known_issues}
         self._known_issues = set(current)
-        if fresh:
+        if fresh and self.opts.get(CONF_HEALTH_PUSH):
             await self.speaker.push("; ".join(sorted(fresh)), title="AmpX house health")
         self.notify_update()
         return self.health

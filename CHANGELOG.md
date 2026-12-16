@@ -1,5 +1,9 @@
 # AmpX — changelog
 
+## 0.65.1
+
+- No more phone alerts for house health (low device batteries, offline lights and switches, available updates). They still show in the house health sensor and the briefing. Turn the alerts back on under Settings, House, "Phone alert for house health".
+
 ## 0.65.0
 
 - Less clutter: on Home, "How AmpX decides" is now collapsed to one line (who is in charge and the last decision). Open it for who, last decision and next move; the 10-rule list is one more tap down. Both stay as you left them when the page refreshes.

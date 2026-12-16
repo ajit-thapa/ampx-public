@@ -71,6 +71,7 @@ SECTIONS: dict[str, dict[str, Any]] = {
         CONF_DOORBELL: _entity("binary_sensor", "event", multiple=True),
         CONF_DOORBELL_CAMERA: _entity("camera"),
         CONF_LEARN: _entity("light", "switch", "lock", "cover", "binary_sensor", multiple=True),
+        CONF_HEALTH_PUSH: sel.BooleanSelector(),
         CONF_HEALTH_IGNORE: sel.EntitySelector(sel.EntitySelectorConfig(multiple=True)),
     },
     "autopilot": {
@@ -351,7 +352,7 @@ FOLDS: dict[str, dict[str, tuple[str, ...]]] = {
                         CONF_PRICE_CHEAP, CONF_PRICE_PEAK, CONF_BILL_BUDGET)},
     "general": {"more": (CONF_MOTION, CONF_QUIET_START, CONF_QUIET_END, CONF_BANNED, CONF_DEDUPE)},
     "briefing": {"more": (CONF_BRIEF_SECTIONS, CONF_BRIEF_AI, CONF_WEEKLY_TIME, CONF_AUTO_BACKUP)},
-    "house": {"more": (CONF_AI_PER_HOUR, CONF_NIGHT_START, CONF_NIGHT_END, CONF_LEARN, CONF_HEALTH_IGNORE)},
+    "house": {"more": (CONF_AI_PER_HOUR, CONF_NIGHT_START, CONF_NIGHT_END, CONF_LEARN, CONF_HEALTH_PUSH, CONF_HEALTH_IGNORE)},
     "autopilot": {"more": (CONF_AP_LLM, CONF_AP_PLANNER, CONF_MPC, CONF_CYCLE_COST, CONF_AP_NIGHT, CONF_AP_TIMEOUT)},
     "price_rules": {"more": (CONF_SPIKE_C, CONF_NEG_CHARGE, CONF_CURTAIL_NEG, CONF_RULES_CHARGE_TO, CONF_EXPORT_LIMIT)},
     "guard": {"more": (CONF_OUTAGE_PAUSE, CONF_STORM_TARGET, CONF_STORM_WARNING, CONF_IMPORT_LIMIT, CONF_EV_VOLTS,
