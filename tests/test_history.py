@@ -57,3 +57,79 @@ def test_daily_keeps_only_the_latest_days():
     base = int(datetime(2026, 1, 1, tzinfo=UTC).timestamp())
     rows = [[base + i * 86400, 1.0, 1.0, 0.0, 0.0, 50.0, 30.0, 3.0] for i in range(5)]
     assert [x["d"] for x in h.daily(rows, tz, 2)] == ["2026-01-04", "2026-01-05"]
+
+
+# ---- feature behaviour: running hour, Influx mark, backfill, restart ----------------------------
+
+import asyncio  # noqa: E402
+from types import SimpleNamespace  # noqa: E402
+
+from custom_components.ampx.consumption_feature import Consumption  # noqa: E402
+
+
+def _hist(opts=None):
+    brain = SimpleNamespace(hass=None, opts=opts or {}, entry=SimpleNamespace(entry_id="e"))
+    hist = h.History.__new__(h.History)
+    hist.brain, hist.hass, hist.rows, hist._acc, hist._backfilled, hist._sent = brain, None, {}, None, "", 0
+    hist.influx_error, hist.influx_pushed = "", 0
+    return hist
+
+
+def test_dump_keeps_the_running_hour_and_restores_it_in_the_same_hour():
+    hist = _hist()
+    now_h = h.hour_of(datetime.now(UTC).timestamp())
+    hist._acc = {"h": now_h, "s": {"pv": 3.0}, "n": {"pv": 2}}
+    dumped = hist._dump()
+    assert dumped["acc"] == {"h": now_h, "s": {"pv": 3.0}, "n": {"pv": 2}}
+
+
+def test_pending_influx_rows_skip_the_running_hour(monkeypatch):
+    hist = _hist({"influx_url": "http://x", "influx_bucket": "b"})
+    now_h = h.hour_of(datetime.now(UTC).timestamp())
+    for t in (now_h - 7200, now_h - 3600, now_h):
+        hist.rows[t] = [t, 1.0, 1.0, 0.0, 0.0, 50.0, 30.0, 3.0]
+    sent: list[str] = []
+
+    class Resp:
+        status = 204
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return False
+
+    class Session:
+        def post(self, url, params, headers, data, timeout):
+            sent.append(data)
+            return Resp()
+
+    monkeypatch.setattr(h, "async_get_clientsession", lambda hass: Session())
+    hist._save = lambda: None
+    asyncio.run(hist.push_influx())
+    assert len(sent) == 1 and sent[0].count("\n") == 1  # two finished hours, not three
+    assert hist._sent == now_h - 3600
+
+
+def test_hour_profile_means_load_by_local_hour(monkeypatch):
+    hist = _hist()
+    base = h.hour_of(datetime.now(UTC).timestamp()) - 86400
+    midnight = base - base % 86400
+    for d in range(2):
+        for hr, kw in ((3, 1.0), (3, 3.0)):
+            t = midnight + d * 3600 * 24 + hr * 3600 + (0 if kw == 1.0 else 86400 * 2)
+            hist.rows[t] = [t, None, kw, None, None, None, None, None]
+    prof = hist.hour_profile(days=30)
+    assert len(prof) == 24 and max(prof) == 2.0
+
+
+def test_consumption_takes_its_hour_shape_from_history_after_two_weeks():
+    shape = [0.0] * 24
+    shape[18] = 2.5
+    hist = SimpleNamespace(covers_days=lambda: 20, hour_profile=lambda: shape, keep_days=lambda: 400)
+    cons = Consumption(SimpleNamespace(hass=None, history=hist))
+    assert cons.refresh_shape() and cons.hour_shape[18] == 2.5
+    short = SimpleNamespace(covers_days=lambda: 3, hour_profile=lambda: shape, keep_days=lambda: 400)
+    assert not Consumption(SimpleNamespace(hass=None, history=short)).refresh_shape()
+    cons.days = {f"2026-01-{i:02d}": {"temp_c": 1.0, "kwh": 1.0} for i in range(1, 29)}
+    assert len(cons.dump()["days"]) == 28

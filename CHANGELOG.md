@@ -11,6 +11,13 @@
 - Wholesale prices in $/MWh (AEMO spot) are read as cents per kWh, not 100 times too high.
 - Brought over from Voltiq, which this replaces for Home Assistant.
 
+## 0.66.1
+
+- Fix: the InfluxDB mirror no longer sends the hour that is still running. It used to send an early average for it and never the final one. Only finished hours go out.
+- Fix: hours the past fills in below the InfluxDB mark are sent too.
+- Fix: a restart inside an hour carries on with that hour's samples instead of losing them.
+- The house-needs model now takes its hour-of-day shape from the real hourly history once it holds two weeks, and keeps as many daily rows as the history does.
+
 ## 0.66.0
 
 - New: long history. AmpX keeps an hourly record of solar, house load, grid, battery, battery level and prices for 400 days (set 30 to 1000 under Assistant, Long history and InfluxDB), in a store of its own, so smart automation is no longer limited to the recorder's ten days.

@@ -148,7 +148,9 @@ class History(Feature):
     def _dump(self) -> dict[str, Any]:
         keep = hour_of(dt_util.utcnow().timestamp()) - self.keep_days() * 86400
         rows = [self.rows[t] for t in sorted(self.rows) if t >= keep]
-        return {"rows": rows, "sent": self._sent, "bf": self._backfilled}
+        acc = self._acc
+        part = {"h": acc["h"], "s": dict(acc["s"]), "n": dict(acc["n"])} if acc else None
+        return {"rows": rows, "sent": self._sent, "bf": self._backfilled, "acc": part}
 
     @callback
     def _save(self) -> None:
@@ -159,6 +161,10 @@ class History(Feature):
         self.rows = {int(r[0]): list(r) for r in data.get("rows", []) if isinstance(r, list) and len(r) == len(FIELDS) + 1}
         self._sent = int(data.get("sent") or 0)
         self._backfilled = str(data.get("bf") or "")
+        part = data.get("acc")
+        if isinstance(part, dict) and part.get("h") == hour_of(dt_util.utcnow().timestamp()):
+            # a restart inside an hour carries on with that hour's samples instead of starting it again
+            self._acc = {"h": part["h"], "s": defaultdict(float, part.get("s") or {}), "n": defaultdict(int, part.get("n") or {})}
         self._unsubs.append(async_track_time_interval(self.hass, self._sample, SAMPLE_EVERY))
         self._unsubs.append(async_track_time_change(self.hass, self._tick_hour, minute=1, second=30))
         self.hass.async_create_task(self._startup())
@@ -168,6 +174,7 @@ class History(Feature):
         today = dt_util.now().strftime("%Y-%m-%d")
         if self._backfilled != today:
             await self.backfill()
+        self.brain.consumption.refresh_shape()
         await self.push_influx()
 
     def stop(self) -> None:
@@ -226,7 +233,6 @@ class History(Feature):
 
     async def _tick_hour(self, _now: datetime) -> None:
         await self._sample()
-        self._flush()
         self._prune()
         await self.push_influx()
 
@@ -263,7 +269,11 @@ class History(Feature):
         except Exception as err:
             _LOGGER.debug("No long-term statistics for the history: %s", err)
             return 0
+        before = set(self.rows)
         added = self.merge_stats(stats, ids, counters)
+        new = [t for t in self.rows if t not in before]
+        if new and min(new) <= self._sent:
+            self._sent = min(new) - 1  # hours the past filled in below the mark still have to go out; InfluxDB overwrites repeats
         self._backfilled = dt_util.now().strftime("%Y-%m-%d")
         self._save()
         return added
@@ -322,7 +332,8 @@ class History(Feature):
         else:
             url, params = f"{base}/write", {"db": bucket, "precision": "s"}
         headers = {"Authorization": f"Token {token}"} if token else {}
-        pending = [self.rows[t] for t in sorted(self.rows) if t > self._sent]
+        done = hour_of(dt_util.utcnow().timestamp())  # the running hour is still changing: send it once it is over
+        pending = [self.rows[t] for t in sorted(self.rows) if self._sent < t < done]
         session = async_get_clientsession(self.hass)
         try:
             for i in range(0, len(pending), INFLUX_BATCH):
@@ -353,6 +364,21 @@ class History(Feature):
             "influx_error": self.influx_error,
             "influx_sent": self._sent or None,
         }
+
+    def hour_profile(self, days: int = 60) -> list[float]:
+        """Mean house load (kW) for each local hour of the day over the latest days; zeros when there is none."""
+        tz = dt_util.get_default_time_zone()
+        cut = hour_of(dt_util.utcnow().timestamp()) - days * 86400
+        sums, counts = [0.0] * 24, [0] * 24
+        for t, row in self.rows.items():
+            if t >= cut and row[2] is not None:
+                h = datetime.fromtimestamp(t, tz).hour
+                sums[h] += row[2]
+                counts[h] += 1
+        return [round(sums[h] / counts[h], 4) if counts[h] else 0.0 for h in range(24)]
+
+    def covers_days(self) -> float:
+        return len(self.rows) / 24
 
     def daily(self, days: int = 90) -> list[dict[str, Any]]:
         rows = [self.rows[t] for t in sorted(self.rows)]

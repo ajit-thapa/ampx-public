@@ -25,13 +25,17 @@ class Consumption(Feature):
         self.hour_shape: list[float] = [0.0] * 24
         self._temps: list[float] = []  # today's hourly outdoor samples
 
+    def _history_days(self) -> int:
+        hist = getattr(self.brain, "history", None)
+        return hist.keep_days() if hist else 0
+
     def load(self, data) -> None:
         data = data or {}
         self.days = data.get("days", {}) or {}
         self.hour_shape = data.get("hour_shape") or [0.0] * 24
 
     def dump(self) -> dict[str, Any]:
-        keys = sorted(self.days)[-KEEP_DAYS:]
+        keys = sorted(self.days)[-max(KEEP_DAYS, self._history_days()):]
         return {"days": {k: self.days[k] for k in keys}, "hour_shape": self.hour_shape}
 
     async def start(self) -> None:
@@ -64,6 +68,7 @@ class Consumption(Feature):
         if used is None or not temps:
             return
         self.record_day((now or dt_util.now()).date().isoformat(), kwh=used, temp_c=sum(temps) / len(temps))
+        self.refresh_shape()
         self.brain.save()
 
     def record_day(self, day: str, *, kwh: float, temp_c: float) -> bool:
@@ -85,6 +90,17 @@ class Consumption(Feature):
         if any(shape):
             self.hour_shape = [round(x, 4) for x in shape]
         return len(self.days)
+
+    def refresh_shape(self) -> bool:
+        """Take the hour-of-day shape from the real hourly history once it covers two weeks; it beats a seeded guess."""
+        hist = self.brain.history
+        if hist.covers_days() < MIN_DAYS:
+            return False
+        shape = hist.hour_profile()
+        if not any(shape):
+            return False
+        self.hour_shape = [round(x, 4) for x in shape]
+        return True
 
     def _series(self) -> list[dict[str, float]]:
         return [self.days[k] for k in sorted(self.days)]
