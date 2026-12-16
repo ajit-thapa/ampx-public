@@ -16,13 +16,17 @@ does not have them:
 
 from __future__ import annotations
 
+import re
 from collections import deque
 from datetime import datetime, time, timedelta
-import re
 from typing import Any
 
 from homeassistant.core import Event
-from homeassistant.helpers.event import async_track_state_change_event, async_track_time_change, async_track_time_interval
+from homeassistant.helpers.event import (
+    async_track_state_change_event,
+    async_track_time_change,
+    async_track_time_interval,
+)
 from homeassistant.util import dt as dt_util
 
 from .appliances import guess_spike
@@ -38,7 +42,7 @@ DONE = {"off", "idle", "finished", "finish", "complete", "completed", "end", "do
 # Common solar, battery and pricing integrations are named too; entities set in AmpX are skipped anyway.
 SYSTEM = re.compile(r"pv|solar|grid|batter|inverter|house|home_|load|consum|meter|feed|export|import|phase|total|"
                     r"forecast|wall_connector|charger|ev_|_ev|ampx|sungrow|solcast|amber|fronius|enphase|solaredge|"
-                    r"goodwe|growatt|huawei|victron|powerwall|neovolt|alphaess|byte_watt", re.I)
+                    r"goodwe|growatt|huawei|victron|powerwall|neovolt|alphaess|byte_watt", re.IGNORECASE)
 EVENT_HOURS = 6
 
 
@@ -115,7 +119,7 @@ class Household(Feature):
             if v is None or unit not in ("W", "kW"):
                 continue
             kw = v / 1000 if unit == "W" else v
-            name = re.sub(r"\s*power$", "", _name(s), flags=re.I) or _name(s)
+            name = re.sub(r"\s*power$", "", _name(s), flags=re.IGNORECASE) or _name(s)
             out.append({"entity_id": s.entity_id, "name": name, "kw": round(kw, 3)})
         return sorted(out, key=lambda x: -x["kw"])[:limit]
 

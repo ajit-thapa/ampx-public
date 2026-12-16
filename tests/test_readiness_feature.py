@@ -4,7 +4,8 @@ from custom_components.ampx.backtest import day_load  # noqa: F401
 from custom_components.ampx.consumption_feature import Consumption
 from custom_components.ampx.planner import BatterySpec
 from custom_components.ampx.readiness_feature import Readiness
-from custom_components.ampx.tariff import FixedTOU, Plan as Tariff
+from custom_components.ampx.tariff import FixedTOU
+from custom_components.ampx.tariff import Plan as Tariff
 
 
 def _brain(n=20):

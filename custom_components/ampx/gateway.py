@@ -10,9 +10,9 @@ import json
 import logging
 from collections.abc import AsyncIterator
 from typing import Any
+from urllib.parse import urlsplit, urlunsplit
 
 import aiohttp
-from urllib.parse import urlsplit, urlunsplit
 
 LOGGER = logging.getLogger(__name__)
 

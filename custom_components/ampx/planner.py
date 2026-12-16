@@ -14,10 +14,10 @@ planner never empties the battery just because the horizon ends.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from datetime import datetime
 import logging
 import math
+from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Any, Protocol
 
 _LOGGER = logging.getLogger(__name__)
@@ -200,6 +200,6 @@ def current_plan(args: tuple, *, mpc_enabled: bool = False) -> dict[str, Any]:
 
         try:
             return render_plan(optimizer.best_plan(*args), source="optimizer")
-        except Exception:  # noqa: BLE001 - any optimiser fault falls back to the rules, never to no plan
+        except Exception:
             _LOGGER.exception("Optimiser failed; using the rules plan")
     return render_plan(best_plan(*args), source="rules", degraded=True)

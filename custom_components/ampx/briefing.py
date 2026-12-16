@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 import logging
+from datetime import datetime
 
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.event import async_track_time_change
@@ -148,7 +148,7 @@ class Briefing(Feature):
     def weekly_text(self) -> str:
         brain = self.brain
         w = brain.timeline.week()
-        n = lambda k: int(w.get(k, 0))  # noqa: E731
+        n = lambda k: int(w.get(k, 0))
         parts = ["Week in review."]
         parts.append(
             f"I spoke {n('spoken')} time{'s' if n('spoken') != 1 else ''}"

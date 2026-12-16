@@ -9,9 +9,9 @@ reality. ``blend`` averages two providers when both are configured.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from statistics import median
-from typing import Iterable
 
 
 @dataclass

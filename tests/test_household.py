@@ -6,6 +6,7 @@ from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_mock_service
 
 from custom_components.ampx.const import DEFAULTS, DOMAIN
+
 from .home import HOME
 
 
@@ -69,7 +70,7 @@ async def test_big_loads_skip_the_energy_system(hass: HomeAssistant):
     hass.states.async_set("sensor.ness_pv_power", "5.0", {"unit_of_measurement": "kW", "device_class": "power"})
     hass.states.async_set("sensor.inverter_grid_power", "900", {"unit_of_measurement": "W", "device_class": "power"})
     loads = brain.household.status()["loads"]
-    assert [(l["name"], l["kw"]) for l in loads] == [("Pool pump", 1.1), ("Fridge", 0.12)]
+    assert [(ld["name"], ld["kw"]) for ld in loads] == [("Pool pump", 1.1), ("Fridge", 0.12)]
 
 
 async def test_overview_carries_household(hass: HomeAssistant, hass_ws_client):

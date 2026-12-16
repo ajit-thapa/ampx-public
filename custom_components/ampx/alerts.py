@@ -53,7 +53,7 @@ def evaluate(snap: dict[str, Any], live: dict[str, float], now: datetime, batter
              export_kw: float = 0.3, export_ok_c: float = 20.0, sustain: Sustain | None = None,
              minutes: int = 10, skip: tuple[str, ...] = (), big_kw: float = 0.0) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
-    add = lambda id_, level, title, text, advice: out.append(  # noqa: E731
+    add = lambda id_, level, title, text, advice: out.append(
         {"id": id_, "level": level, "title": title, "text": text, "advice": advice})
     inside = _in_window(now, window)
     nxt = _next_window(now, window)
@@ -83,7 +83,7 @@ def evaluate(snap: dict[str, Any], live: dict[str, float], now: datetime, batter
         if b.kind == "ev":
             extra = f" {b.target:.0f}% needs {need:.1f} kWh, about {dur} at {b.charge_kw:g} kW."
             if hours and inside and hours > left:
-                extra += f" Not enough time today: plug in now and top up the rest from solar or tomorrow."
+                extra += " Not enough time today: plug in now and top up the rest from solar or tomorrow."
             add("soc_ev", "warn", f"{b.name} at {b.soc:.0f}%", f"{b.name} is below {soc_low:.0f}%.", when + extra)
         else:
             rt = snap.get("battery_runtime") or {}

@@ -10,8 +10,9 @@ are comparative, not a bill. Money is in the tariff's cents; percentages are fra
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import datetime
-from typing import Any, Callable
+from typing import Any
 
 from .planner import SLOT_H, BatterySpec, Plan, best_plan, simulate, solar_shape
 
@@ -69,7 +70,7 @@ def run(days: list[dict], shape: list[float], tariff, spec: BatterySpec, *,
         for n in names:
             cost[n] += plans[n].cost
         violations += sum(1 for n in names if n != "self_use" and plans[n].min_soc < spec.reserve_pct - 0.5)
-    rel = lambda base, new: round((base - new) / abs(base), 3) if base else None  # noqa: E731
+    rel = lambda base, new: round((base - new) / abs(base), 3) if base else None
     return {
         "days": len(ok), "skipped": len(days) - len(ok), "backtest_weeks": len(ok) // 7,
         "cost_c": {n: round(c, 1) for n, c in cost.items()},

@@ -3,15 +3,19 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime, timedelta
 import logging
+from datetime import datetime, timedelta
 from typing import Any
 
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers.event import async_track_point_in_time, async_track_time_change
+from homeassistant.helpers.event import (
+    async_track_point_in_time,
+    async_track_time_change,
+)
 from homeassistant.util import dt as dt_util
 
-from . import autopilot_rules as rules, ladder
+from . import autopilot_rules as rules
+from . import ladder
 from .const import (
     AP_MODES,
     CONF_AP_LLM,
@@ -23,12 +27,12 @@ from .const import (
     CONF_EV_KWH,
     CONF_EXPORT_FLOOR,
     CONF_EXPORT_KW,
+    CONF_HOUSE_RULE,
     CONF_RATE_HIGH_PEAK,
     CONF_RATE_LOW_PEAK,
+    CONF_RESERVE,
     CONF_ST_DAY_LOAD,
     CONF_TOPUP_KW,
-    CONF_HOUSE_RULE,
-    CONF_RESERVE,
 )
 from .feature import Feature
 
@@ -107,7 +111,9 @@ class Autopilot(Feature):
             return DEFAULT_LOAD
         try:
             from homeassistant.components.recorder import get_instance
-            from homeassistant.components.recorder.statistics import statistics_during_period
+            from homeassistant.components.recorder.statistics import (
+                statistics_during_period,
+            )
 
             start = dt_util.utcnow() - timedelta(days=8)
             stats = await get_instance(self.hass).async_add_executor_job(
@@ -117,7 +123,7 @@ class Autopilot(Feature):
             values = values[-7:]
             if len(values) >= 3:
                 return round(sum(values) / len(values), 1)
-        except Exception as err:  # noqa: BLE001 - history is a nicety, never a blocker
+        except Exception as err:
             _LOGGER.debug("No load history: %s", err)
         return DEFAULT_LOAD
 

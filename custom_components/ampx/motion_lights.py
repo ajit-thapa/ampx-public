@@ -6,7 +6,6 @@ from collections.abc import Callable
 from typing import Any
 
 import voluptuous as vol
-
 from homeassistant.core import Event
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.event import async_call_later, async_track_state_change_event

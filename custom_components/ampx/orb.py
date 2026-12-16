@@ -6,9 +6,9 @@ JSON back, and ``fallback`` gives a rule-based answer of the same shape.
 
 from __future__ import annotations
 
-from datetime import datetime
 import json
 import re
+from datetime import datetime
 from typing import Any
 
 MOODS = ("thriving", "happy", "calm", "tired", "worried")
@@ -54,7 +54,7 @@ def context(snap: dict[str, Any], live: dict[str, float], alerts: list[dict[str,
 
 
 def parse(text: str) -> dict[str, Any] | None:
-    m = re.search(r"\{.*\}", text or "", re.S)
+    m = re.search(r"\{.*\}", text or "", re.DOTALL)
     if not m:
         return None
     try:

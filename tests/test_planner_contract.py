@@ -3,7 +3,8 @@
 from datetime import datetime
 
 from custom_components.ampx.planner import BatterySpec, best_plan
-from custom_components.ampx.tariff import FixedTOU, Plan as Tariff
+from custom_components.ampx.tariff import FixedTOU
+from custom_components.ampx.tariff import Plan as Tariff
 
 PLAN_KEYS = {"made", "topup", "floor", "start", "summary", "cost", "baseline", "saving",
              "imported", "exported", "min_soc", "house_grid", "house_rule", "candidates", "rows"}

@@ -14,9 +14,11 @@ solar or battery:
 from __future__ import annotations
 
 import math
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any, Callable, Iterable
+from typing import Any
+
 
 def _num(v: Any, *, allow_negative: bool, name: str) -> float:
     try:
@@ -81,14 +83,14 @@ class Totals:
     def savings(self) -> float:
         return self.energy_savings + self.feed_in
 
-    def add(self, other: "Totals") -> None:
+    def add(self, other: Totals) -> None:
         for k in ("pv", "imp", "exp", "charge", "discharge", "load", "energy_savings", "feed_in", "import_cost"):
             setattr(self, k, getattr(self, k) + getattr(other, k))
         for k, v in other.flows.items():
             self.flows[k] = self.flows.get(k, 0.0) + v
 
     def as_dict(self) -> dict[str, Any]:
-        r = lambda v, n=2: round(v, n)  # noqa: E731
+        r = lambda v, n=2: round(v, n)
         return {
             "pv": r(self.pv), "import": r(self.imp), "export": r(self.exp),
             "charge": r(self.charge), "discharge": r(self.discharge), "load": r(self.load),

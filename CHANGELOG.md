@@ -1,5 +1,12 @@
 # AmpX — changelog
 
+## 0.64.0
+
+- Code quality: lint is clean and now runs on every push, together with type checking. Unused code and variables removed.
+- Releases: pushing a `vX.Y.Z` tag now publishes a GitHub Release with the changelog text, after checking the tag matches the manifest.
+- A test fails if the manifest, panel cache version and newest changelog entry disagree, or if the two translation files drift apart.
+- The package is marked as typed.
+
 ## 0.63.0
 
 - Safer: only a Home Assistant admin can change battery or EV settings, start or stop a charge or export, run or delete routines, create backups, save plans or upload photos from the panel. Household members can still look, dismiss suggestions, add memory notes and hush alerts.

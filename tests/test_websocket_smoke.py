@@ -4,6 +4,7 @@ import pytest
 from homeassistant.core import HomeAssistant
 
 from custom_components.ampx.const import DOMAIN
+
 from .test_panel_api import _setup
 
 READS = [

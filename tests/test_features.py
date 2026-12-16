@@ -1,20 +1,21 @@
-from datetime import date, datetime, timedelta, timezone
-from freezegun import freeze_time
+from datetime import UTC, date, datetime, timedelta
 
+import pytest
+import voluptuous as vol
+from freezegun import freeze_time
 from homeassistant.core import HomeAssistant, SupportsResponse
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util import dt as dt_util
-import pytest
-import voluptuous as vol
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_mock_service
 
 from custom_components.ampx.const import DEFAULTS, DOMAIN
-from .home import HOME
-from custom_components.ampx.learning import detect_chains, detect_routines, service_for
 from custom_components.ampx.heating import lead_minutes
+from custom_components.ampx.learning import detect_chains, detect_routines, service_for
 from custom_components.ampx.visitors import parse_look
 
-UTC = timezone.utc
+from .home import HOME
+
+UTC = UTC
 
 
 async def _setup(hass: HomeAssistant, **opts):
@@ -352,7 +353,7 @@ async def test_health_ignore_list_and_battery_unit(hass: HomeAssistant):
 # ---- battery control from the panel ---------------------------------------------
 async def test_panel_set_options_and_manual_dispatch(hass: HomeAssistant, hass_ws_client):
     async_mock_service(hass, "notify", "send_message")
-    brain = await _setup(hass, autopilot_mode="shadow", house_off_grid=False)
+    await _setup(hass, autopilot_mode="shadow", house_off_grid=False)
     hass.states.async_set("sensor.inverter_soc", "80")
     sent = []
     for domain, svc in (("number", "set_value"), ("select", "select_option"), ("button", "press")):
@@ -609,8 +610,8 @@ async def test_decision_engine_inverter_blocks_writes(hass: HomeAssistant):
 
 
 def test_decision_engine_validator_accepts_only_two_values():
-    from custom_components.ampx.websocket import CONTROL_OPTIONS
     from custom_components.ampx.const import CONF_ENGINE
+    from custom_components.ampx.websocket import CONTROL_OPTIONS
     check = CONTROL_OPTIONS[CONF_ENGINE]
     assert check("inverter") == "inverter" and check("ampx") == "ampx"
     for bad in ("hermes", "emhass", "both"):

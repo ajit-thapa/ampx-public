@@ -7,7 +7,8 @@ from typing import Any
 
 from homeassistant.helpers.event import async_track_time_change
 
-from . import backtest, optimizer, readiness, tariff as tariff_mod
+from . import backtest, optimizer, readiness
+from . import tariff as tariff_mod
 from .feature import Feature
 
 
