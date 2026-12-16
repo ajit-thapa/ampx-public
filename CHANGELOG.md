@@ -1,5 +1,11 @@
 # AmpX — changelog
 
+## Unreleased
+
+- Localvolts is a retailer choice, with live prices. Setup finds its flex up import and export price sensors.
+- Wholesale prices in $/MWh (AEMO spot) are read as cents per kWh, not 100 times too high.
+- Brought over from Voltiq, which this replaces for Home Assistant.
+
 ## 0.66.0
 
 - New: long history. AmpX keeps an hourly record of solar, house load, grid, battery, battery level and prices for 400 days (set 30 to 1000 under Assistant, Long history and InfluxDB), in a store of its own, so smart automation is no longer limited to the recorder's ten days.

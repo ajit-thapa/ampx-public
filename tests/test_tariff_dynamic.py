@@ -26,6 +26,12 @@ def test_to_cents_reads_units():
     assert t.to_cents("unknown", "$/kWh") is None
 
 
+def test_to_cents_reads_wholesale_per_mwh():
+    assert t.to_cents("300", "$/MWh") == 30  # AEMO spot
+    assert t.to_cents(-45, "AUD/MWh") == -4.5
+    assert t.to_cents(30000, "c/MWh") == 30
+
+
 def test_parse_prices_reads_amber_forecasts_and_current_state():
     attrs = {"forecasts": [
         {"start_time": "2026-12-13T23:30:00+00:00", "end_time": "2026-12-14T00:00:00+00:00", "per_kwh": 0.12},

@@ -29,7 +29,7 @@ Open **Tariff type and retailer** and pick one:
 
 - **Time of use**: enter your cheap, off-peak and peak rates, the hours for each window, which days peak applies, and the high-season months.
 - **Flat**: one import rate and one feed-in rate.
-- **Live price**: pick your live import and feed-in price sensors. AmpX uses time of use for any hour without a price.
+- **Live price**: pick your live import and feed-in price sensors (Amber, Localvolts, or a wholesale spot sensor in $/MWh). AmpX uses time of use for any hour without a price. For Localvolts, setup picks the flex up sensors.
 
 The plan, the money figures and the Compare plans page all depend on these numbers, so check them against a recent bill.
 

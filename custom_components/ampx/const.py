@@ -218,6 +218,7 @@ RETAILERS: dict[str, tuple[str, str]] = {  # key -> (plan name, kind)
     "agl": ("AGL", "tou"),
     "globird": ("GloBird", "tou"),
     "amber": ("Amber", "dynamic"),
+    "localvolts": ("Localvolts", "dynamic"),
     "origin": ("Origin", "tou"),
     "energyaustralia": ("EnergyAustralia", "tou"),
     "red": ("Red Energy", "tou"),
