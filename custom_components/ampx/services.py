@@ -191,6 +191,12 @@ def async_register_services(hass: HomeAssistant) -> None:
     async def set_spot(call: ServiceCall) -> None:
         _brain(hass).visitors.set_spot(call.data["camera"], call.data["spot"])
 
+    async def reset_signs(call: ServiceCall) -> None:
+        brain = _brain(hass)
+        brain.signs.reset(call.data.get("side"))
+        brain.save()
+        brain.notify_update()
+
     async def parcels_collected(call: ServiceCall) -> None:
         _brain(hass).visitors.collected()
 
@@ -304,6 +310,7 @@ def async_register_services(hass: HomeAssistant) -> None:
             vol.Required("spot"): vol.Any(cv.string, None),
         }), S),
         ("parcels_collected", parcels_collected, vol.Schema({}), S),
+        ("reset_signs", reset_signs, vol.Schema({vol.Optional("side"): vol.In(["battery", "grid"])}), S),
         ("weekly_report", weekly_report, vol.Schema({vol.Optional("speak", default=False): cv.boolean}), SupportsResponse.OPTIONAL),
         ("autopilot_decide", autopilot_decide, vol.Schema({
             vol.Required("window"): vol.In(["topup", "export"]),

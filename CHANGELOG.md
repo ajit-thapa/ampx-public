@@ -1,5 +1,11 @@
 # AmpX — changelog
 
+## 0.65.2
+
+- Fix: AmpX could lock in the wrong grid direction (showing import while exporting) when a house-power sensor leaves out the car's charging. The check now allows for the car.
+- A learnt grid or battery direction is now overturned when eight of the last nine readings disagree, instead of staying forever.
+- New service `ampx.reset_signs` (optional `side`: battery or grid) forgets what was learnt so it is learnt again.
+
 ## 0.65.1
 
 - No more phone alerts for house health (low device batteries, offline lights and switches, available updates). They still show in the house health sensor and the briefing. Turn the alerts back on under Settings, House, "Phone alert for house health".

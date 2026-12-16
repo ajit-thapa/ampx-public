@@ -495,7 +495,8 @@ class AmpX:
             batt = -raw_batt if self.signs.invert("battery") else raw_batt
         pv = max(self._raw_kw(CONF_ST_PV) or 0.0, 0.0)
         load = self._raw_kw(CONF_ST_LOAD) if self.opts.get(CONF_ST_LOAD) else None
-        changed = self.signs.grid(self._raw_kw(CONF_ST_GRID), pv, batt, load) or changed
+        ev = max(self._raw_kw(CONF_ST_EV) or 0.0, 0.0) if self.opts.get(CONF_ST_EV) and "placeholder" not in str(self.opts.get(CONF_ST_EV)) else 0.0
+        changed = self.signs.grid(self._raw_kw(CONF_ST_GRID), pv, batt, load, ev) or changed
         if changed:
             self.log("energy", f"Learnt sensor directions: {self.signs.decided}")
             self.save()

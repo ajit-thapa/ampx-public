@@ -58,3 +58,26 @@ def test_decision_survives_a_restart():
     _charge(learner, -3.0)
     again = SignLearner(learner.dump())
     assert again.invert("battery") is True
+
+
+def test_house_power_that_leaves_out_the_car_does_not_mislead_the_grid_sign():
+    learner = SignLearner()
+    for _ in range(5):
+        # no solar, battery idle, car charging 7 kW from the grid, house sensor reads 1 kW (car excluded).
+        # The sensor says +8: import counts positive.
+        learner.grid(8.0, 0.0, 0.0, 1.0, ev_kw=7.0)
+    assert learner.invert("grid") is False
+
+
+def test_a_wrong_decision_is_overturned_by_near_unanimous_evidence_and_can_be_reset():
+    learner = SignLearner()
+    for _ in range(5):
+        learner.grid(3.0, 4.0, 0.0, 1.0)  # export counts positive
+    assert learner.invert("grid") is True
+    for _ in range(7):
+        learner.grid(2.0, 0.0, 0.0, 1.0)  # night: +2 with house 1 kW and no solar is import-positive
+    assert learner.invert("grid") is True  # seven is not enough
+    learner.grid(2.0, 0.0, 0.0, 1.0)
+    assert learner.invert("grid") is False
+    learner.reset("grid")
+    assert learner.invert("grid") is None
