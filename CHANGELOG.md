@@ -1,5 +1,11 @@
 # AmpX — changelog
 
+## 0.63.0
+
+- Safer: only a Home Assistant admin can change battery or EV settings, start or stop a charge or export, run or delete routines, create backups, save plans or upload photos from the panel. Household members can still look, dismiss suggestions, add memory notes and hush alerts.
+- 49 new tests cover who may do what and how every panel command answers to bad or missing input.
+- The test run now fails if coverage drops below 83%.
+
 ## 0.62.1
 
 - Energy page has one row of views: Today, Live, Plan, History, Analysis, Battery, Car and Charger. Energy Studio's own second row of tabs is gone.

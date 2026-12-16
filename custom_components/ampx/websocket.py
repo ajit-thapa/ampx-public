@@ -335,6 +335,10 @@ ACTIONS = (
 # Actions that would make AmpX drive the battery: refused while an external engine is the brain.
 ENERGY_ACTIONS = ("autopilot_topup", "autopilot_export", "manual_export", "manual_topup", "manual_stop")
 
+# Actions that move energy, run saved routines or write backups. Household members without admin may still
+# accept or dismiss suggestions, mark parcels collected and so on.
+ADMIN_ACTIONS = ENERGY_ACTIONS + ("run_routine", "delete_routine", "backup", "weekly_report")
+
 # Options the panel may change. Anything else is rejected.
 CONTROL_OPTIONS = {
     CONF_AP_MODE: vol.In(AP_MODES),
@@ -510,6 +514,9 @@ async def ws_action(hass: HomeAssistant, connection, msg) -> None:
         connection.send_error(msg["id"], "not_loaded", "AmpX is not set up")
         return
     action, ident = msg["action"], msg.get("target", "")
+    if action in ADMIN_ACTIONS and not connection.user.is_admin:
+        connection.send_error(msg["id"], "unauthorized", "Only a Home Assistant admin can do that")
+        return
     if action in ENERGY_ACTIONS and brain.face():
         connection.send_error(msg["id"], "external_engine", f"{ENGINE_LABELS.get(brain.engine(), brain.engine())} drives the battery; AmpX only shows it")
         return
@@ -552,6 +559,7 @@ async def ws_action(hass: HomeAssistant, connection, msg) -> None:
 @websocket_api.websocket_command(
     {vol.Required("type"): "ampx/set_options", vol.Required("options"): dict}
 )
+@websocket_api.require_admin
 @websocket_api.async_response
 async def ws_set_options(hass: HomeAssistant, connection, msg) -> None:
     """Change battery control settings (automatic or manual) from the panel."""
@@ -581,6 +589,7 @@ async def ws_set_options(hass: HomeAssistant, connection, msg) -> None:
 @websocket_api.websocket_command(
     {vol.Required("type"): "ampx/plans_save", vol.Required("plans"): vol.All(list, vol.Length(max=8))}
 )
+@websocket_api.require_admin
 @websocket_api.async_response
 async def ws_plans_save(hass: HomeAssistant, connection, msg) -> None:
     """Store the tariffs the panel compares the current plan against."""
@@ -612,6 +621,9 @@ async def ws_ev_timer(hass: HomeAssistant, connection, msg) -> None:
         connection.send_error(msg["id"], "not_loaded", "AmpX is not set up")
         return
     ev = brain.sealion7
+    if msg["action"] != "status" and not connection.user.is_admin:
+        connection.send_error(msg["id"], "unauthorized", "Only a Home Assistant admin can do that")
+        return
     if msg["action"] == "start":
         out = await ev.start_timer(msg.get("minutes"), msg.get("target"))
     elif msg["action"] == "stop":
@@ -1030,6 +1042,7 @@ def _photo_ext(raw: bytes) -> str | None:
         vol.Optional("data"): vol.Any(None, str),  # base64 or a data: URL; leave out to remove the photo
     }
 )
+@websocket_api.require_admin
 @websocket_api.async_response
 async def ws_upload(hass: HomeAssistant, connection, msg) -> None:
     """Save a photo (car, battery or background) under <config>/ampx and point the option at it."""
