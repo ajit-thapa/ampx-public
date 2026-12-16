@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- New `cloud/` folder: the Voltiq web dashboard, backend and Supabase schema, renamed AmpX Cloud. Separate from the integration and not installed by HACS. Backend-written tables can now only be written by the service role.
+- AmpX Cloud: Free and Pro plans with Stripe checkout, billing portal and webhook; the backend enforces plan limits.
+- AmpX Cloud: link Home Assistant with a per-home token; the integration can push live readings to `/api/sync`.
+- AmpX Cloud: free trial, password reset, data export and account deletion, public plan summary on the sign-in page, rate limits and security headers.
+- AmpX Cloud: every API route now needs sign-in and returns only your own data; device control is limited to the server's owner; webhooks must be public https URLs.
 - Localvolts is a retailer choice, with live prices. Setup finds its flex up import and export price sensors.
 - Wholesale prices in $/MWh (AEMO spot) are read as cents per kWh, not 100 times too high.
 - Brought over from Voltiq, which this replaces for Home Assistant.
