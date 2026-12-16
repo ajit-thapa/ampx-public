@@ -1,5 +1,12 @@
 # AmpX — changelog
 
+## 0.66.0
+
+- New: long history. AmpX keeps an hourly record of solar, house load, grid, battery, battery level and prices for 400 days (set 30 to 1000 under Assistant, Long history and InfluxDB), in a store of its own, so smart automation is no longer limited to the recorder's ten days.
+- On start, the past is filled in from Home Assistant's long-term statistics (grid, battery, load, battery level; solar and load from the daily counters when the power sensor has no statistics).
+- Optional InfluxDB mirror: give the address, bucket and token (organisation for InfluxDB 2, none for InfluxDB 1) and every hour is written as measurement `ampx_hourly`. Hours it has not seen are sent first.
+- New websocket command `ampx/history` (daily kWh roll-up and status) and service `ampx.history_backfill`.
+
 ## 0.65.3
 
 - Fix: the live energy flow showed on every Energy submenu. It now shows on Today only.

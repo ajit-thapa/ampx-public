@@ -106,6 +106,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_solar_seed)
     websocket_api.async_register_command(hass, ws_load_seed)
     websocket_api.async_register_command(hass, ws_consumption_report)
+    websocket_api.async_register_command(hass, ws_history)
     websocket_api.async_register_command(hass, ws_readiness)
     websocket_api.async_register_command(hass, ws_memory_add)
     websocket_api.async_register_command(hass, ws_memory_delete)
@@ -1190,6 +1191,20 @@ async def ws_consumption_report(hass: HomeAssistant, connection, msg) -> None:
         now_temp = series[-1]["temp_c"]
     connection.send_result(msg["id"], {"report": brain.consumption.report(float(now_temp)) if now_temp is not None else None,
                                        "status": brain.consumption.status()})
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "ampx/history",
+    vol.Optional("days", default=90): vol.All(int, vol.Range(min=1, max=1000)),
+})
+@websocket_api.async_response
+async def ws_history(hass: HomeAssistant, connection, msg) -> None:
+    """Long history: how much AmpX holds and the days rolled up (kWh, prices in cents)."""
+    brain = _brain(hass)
+    if brain is None:
+        connection.send_error(msg["id"], "not_loaded", "AmpX is not set up")
+        return
+    connection.send_result(msg["id"], {"status": brain.history.status(), "daily": brain.history.daily(msg["days"])})
 
 
 @websocket_api.websocket_command({vol.Required("type"): "ampx/readiness"})

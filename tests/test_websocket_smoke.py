@@ -14,6 +14,7 @@ READS = [
     {"type": "ampx/analysis", "period": "week"},
     {"type": "ampx/orb"},
     {"type": "ampx/readiness"},
+    {"type": "ampx/history", "days": 30},
     {"type": "ampx/guard"},
     {"type": "ampx/ev_timer", "action": "status"},
     {"type": "ampx/car", "odometer": "sensor.odo", "soc": "sensor.soc"},

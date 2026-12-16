@@ -136,6 +136,7 @@ set_spot:
       example: "front porch"
       selector: {text: {}}
 parcels_collected:
+history_backfill:
 reset_signs:
   fields:
     side: {selector: {select: {options: [battery, grid]}}}

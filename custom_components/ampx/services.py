@@ -197,6 +197,13 @@ def async_register_services(hass: HomeAssistant) -> None:
         brain.save()
         brain.notify_update()
 
+    async def history_backfill(call: ServiceCall) -> ServiceResponse:
+        """Fill the long history from the recorder's statistics now, and send anything new to InfluxDB."""
+        brain = _brain(hass)
+        added = await brain.history.backfill()
+        await brain.history.push_influx()
+        return {"added": added, **brain.history.status()}
+
     async def parcels_collected(call: ServiceCall) -> None:
         _brain(hass).visitors.collected()
 
@@ -310,6 +317,7 @@ def async_register_services(hass: HomeAssistant) -> None:
             vol.Required("spot"): vol.Any(cv.string, None),
         }), S),
         ("parcels_collected", parcels_collected, vol.Schema({}), S),
+        ("history_backfill", history_backfill, vol.Schema({}), SupportsResponse.OPTIONAL),
         ("reset_signs", reset_signs, vol.Schema({vol.Optional("side"): vol.In(["battery", "grid"])}), S),
         ("weekly_report", weekly_report, vol.Schema({vol.Optional("speak", default=False): cv.boolean}), SupportsResponse.OPTIONAL),
         ("autopilot_decide", autopilot_decide, vol.Schema({

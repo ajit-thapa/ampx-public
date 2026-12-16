@@ -83,6 +83,7 @@ from .energy import EnergyBrain
 from .gate import SpeechGate, parse_time
 from .gateway import GatewayClient
 from .heating import Heating
+from .history_feature import History
 from .household import Household
 from .journal import Journal
 from .learning import Learning
@@ -147,6 +148,7 @@ class AmpX:
         self.learning = Learning(self)
         self.solar = Solar(self)
         self.consumption = Consumption(self)
+        self.history = History(self)
         self.readiness = Readiness(self)
         self.motion_lights = MotionLights(self)
         self.heating = Heating(self)
@@ -175,7 +177,7 @@ class AmpX:
             self.timeline, self.journal, self.routines, self.learning, self.motion_lights,
             self.heating, self.security, self.visitors, self.briefing, self.backup, self.autopilot,
             self.sealion7, self.household, self.solar, self.consumption, self.readiness, self.price_rules,
-            self.powerguard,
+            self.powerguard, self.history,
         )
 
     # ---- lifecycle ------------------------------------------------------

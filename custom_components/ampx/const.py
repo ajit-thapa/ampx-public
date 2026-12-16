@@ -55,6 +55,12 @@ CONF_NIGHT_END = "night_end"
 CONF_DOORBELL = "doorbell_entities"
 CONF_DOORBELL_CAMERA = "doorbell_camera"
 CONF_LEARN = "learn_entities"
+# Long history: hourly rows AmpX keeps itself, optionally mirrored to InfluxDB
+CONF_HISTORY_DAYS = "history_days"
+CONF_INFLUX_URL = "influx_url"
+CONF_INFLUX_ORG = "influx_org"  # InfluxDB 2: the organisation. Empty means InfluxDB 1 (the bucket is then the database)
+CONF_INFLUX_BUCKET = "influx_bucket"
+CONF_INFLUX_TOKEN = "influx_token"
 CONF_HEALTH_PUSH = "health_push"  # phone alert for house health (low device batteries, offline devices, updates)
 CONF_HEALTH_IGNORE = "health_ignore"  # entities house health never reports
 
@@ -284,6 +290,11 @@ DEFAULTS: dict[str, object] = {
     CONF_DOORBELL_CAMERA: None,
     CONF_LEARN: [],
     CONF_HEALTH_PUSH: False,
+    CONF_HISTORY_DAYS: 400,
+    CONF_INFLUX_URL: "",
+    CONF_INFLUX_ORG: "",
+    CONF_INFLUX_BUCKET: "",
+    CONF_INFLUX_TOKEN: "",
     CONF_HEALTH_IGNORE: [],
     CONF_AP_MODE: "shadow",
     CONF_AP_LLM: True,

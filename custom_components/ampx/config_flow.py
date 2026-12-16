@@ -62,6 +62,13 @@ SECTIONS: dict[str, dict[str, Any]] = {
         CONF_WEEKLY_TIME: sel.TimeSelector(),
         CONF_AUTO_BACKUP: sel.BooleanSelector(),
     },
+    "history": {
+        CONF_HISTORY_DAYS: _num(30, 1000, 10, "days"),
+        CONF_INFLUX_URL: sel.TextSelector(),
+        CONF_INFLUX_ORG: sel.TextSelector(),
+        CONF_INFLUX_BUCKET: sel.TextSelector(),
+        CONF_INFLUX_TOKEN: sel.TextSelector(sel.TextSelectorConfig(type=sel.TextSelectorType.PASSWORD)),
+    },
     "house": {
         CONF_AI_TASK: _entity("ai_task"),
         CONF_AI_PER_HOUR: _num(0, 120, 1, "calls/h"),
@@ -317,7 +324,7 @@ FACE_HIDDEN = frozenset({
 MENU = ["studio", "energy", "tariff_type", "automation", "assistant", "profile"]
 GROUPS: dict[str, list[str]] = {
     "automation": ["autopilot", "price_rules", "guard"],
-    "assistant": ["general", "gateway", "briefing", "house"],
+    "assistant": ["general", "gateway", "briefing", "house", "history"],
 }
 AUTOMATION = ("autopilot", "price_rules", "guard")
 
@@ -667,6 +674,9 @@ class AmpXOptionsFlow(OptionsFlow):
 
     async def async_step_briefing(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         return await self._section("briefing", user_input)
+
+    async def async_step_history(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return await self._section("history", user_input)
 
     async def async_step_house(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         return await self._section("house", user_input)
