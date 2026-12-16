@@ -241,6 +241,7 @@ ha-card{container-type:inline-size}
     const cfg = { ...(evkw ? { ev_power: evkw } : {}), ...(flow && typeof flow === "object" ? flow : {}), ...saved, embedded: true, ...(aura.localName === "ampx-home" ? { side: false, slot: true } : {}) };
     const sig = JSON.stringify(cfg), card = slot.querySelector("ampx-flow-card");
     if (slot.__cfg !== sig) { card.setConfig(cfg); slot.__cfg = sig; }
+    slot.hidden = !!aura._eview && aura._eview !== "today"; // Today only; other Energy views have their own content
     card.hass = aura._hass;
     if (typeof aura.placeNow === "function") aura.placeNow();
   };

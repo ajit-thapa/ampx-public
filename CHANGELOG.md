@@ -1,5 +1,12 @@
 # AmpX — changelog
 
+## 0.65.3
+
+- Fix: the live energy flow showed on every Energy submenu. It now shows on Today only.
+- Energy menu cut from eight buttons to five: Today, Plan, History, Analysis, Devices. Battery, Car and Charger sit under Devices.
+- Removed the Live view, which repeated the flow already on Today.
+- "Forecast and history" on Today is folded by default, as History has its own view.
+
 ## 0.65.2
 
 - Fix: AmpX could lock in the wrong grid direction (showing import while exporting) when a house-power sensor leaves out the car's charging. The check now allows for the car.
