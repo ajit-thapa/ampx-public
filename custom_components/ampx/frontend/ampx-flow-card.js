@@ -125,22 +125,15 @@
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
       this._dpr = dpr;
       const low = (typeof navigator !== "undefined" && navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) || (typeof innerWidth === "number" && innerWidth < 700);
-      const n = low ? 900 : 1900, parts = [];
+      const n = low ? 640 : 1300, parts = [];
       for (let i = 0; i < n; i++) parts.push({ u: Math.random() * 6.2832, v: Math.random() * 6.2832, sz: 0.9 + Math.random() * 1.5, k: 0.6 + Math.random() * 0.8 });
       const ns = this._ns || (this._ns = { cur: null, last: 0, burst: [0, 0, 0, 0], prev: new Map(), cost: 0, frames: 0 });
+      ns.bg = null;
       ns.parts = parts; ns.use = n;
-      // static backdrop: faint dot grid and a vignette, drawn once
-      const bg = document.createElement("canvas"); bg.width = cv.width; bg.height = cv.height;
-      const b = bg.getContext && bg.getContext("2d");
-      if (b) {
-        b.scale(dpr, dpr);
-        const g = b.createRadialGradient(300, 222, 20, 300, 222, 360);
-        g.addColorStop(0, "#111b2e"); g.addColorStop(1, "#06090f");
-        b.fillStyle = g; b.fillRect(0, 0, W, H);
-        b.fillStyle = "rgba(140,170,220,.07)";
-        for (let x = 15; x < W; x += 30) for (let y = 15; y < H; y += 30) b.fillRect(x, y, 1.2, 1.2);
-        ns.bg = bg;
-      }
+      // colours come from the card, so the picture follows the theme (and aura-domu's palette when embedded)
+      const cs = typeof getComputedStyle === "function" ? getComputedStyle(cv) : null, tok = (k, d) => (cs && cs.getPropertyValue(k).trim()) || d;
+      const dk = this._dark();
+      ns.dark = dk; ns.ink = tok("--tx", dk ? "#ECEEF2" : "#1E2229"); ns.mu = tok("--mu", dk ? "#99A0AD" : "#6B7280");
       this._reduce = !!(typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
       this._nRun();
     }
@@ -164,12 +157,16 @@
       const k = still ? 1 : 1 - Math.exp(-dt * 2.6), cur = ns.cur;
       for (const key in goal) cur[key] += (goal[key] - cur[key]) * k;
 
-      const W = 600, H = 440, CX = 300, CY = 222, R = 110, r = 34, th = 0.55, cT = Math.cos(th), sT = Math.sin(th);
+      const dk = ns.dark !== false, ink = ns.ink || "#ECEEF2", mu = ns.mu || "#99A0AD";
+      // light themes draw with ordinary blending and deeper colours, dark themes add light onto the dark
+      const K = dk ? { sun: [233, 162, 59], imp: [224, 103, 90], exp: [79, 163, 107], idle: [140, 147, 160], bat: [63, 167, 122], car: [155, 107, 214], ring: [91, 141, 239] }
+        : { sun: [214, 134, 18], imp: [205, 72, 58], exp: [38, 138, 80], idle: [120, 128, 142], bat: [28, 140, 98], car: [124, 76, 196], ring: [52, 98, 214] };
+      const W = 600, H = 440, CX = 300, CY = 222, R = 96, r = 28, th = 0.55, cT = Math.cos(th), sT = Math.sin(th);
       const SRC = [
-        { ang: -Math.PI / 2, node: [300, 60], col: [233, 162, 59], kw: cur.pv, dir: 1, name: "SOLAR", val: cur.pv, sub: tg.pvToday !== null ? `${tg.pvToday.toFixed(1)} kWh today` : "" },
-        { ang: Math.PI, node: [58, 222], col: cur.grid > 0.05 ? [224, 103, 90] : cur.grid < -0.05 ? [79, 163, 107] : [140, 147, 160], kw: cur.grid, dir: cur.grid >= 0 ? 1 : -1, name: "GRID", val: cur.grid, sub: cur.grid > 0.05 ? "importing" : cur.grid < -0.05 ? "exporting" : "idle" },
-        { ang: 0, node: [542, 222], col: [63, 167, 122], kw: cur.batt, dir: cur.batt <= 0 ? 1 : -1, name: tg.bName.toUpperCase(), val: cur.batt, sub: cur.batt > 0.05 ? "charging" : cur.batt < -0.05 ? "giving" : "standby", arc: tg.soc !== null ? cur.soc : null },
-        { ang: Math.PI / 2, node: [300, 392], col: [155, 107, 214], kw: cur.ev, dir: -1, name: tg.eName.toUpperCase(), val: cur.ev, sub: cur.ev >= 0.05 ? "charging" : "not charging", arc: tg.evSoc !== null ? cur.es : null },
+        { ang: -Math.PI / 2, node: [300, 52], col: K.sun, kw: cur.pv, dir: 1, name: "SOLAR", val: cur.pv },
+        { ang: Math.PI, node: [64, 222], col: cur.grid > 0.05 ? K.imp : cur.grid < -0.05 ? K.exp : K.idle, kw: cur.grid, dir: cur.grid >= 0 ? 1 : -1, name: "GRID", val: cur.grid, tag: cur.grid > 0.05 ? "IMPORT" : cur.grid < -0.05 ? "EXPORT" : "" },
+        { ang: 0, node: [536, 222], col: K.bat, kw: cur.batt, dir: cur.batt <= 0 ? 1 : -1, name: tg.bName.toUpperCase(), val: cur.batt, arc: tg.soc !== null ? cur.soc : null },
+        { ang: Math.PI / 2, node: [300, 396], col: K.car, kw: cur.ev, dir: -1, name: tg.eName.toUpperCase(), val: cur.ev, arc: tg.evSoc !== null ? cur.es : null },
       ];
       const load0 = Math.min(cur.hv / 6, 1);
       const act = SRC.map(sc => Math.min(Math.abs(sc.kw) / 5, 1));
@@ -179,41 +176,40 @@
         return [CX + x * f, CY + y * f, z, f];
       };
 
-      if (ns.bg) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = "source-over"; ctx.drawImage(ns.bg, 0, 0); }
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = "source-over"; ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
       ctx.setTransform(this._dpr, 0, 0, this._dpr, 0, 0);
       ctx.lineCap = "round";
       for (let i = 0; i < 4; i++) ns.burst[i] *= Math.exp(-dt * 3);
 
       // filaments and comets
-      ctx.globalCompositeOperation = "lighter";
+      ctx.globalCompositeOperation = dk ? "lighter" : "source-over";
       const hz = ctx.createRadialGradient(CX, CY, 20, CX, CY, 170); // soft bloom round the ring
-      hz.addColorStop(0, `rgba(91,141,239,${(0.06 + load0 * 0.08).toFixed(3)})`); hz.addColorStop(1, "rgba(91,141,239,0)");
-      ctx.fillStyle = hz; ctx.fillRect(0, 0, W, H);
+      if (dk) { hz.addColorStop(0, `rgba(91,141,239,${(0.04 + load0 * 0.05).toFixed(3)})`); hz.addColorStop(1, "rgba(91,141,239,0)"); ctx.fillStyle = hz; ctx.fillRect(0, 0, W, H); }
       SRC.forEach((sc, i) => {
         const [nx, ny] = sc.node, [ex, ey] = proj(sc.ang, 0), dx = ex - nx, dy = ey - ny, len = Math.hypot(dx, dy) || 1, px = -dy / len, py = dx / len;
         const [cr, cg, cb] = sc.col, a = act[i];
-        for (let fi = 0; fi < 3; fi++) {
-          const off = (fi - 1) * 26, sway = Math.sin(t * 0.6 + fi * 2 + i) * 6;
+        for (let fi = 0; fi < 2; fi++) {
+          const off = (fi - 0.5) * 30, sway = Math.sin(t * 0.6 + fi * 2 + i) * 6;
           const c1x = nx + dx * 0.33 + px * (off + sway), c1y = ny + dy * 0.33 + py * (off + sway);
           const c2x = nx + dx * 0.68 + px * off * 0.45, c2y = ny + dy * 0.68 + py * off * 0.45;
           const B = s => { const q = 1 - s; return [q * q * q * nx + 3 * q * q * s * c1x + 3 * q * s * s * c2x + s * s * s * ex, q * q * q * ny + 3 * q * q * s * c1y + 3 * q * s * s * c2y + s * s * s * ey]; };
           ctx.beginPath(); ctx.moveTo(nx, ny); ctx.bezierCurveTo(c1x, c1y, c2x, c2y, ex, ey);
-          ctx.strokeStyle = `rgba(${cr},${cg},${cb},${(0.12 + a * 0.28).toFixed(3)})`; ctx.lineWidth = 0.9; ctx.stroke();
-          const m = a > 0.02 ? 2 + Math.ceil(a * 3) : 0, speed = 0.16 + a * 0.5;
+          ctx.strokeStyle = `rgba(${cr},${cg},${cb},${(dk ? 0.12 + a * 0.28 : 0.14 + a * 0.3).toFixed(3)})`; ctx.lineWidth = 0.9; ctx.stroke();
+          const m = a > 0.02 ? 1 + Math.ceil(a * 2) : 0, speed = 0.16 + a * 0.5;
           for (let j = 0; j < m; j++) {
             const raw = ((t * speed + j / m + fi * 0.29 + i * 0.13) % 1 + 1) % 1, key = `${i}.${fi}.${j}`, pv = ns.prev.get(key);
             if (pv !== undefined && raw < pv - 0.5) ns.burst[i] = Math.min(1, ns.burst[i] + 0.4);
             ns.prev.set(key, raw);
             const fade = Math.min(raw / 0.1, 1, (1 - raw) / 0.1), pos = sc.dir > 0 ? raw : 1 - raw;
-            for (let q = 6; q >= 0; q--) { // short tail, fainter and smaller with distance
-              const ps = pos - q * 0.014 * (sc.dir > 0 ? 1 : -1);
+            for (let q = 4; q >= 0; q--) { // short tail, fainter and smaller with distance
+              const ps = pos - q * 0.018 * (sc.dir > 0 ? 1 : -1);
               if (ps < 0 || ps > 1) continue;
-              const [x, y] = B(ps), al = fade * (1 - q / 7) * (q ? 0.35 : 0.95);
+              const [x, y] = B(ps), al = fade * (1 - q / 5) * (q ? 0.35 : 0.95);
               ctx.fillStyle = `rgba(${cr},${cg},${cb},${al.toFixed(3)})`;
               ctx.beginPath(); ctx.arc(x, y, (q ? 1.6 : 2.4) * (1 - q * 0.08), 0, 6.2832); ctx.fill();
             }
             const [hx, hy] = B(pos), gr = ctx.createRadialGradient(hx, hy, 0, hx, hy, 11);
-            gr.addColorStop(0, `rgba(${cr},${cg},${cb},${(fade * 0.5).toFixed(3)})`); gr.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
+            gr.addColorStop(0, `rgba(${cr},${cg},${cb},${(fade * (dk ? 0.5 : 0.22)).toFixed(3)})`); gr.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
             ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(hx, hy, 11, 0, 6.2832); ctx.fill();
           }
         }
@@ -231,8 +227,8 @@
         }
         const mix = Math.min(tot * 1.3, 1), wave = 0.5 + 0.5 * Math.sin(u * 3 - t * spd), base = 0.34 + 0.5 * depth + 0.35 * wave * (0.35 + load);
         const inv = tot > 0 ? 1 / tot : 0;
-        const cr = 91 * (1 - mix) + rr * inv * mix, cg = 141 * (1 - mix) + gg * inv * mix, cb = 239 * (1 - mix) + bb * inv * mix;
-        const al = Math.min(base * (0.75 + mix * 0.7), 1), sz = p.sz * f * (0.85 + 0.6 * al);
+        const cr = K.ring[0] * (1 - mix) + rr * inv * mix, cg = K.ring[1] * (1 - mix) + gg * inv * mix, cb = K.ring[2] * (1 - mix) + bb * inv * mix;
+        const al = Math.min(base * (0.75 + mix * 0.7) * (dk ? 1 : 0.95), 1), sz = p.sz * f * (0.85 + 0.6 * al);
         ctx.fillStyle = `rgba(${cr | 0},${cg | 0},${cb | 0},${al.toFixed(2)})`;
         if (sz < 1.7) ctx.fillRect(sx - sz / 2, sy - sz / 2, sz * 1.3, sz * 1.3); else { ctx.beginPath(); ctx.arc(sx, sy, sz / 2, 0, 6.2832); ctx.fill(); }
       }
@@ -244,22 +240,20 @@
       SRC.forEach((sc, i) => {
         const [x, y] = sc.node, [cr, cg, cb] = sc.col, col = `rgb(${cr},${cg},${cb})`, a = act[i];
         const gl = ctx.createRadialGradient(x, y, 0, x, y, 26);
-        gl.addColorStop(0, `rgba(${cr},${cg},${cb},${(0.22 + a * 0.25).toFixed(2)})`); gl.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
+        gl.addColorStop(0, `rgba(${cr},${cg},${cb},${(dk ? 0.22 + a * 0.25 : 0.12 + a * 0.16).toFixed(2)})`); gl.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
         ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(x, y, 26, 0, 6.2832); ctx.fill();
         ctx.lineWidth = 2; ctx.strokeStyle = `rgba(${cr},${cg},${cb},.9)`; ctx.beginPath(); ctx.arc(x, y, 8, 0, 6.2832); ctx.stroke();
         ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, 3.2 + a * 1.6 + (still ? 0 : Math.sin(t * 2.2 + i) * 0.5), 0, 6.2832); ctx.fill();
         if (sc.arc !== null && sc.arc !== undefined) { // charge as an arc round the node
-          ctx.lineWidth = 3; ctx.strokeStyle = "rgba(255,255,255,.12)"; ctx.beginPath(); ctx.arc(x, y, 14, 0, 6.2832); ctx.stroke();
+          ctx.lineWidth = 3; ctx.strokeStyle = dk ? "rgba(255,255,255,.12)" : "rgba(0,0,0,.1)"; ctx.beginPath(); ctx.arc(x, y, 14, 0, 6.2832); ctx.stroke();
           ctx.strokeStyle = col; ctx.beginPath(); ctx.arc(x, y, 14, -Math.PI / 2, -Math.PI / 2 + 6.2832 * Math.max(0, Math.min(sc.arc, 100)) / 100); ctx.stroke();
         }
-        ctx.font = `600 16px ${mono}`; ctx.fillStyle = "#EEF3FF"; ctx.fillText(sc.arc !== null && sc.arc !== undefined && Math.abs(sc.val) < 0.05 ? `${Math.round(sc.arc)}%` : fmt(sc.val), x, y - 24);
-        ctx.font = `600 10px ${mono}`; ctx.fillStyle = col; ctx.fillText(sc.name, x, y + 31);
-        ctx.font = `10px ${mono}`; ctx.fillStyle = "rgba(200,212,235,.65)"; ctx.fillText(sc.sub + (sc.arc !== null && sc.arc !== undefined && Math.abs(sc.val) >= 0.05 ? ` \u00b7 ${Math.round(sc.arc)}%` : ""), x, y + 44);
+        const live = sc.arc !== null && sc.arc !== undefined && Math.abs(sc.val) < 0.05;
+        ctx.font = `600 19px ${mono}`; ctx.fillStyle = ink; ctx.fillText(live ? `${Math.round(sc.arc)}%` : fmt(sc.val), x, y - 25);
+        ctx.font = `600 12px ${mono}`; ctx.fillStyle = col; ctx.fillText(sc.name + (sc.tag ? ` \u00b7 ${sc.tag}` : ""), x, y + 34);
       });
-      const homeCol = "rgb(91,141,239)";
-      ctx.font = `700 24px ${mono}`; ctx.fillStyle = "#F4F7FF"; ctx.fillText(fmt(cur.home), CX, CY + 6);
-      ctx.font = `600 10px ${mono}`; ctx.fillStyle = homeCol; ctx.fillText("HOME", CX, CY - 20);
-      ctx.font = `10px ${mono}`; ctx.fillStyle = "rgba(200,212,235,.65)"; ctx.fillText(cur.pv > 0.05 ? `${Math.min(100, Math.round((cur.pv / Math.max(cur.hv, 0.01)) * 100))}% solar` : "", CX, CY + 24);
+      ctx.font = `700 30px ${mono}`; ctx.fillStyle = ink; ctx.fillText(fmt(cur.home), CX, CY + 10);
+      ctx.font = `600 12px ${mono}`; ctx.fillStyle = mu; ctx.fillText("HOME", CX, CY - 22);
 
       // slow machines shed particles rather than stutter
       ns.cost = ns.cost * 0.95 + (performance.now() - t0) * 0.05;
@@ -457,7 +451,7 @@ ha-card.emb{--bg:transparent;--surf:var(--high,#EEF1F5);--hi:var(--lift,#fff);--
 .live i{width:7px;height:7px;border-radius:50%;background:#3FA77A;animation:bl 1.6s ease-in-out infinite}
 @keyframes bl{50%{opacity:.3}}
 .fl{width:100%;height:auto;display:block}
-.fl.neural{aspect-ratio:600/440;border-radius:22px;background:#080b12;box-shadow:inset 0 0 0 1px rgba(255,255,255,.05),0 12px 28px -14px rgba(0,0,0,.55)}
+.fl.neural{aspect-ratio:600/440;max-width:480px;margin:0 auto;border-radius:22px;background:var(--surf);box-shadow:inset 3px 3px 8px var(--lo),inset -3px -3px 8px var(--hi)}
 ha-card.emb .fl{max-height:440px;margin:0 auto}
 .ln{fill:none;stroke:var(--track);stroke-width:4;stroke-linecap:round}
 .ln.on{stroke:color-mix(in srgb,var(--lc) 45%,var(--track))}

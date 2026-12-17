@@ -1,5 +1,11 @@
 # AmpX — changelog
 
+## 0.69.1
+
+- The energy flow now follows the theme. It sits on the card's own surface and takes its text colour from it, in light, dark and inside Aura domu. Light themes get deeper colours and ordinary blending.
+- Less clutter: two filaments per source with fewer, shorter comets, about a third fewer ring particles, no backdrop dots, no bloom in light themes, and no small status lines on the picture (the gauges already say charging or not). Grid shows IMPORT or EXPORT beside its name.
+- Bigger numbers on a smaller ring, and the picture is capped at 480 px wide so it no longer sprawls on a wide panel.
+
 ## 0.69.0
 
 - New look for the energy flow: a neural shell. The home is a ring of about two thousand glowing particles on a dark panel. Solar, grid, battery and car each feed it through bundles of curved filaments with comets running along them, faster and denser as power rises.
