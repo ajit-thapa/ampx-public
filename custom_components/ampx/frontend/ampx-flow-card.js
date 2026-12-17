@@ -259,7 +259,7 @@
         g.addColorStop(0, rgb(col, dk ? 0.1 + a * 0.3 : 0.06 + a * 0.2)); g.addColorStop(1, rgb(col, 0));
         ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R * (1.5 + a * 0.45), 0, 6.2832); ctx.fill();
         g = ctx.createRadialGradient(x - R * 0.25, y - R * 0.3, R * 0.1, x, y, R);
-        g.addColorStop(0, rgb(col, dk ? 0.34 + a * 0.18 : 0.2 + a * 0.1)); g.addColorStop(1, rgb(col, dk ? 0.07 : 0.05));
+        g.addColorStop(0, rgb(col, dk ? 0.34 + a * 0.18 : 0.2 + a * 0.1)); g.addColorStop(1, rgb(col, dk ? 0.14 : 0.1));
         ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R, 0, 6.2832); ctx.fill();
         const sw = still ? 0 : t, np = ns.np[i], spin = 0.12 + a * 0.9;
         ctx.save(); ctx.beginPath(); ctx.arc(x, y, R - 2, 0, 6.2832); ctx.clip(); ctx.globalCompositeOperation = add; // swirling plasma inside
@@ -268,8 +268,6 @@
           ctx.fillStyle = rgb(col, (0.2 + 0.45 * a) * (dk ? 1 : 0.8)); ctx.beginPath(); ctx.arc(x + rr * Math.cos(an), y + rr * Math.sin(an), p.sz * (0.8 + a * 0.6), 0, 6.2832); ctx.fill();
         }
         ctx.restore();
-        ctx.save(); ctx.shadowColor = rgb(col, 1); ctx.shadowBlur = (dk ? 10 + a * 24 : 5 + a * 12) * dpr; // glowing rim
-        ctx.lineWidth = 2.4 + a * 1.6; ctx.strokeStyle = rgb(col, 0.55 + a * 0.4); ctx.beginPath(); ctx.arc(x, y, R, 0, 6.2832); ctx.stroke(); ctx.restore();
         ctx.globalCompositeOperation = add;
         for (const p of np.rim) { // sparks lifting off the edge
           const an = p.a + sw * p.w * (0.15 + a * 1.1), rr = R + 4 + p.r * 10 * (1 + a * 0.7);

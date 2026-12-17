@@ -1,5 +1,9 @@
 # AmpX — changelog
 
+## 0.70.1
+
+- Orbs no longer have the glowing circle outline; the soft fill and glow carry the shape. The charge ring on the battery and car stays.
+
 ## 0.70.0
 
 - Energy flow redesigned as five large glowing orbs: solar top centre, grid left, battery bottom centre, home right, and the car directly above home. Pipes join them at a central bus, and the car hangs off home.
