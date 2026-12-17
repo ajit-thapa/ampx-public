@@ -1,5 +1,10 @@
 # AmpX — changelog
 
+## 0.72.0
+
+- Energy flow particles are now many tiny glowing points with thin fibre streaks behind them, spread across each pipe like a bundle of light fibres.
+- Much slower, calmer flow. Power still sets speed, size, brightness and how tightly packed they are, and they still stop at zero and turn round with the flow.
+
 ## 0.71.0
 
 - Lighter, cooler colours: soft gold solar, mint and aqua for export and battery, rose for import, periwinkle car, sky-blue home.

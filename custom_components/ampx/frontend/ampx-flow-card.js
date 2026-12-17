@@ -218,31 +218,31 @@
         if (on) { ctx.setLineDash([]); ctx.lineWidth = 5; ctx.strokeStyle = rgb(p.col, (dk ? 0.14 : 0.16) + s * 0.14); }
         else { ctx.setLineDash([2, 9]); ctx.lineWidth = 2; ctx.strokeStyle = dk ? "rgba(160,170,190,.22)" : "rgba(90,100,120,.25)"; }
         ctx.stroke(); ctx.setLineDash([]);
-        const arr = ns.pp[i], sp = 26 + 170 * s, spacing = 92 - 62 * s;
+        const arr = ns.pp[i], sp = 12 + 62 * s, spacing = 19 - 13 * s; // slow, and many fine particles
         if (!on || ns.pd[i] !== p.dir) { // switched on or turned round: start with the water already along the pipe
           arr.length = 0; ns.acc[i] = 0; ns.pd[i] = p.dir; if (!on) return;
-          for (let d = Math.random() * spacing; d < len; d += spacing) arr.push({ s: d / len, k: 0.75 + Math.random() * 0.5, w: Math.random() - 0.5 });
+          for (let d = Math.random() * spacing; d < len; d += spacing * (0.6 + Math.random() * 0.8)) arr.push({ s: d / len, k: 0.7 + Math.random() * 0.6, w: Math.random() - 0.5, v: 0.7 + Math.random() * 0.6 });
         }
-        if (still) { arr.length = 0; for (let d = spacing * 0.5; d < len; d += spacing) arr.push({ s: d / len, k: 1, w: 0 }); }
+        if (still) { arr.length = 0; for (let d = spacing * 0.5; d < len; d += spacing) arr.push({ s: d / len, k: 1, w: (d * 7.3 % 1) - 0.5, v: 1 }); }
         else {
           ns.acc[i] += sp / spacing * dt;
-          while (ns.acc[i] >= 1) { ns.acc[i] -= 1; arr.push({ s: 0, k: 0.75 + Math.random() * 0.5, w: Math.random() - 0.5 }); }
-          for (const q of arr) q.s += sp / len * dt;
+          while (ns.acc[i] >= 1) { ns.acc[i] -= 1; arr.push({ s: 0, k: 0.7 + Math.random() * 0.6, w: Math.random() - 0.5, v: 0.7 + Math.random() * 0.6 }); }
+          if (arr.length > 90) arr.splice(0, arr.length - 90);
+          for (const q of arr) q.s += sp * q.v / len * dt;
           for (let j = arr.length - 1; j >= 0; j--) if (arr[j].s > 1) arr.splice(j, 1);
         }
         const ang = Math.atan2(dy, dx) + (p.dir < 0 ? Math.PI : 0), ca = Math.cos(ang), sa = Math.sin(ang), nx = -dy / len, ny = dx / len;
         ctx.globalCompositeOperation = add;
         for (const q of arr) {
-          const u = p.dir > 0 ? q.s : 1 - q.s, wob = q.w * 6 + Math.sin(t * 3 + q.k * 9) * 1.4 * s;
+          const u = p.dir > 0 ? q.s : 1 - q.s, wob = q.w * (5 + 12 * s) + Math.sin(t * 2 + q.k * 11) * 0.8;
           const x = A[0] + dx * u + nx * wob, y = A[1] + dy * u + ny * wob;
-          const fade = Math.min(q.s / 0.07, (1 - q.s) / 0.07, 1), rad = (1.7 + 5.6 * s) * q.k, al = fade * (0.55 + 0.45 * s);
-          const gr = ctx.createRadialGradient(x, y, 0, x, y, rad * 3.2);
-          gr.addColorStop(0, rgb(p.col, al * (dk ? 0.5 : 0.22))); gr.addColorStop(1, rgb(p.col, 0));
-          ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, rad * 3.2, 0, 6.2832); ctx.fill();
+          const fade = Math.min(q.s / 0.06, (1 - q.s) / 0.06, 1), rad = (0.6 + 1.7 * s) * q.k, al = fade * (0.5 + 0.5 * s), tail = (7 + 30 * s) * q.k;
           ctx.setTransform(dpr * ca, dpr * sa, -dpr * sa, dpr * ca, dpr * x, dpr * y); // +x is the way the water goes
-          ctx.fillStyle = rgb(p.col, al * 0.5); ctx.beginPath(); ctx.ellipse(-rad * 1.7, 0, rad * 1.5, rad * 0.55, 0, 0, 6.2832); ctx.fill(); // tail
-          ctx.fillStyle = rgb(p.col, al); ctx.beginPath(); ctx.ellipse(0, 0, rad * 1.35, rad, 0, 0, 6.2832); ctx.fill(); // drop
-          ctx.fillStyle = `rgba(255,255,255,${(al * 0.55).toFixed(3)})`; ctx.beginPath(); ctx.ellipse(rad * 0.35, -rad * 0.3, rad * 0.4, rad * 0.25, 0, 0, 6.2832); ctx.fill(); // highlight
+          ctx.lineWidth = rad * 0.8; ctx.strokeStyle = rgb(p.col, al * 0.2); ctx.beginPath(); ctx.moveTo(-tail, 0); ctx.lineTo(0, 0); ctx.stroke(); // fibre streak
+          ctx.strokeStyle = rgb(p.col, al * 0.45); ctx.beginPath(); ctx.moveTo(-tail * 0.4, 0); ctx.lineTo(0, 0); ctx.stroke();
+          ctx.fillStyle = rgb(p.col, al * (dk ? 0.16 : 0.1)); ctx.beginPath(); ctx.arc(0, 0, rad * 3.4, 0, 6.2832); ctx.fill(); // soft halo
+          ctx.fillStyle = rgb(p.col, al); ctx.beginPath(); ctx.arc(0, 0, rad, 0, 6.2832); ctx.fill();
+          ctx.fillStyle = `rgba(255,255,255,${(al * (dk ? 0.8 : 0.35)).toFixed(3)})`; ctx.beginPath(); ctx.arc(0, 0, rad * 0.45, 0, 6.2832); ctx.fill(); // bright tip
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         }
         ctx.globalCompositeOperation = "source-over";
