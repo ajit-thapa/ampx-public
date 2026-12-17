@@ -45,16 +45,18 @@ test("a load sensor that leaves the car out is the home as it stands", async () 
   assert.equal(el.shadowRoot.querySelector('[data-v="home"]').textContent, "1.5 kW");
 });
 
-test("the neural shell is the default picture and classic stays available", async () => {
+test("the orbs are the default picture; shell and classic stay available", async () => {
   const dom = new JSDOM("<!doctype html><body></body>", { runScripts: "outside-only", pretendToBeVisual: true });
   const w = dom.window;
   w.eval(fs.readFileSync(path.join(FRONT, "ampx-flow-card.js"), "utf8"));
   const mk = (cfg) => { const el = w.document.createElement("ampx-flow-card"); w.document.body.append(el); el.setConfig({ pv: "sensor.pv", grid: "sensor.grid", battery: "sensor.b", load: "sensor.l", soc: "sensor.soc", ev_power: "sensor.ev", ...cfg }); el.hass = hass(4.2, -1.4, 1.1, 2.0, 62, 0); return el; };
-  const a = mk({}), b = mk({ style: "classic" });
+  const a = mk({ side: true }), b = mk({ style: "classic" }), o = mk({}), sh = mk({ style: "shell" });
   await wait(30);
   assert.ok(a.shadowRoot.querySelector("canvas.neural"), "neural canvas");
   assert.match(a.shadowRoot.querySelector("canvas.neural").getAttribute("aria-label"), /Live energy flow/);
   assert.ok(a.shadowRoot.querySelector(".soc"), "charge gauges stay as text");
+  assert.ok(o.shadowRoot.querySelector("canvas.orbs") && !o.shadowRoot.querySelector(".soc"), "orbs by default, gauges only on request");
+  assert.ok(sh.shadowRoot.querySelector("canvas.neural:not(.orbs)"), "shell kept");
   assert.ok(b.shadowRoot.querySelector("svg.fl") && !b.shadowRoot.querySelector("canvas"));
   a.hass = hass(4.3, -1.5, 1.15, 2.0, 63, 0);
   await wait(1100);

@@ -1,5 +1,13 @@
 # AmpX — changelog
 
+## 0.70.0
+
+- Energy flow redesigned as five large glowing orbs: solar top centre, grid left, battery bottom centre, home right, and the car directly above home. Pipes join them at a central bus, and the car hangs off home.
+- Each orb has a swirling plasma core, sparks off the rim and a glowing edge that all grow with its power. Solar has turning rays. Battery and car show charge as a ring round the orb. The value sits inside each orb.
+- Water-drop particles run along the pipes and carry the real power: bigger, brighter, faster and closer together as kW rises, smaller and sparser as it falls, none at zero. They turn round when the flow does (import to export, charge to discharge).
+- Fills the card edge to edge, and switches to a tall layout on phones. Follows the theme. Gauges beside it are off unless `side: true`.
+- `style: shell` keeps the particle ring, `style: classic` the old diagram. Set `battery_name: NeoESS` and `ev_name: SL7` on the card for those labels.
+
 ## 0.69.1
 
 - The energy flow now follows the theme. It sits on the card's own surface and takes its text colour from it, in light, dark and inside Aura domu. Light themes get deeper colours and ordinary blending.
