@@ -1,5 +1,13 @@
 # AmpX — changelog
 
+## 0.69.0
+
+- New look for the energy flow: a neural shell. The home is a ring of about two thousand glowing particles on a dark panel. Solar, grid, battery and car each feed it through bundles of curved filaments with comets running along them, faster and denser as power rises.
+- The side of the ring facing a source lights up in that source's colour and flares when a comet lands. A wave runs round the ring faster as the house uses more.
+- Numbers, comets and the ring ease toward each new reading instead of jumping. Battery and car charge show as arcs round their nodes.
+- It draws about 40 frames a second, sheds particles on a slow tablet, pauses off screen, and under reduced motion draws one still frame. The charge gauges beside it stay as text.
+- Set `style: classic` on the card to get the previous diagram back.
+
 ## 0.68.0
 
 - The energy flow is built once and then only its numbers and the battery level move. Before, every update rebuilt the picture and restarted the motion; now it runs smoothly. It rebuilds only when a link switches on, off or turns round, or power moves up or down a band.

@@ -17,7 +17,7 @@ test("flow card patches in place and rebuilds on a change of shape", async () =>
   w.eval(fs.readFileSync(path.join(FRONT, "ampx-flow-card.js"), "utf8"));
   const el = w.document.createElement("ampx-flow-card");
   w.document.body.append(el);
-  el.setConfig({ pv: "sensor.pv", grid: "sensor.grid", battery: "sensor.b", load: "sensor.l", soc: "sensor.soc", ev_power: "sensor.ev" });
+  el.setConfig({ pv: "sensor.pv", grid: "sensor.grid", battery: "sensor.b", load: "sensor.l", soc: "sensor.soc", ev_power: "sensor.ev", style: "classic" });
   el.hass = hass(4.2, -1.4, 1.1, 2.0, 62, 0);
   await wait(30);
   const svg = el.shadowRoot.querySelector("svg.fl");
@@ -39,8 +39,24 @@ test("a load sensor that leaves the car out is the home as it stands", async () 
   w.eval(fs.readFileSync(path.join(FRONT, "ampx-flow-card.js"), "utf8"));
   const el = w.document.createElement("ampx-flow-card");
   w.document.body.append(el);
-  el.setConfig({ pv: "sensor.pv", grid: "sensor.grid", battery: "sensor.b", load: "sensor.house_load_excl_ev", ev_power: "sensor.ev" });
+  el.setConfig({ pv: "sensor.pv", grid: "sensor.grid", battery: "sensor.b", load: "sensor.house_load_excl_ev", ev_power: "sensor.ev", style: "classic" });
   el.hass = hass(0, 5.0, 0, 1.5, 50, 3.5);
   await wait(30);
   assert.equal(el.shadowRoot.querySelector('[data-v="home"]').textContent, "1.5 kW");
+});
+
+test("the neural shell is the default picture and classic stays available", async () => {
+  const dom = new JSDOM("<!doctype html><body></body>", { runScripts: "outside-only", pretendToBeVisual: true });
+  const w = dom.window;
+  w.eval(fs.readFileSync(path.join(FRONT, "ampx-flow-card.js"), "utf8"));
+  const mk = (cfg) => { const el = w.document.createElement("ampx-flow-card"); w.document.body.append(el); el.setConfig({ pv: "sensor.pv", grid: "sensor.grid", battery: "sensor.b", load: "sensor.l", soc: "sensor.soc", ev_power: "sensor.ev", ...cfg }); el.hass = hass(4.2, -1.4, 1.1, 2.0, 62, 0); return el; };
+  const a = mk({}), b = mk({ style: "classic" });
+  await wait(30);
+  assert.ok(a.shadowRoot.querySelector("canvas.neural"), "neural canvas");
+  assert.match(a.shadowRoot.querySelector("canvas.neural").getAttribute("aria-label"), /Live energy flow/);
+  assert.ok(a.shadowRoot.querySelector(".soc"), "charge gauges stay as text");
+  assert.ok(b.shadowRoot.querySelector("svg.fl") && !b.shadowRoot.querySelector("canvas"));
+  a.hass = hass(4.3, -1.5, 1.15, 2.0, 63, 0);
+  await wait(1100);
+  assert.equal(a.shadowRoot.querySelector(".socv").textContent.startsWith("63"), true, "gauges update without a rebuild");
 });

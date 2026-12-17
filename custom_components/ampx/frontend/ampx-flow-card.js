@@ -7,6 +7,7 @@
  *   pv: sensor.x  grid: sensor.x  battery: sensor.x  load: sensor.x  soc: sensor.x  ev_soc: sensor.x
  *   grid_invert: false   battery_invert: true     # battery +charging, grid +import after inversion
  *   theme: auto | light | dark
+ *   style: neural | classic        # neural is the particle ring; classic is the plain diagram
  *
  * Built to sit next to the aura-domu card: soft surfaces, Inter Tight, no frame of its own.
  */
@@ -109,6 +110,162 @@
       return !!(this._hass.themes && this._hass.themes.darkMode);
     }
 
+    /* ---- Neural shell: the flow as a living particle ring, drawn on a canvas -------------------------------
+     * Each input is a bundle of curved filaments with glowing comets travelling along them (linear, they loop).
+     * The ring is the home: its particles light up on the side facing whatever is feeding or taking power,
+     * and a wave runs round it faster the more the house uses. Every number is eased toward its target, so
+     * a change of power retargets smoothly instead of jumping. Reduced motion draws one still frame. */
+    _nInit() {
+      const cv = this.shadowRoot.querySelector("canvas.neural");
+      if (!cv) { this._cv = null; return; }
+      this._cv = cv;
+      this._ctx = cv.getContext ? cv.getContext("2d") : null;
+      if (!this._ctx) return;
+      const W = 600, H = 440, dpr = Math.min((typeof devicePixelRatio === "number" && devicePixelRatio) || 1, 2);
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      this._dpr = dpr;
+      const low = (typeof navigator !== "undefined" && navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) || (typeof innerWidth === "number" && innerWidth < 700);
+      const n = low ? 900 : 1900, parts = [];
+      for (let i = 0; i < n; i++) parts.push({ u: Math.random() * 6.2832, v: Math.random() * 6.2832, sz: 0.9 + Math.random() * 1.5, k: 0.6 + Math.random() * 0.8 });
+      const ns = this._ns || (this._ns = { cur: null, last: 0, burst: [0, 0, 0, 0], prev: new Map(), cost: 0, frames: 0 });
+      ns.parts = parts; ns.use = n;
+      // static backdrop: faint dot grid and a vignette, drawn once
+      const bg = document.createElement("canvas"); bg.width = cv.width; bg.height = cv.height;
+      const b = bg.getContext && bg.getContext("2d");
+      if (b) {
+        b.scale(dpr, dpr);
+        const g = b.createRadialGradient(300, 222, 20, 300, 222, 360);
+        g.addColorStop(0, "#111b2e"); g.addColorStop(1, "#06090f");
+        b.fillStyle = g; b.fillRect(0, 0, W, H);
+        b.fillStyle = "rgba(140,170,220,.07)";
+        for (let x = 15; x < W; x += 30) for (let y = 15; y < H; y += 30) b.fillRect(x, y, 1.2, 1.2);
+        ns.bg = bg;
+      }
+      this._reduce = !!(typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
+      this._nRun();
+    }
+    _nRun() {
+      if (!this._ctx || this._raf) return;
+      if (this._reduce) { this._nFrame(performance.now(), true); return; } // one still frame
+      if (this._off) return;
+      const tick = ts => { this._raf = requestAnimationFrame(tick); this._nFrame(ts); };
+      this._raf = requestAnimationFrame(tick);
+    }
+    _nStop() { if (this._raf) { cancelAnimationFrame(this._raf); this._raf = 0; } if (this._ns) this._ns.last = 0; }
+
+    _nFrame(ts, still) {
+      const ctx = this._ctx, ns = this._ns, tg = this._nt;
+      if (!ctx || !ns || !tg) return;
+      const t0 = performance.now(), t = ts / 1000, dt = ns.last ? Math.min((ts - ns.last) / 1000, 0.1) : 0.016;
+      if (!still && ns.last && ts - ns.last < 24) return; // about 40 frames a second is plenty and kinder to a wall tablet
+      ns.last = ts;
+      const goal = { pv: tg.f.pv, grid: tg.f.grid, batt: tg.f.batt, ev: tg.f.ev, home: tg.f.home, hv: tg.f.home + tg.f.ev, soc: tg.soc ?? 0, es: tg.evSoc ?? 0 };
+      if (!ns.cur) ns.cur = { ...goal };
+      const k = still ? 1 : 1 - Math.exp(-dt * 2.6), cur = ns.cur;
+      for (const key in goal) cur[key] += (goal[key] - cur[key]) * k;
+
+      const W = 600, H = 440, CX = 300, CY = 222, R = 110, r = 34, th = 0.55, cT = Math.cos(th), sT = Math.sin(th);
+      const SRC = [
+        { ang: -Math.PI / 2, node: [300, 60], col: [233, 162, 59], kw: cur.pv, dir: 1, name: "SOLAR", val: cur.pv, sub: tg.pvToday !== null ? `${tg.pvToday.toFixed(1)} kWh today` : "" },
+        { ang: Math.PI, node: [58, 222], col: cur.grid > 0.05 ? [224, 103, 90] : cur.grid < -0.05 ? [79, 163, 107] : [140, 147, 160], kw: cur.grid, dir: cur.grid >= 0 ? 1 : -1, name: "GRID", val: cur.grid, sub: cur.grid > 0.05 ? "importing" : cur.grid < -0.05 ? "exporting" : "idle" },
+        { ang: 0, node: [542, 222], col: [63, 167, 122], kw: cur.batt, dir: cur.batt <= 0 ? 1 : -1, name: tg.bName.toUpperCase(), val: cur.batt, sub: cur.batt > 0.05 ? "charging" : cur.batt < -0.05 ? "giving" : "standby", arc: tg.soc !== null ? cur.soc : null },
+        { ang: Math.PI / 2, node: [300, 392], col: [155, 107, 214], kw: cur.ev, dir: -1, name: tg.eName.toUpperCase(), val: cur.ev, sub: cur.ev >= 0.05 ? "charging" : "not charging", arc: tg.evSoc !== null ? cur.es : null },
+      ];
+      const load0 = Math.min(cur.hv / 6, 1);
+      const act = SRC.map(sc => Math.min(Math.abs(sc.kw) / 5, 1));
+      const proj = (u, v) => {
+        const rr = R + r * Math.cos(v), x = rr * Math.cos(u), y0 = rr * Math.sin(u), z0 = r * Math.sin(v);
+        const y = y0 * cT - z0 * sT, z = y0 * sT + z0 * cT, f = 600 / (600 - z);
+        return [CX + x * f, CY + y * f, z, f];
+      };
+
+      if (ns.bg) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = "source-over"; ctx.drawImage(ns.bg, 0, 0); }
+      ctx.setTransform(this._dpr, 0, 0, this._dpr, 0, 0);
+      ctx.lineCap = "round";
+      for (let i = 0; i < 4; i++) ns.burst[i] *= Math.exp(-dt * 3);
+
+      // filaments and comets
+      ctx.globalCompositeOperation = "lighter";
+      const hz = ctx.createRadialGradient(CX, CY, 20, CX, CY, 170); // soft bloom round the ring
+      hz.addColorStop(0, `rgba(91,141,239,${(0.06 + load0 * 0.08).toFixed(3)})`); hz.addColorStop(1, "rgba(91,141,239,0)");
+      ctx.fillStyle = hz; ctx.fillRect(0, 0, W, H);
+      SRC.forEach((sc, i) => {
+        const [nx, ny] = sc.node, [ex, ey] = proj(sc.ang, 0), dx = ex - nx, dy = ey - ny, len = Math.hypot(dx, dy) || 1, px = -dy / len, py = dx / len;
+        const [cr, cg, cb] = sc.col, a = act[i];
+        for (let fi = 0; fi < 3; fi++) {
+          const off = (fi - 1) * 26, sway = Math.sin(t * 0.6 + fi * 2 + i) * 6;
+          const c1x = nx + dx * 0.33 + px * (off + sway), c1y = ny + dy * 0.33 + py * (off + sway);
+          const c2x = nx + dx * 0.68 + px * off * 0.45, c2y = ny + dy * 0.68 + py * off * 0.45;
+          const B = s => { const q = 1 - s; return [q * q * q * nx + 3 * q * q * s * c1x + 3 * q * s * s * c2x + s * s * s * ex, q * q * q * ny + 3 * q * q * s * c1y + 3 * q * s * s * c2y + s * s * s * ey]; };
+          ctx.beginPath(); ctx.moveTo(nx, ny); ctx.bezierCurveTo(c1x, c1y, c2x, c2y, ex, ey);
+          ctx.strokeStyle = `rgba(${cr},${cg},${cb},${(0.12 + a * 0.28).toFixed(3)})`; ctx.lineWidth = 0.9; ctx.stroke();
+          const m = a > 0.02 ? 2 + Math.ceil(a * 3) : 0, speed = 0.16 + a * 0.5;
+          for (let j = 0; j < m; j++) {
+            const raw = ((t * speed + j / m + fi * 0.29 + i * 0.13) % 1 + 1) % 1, key = `${i}.${fi}.${j}`, pv = ns.prev.get(key);
+            if (pv !== undefined && raw < pv - 0.5) ns.burst[i] = Math.min(1, ns.burst[i] + 0.4);
+            ns.prev.set(key, raw);
+            const fade = Math.min(raw / 0.1, 1, (1 - raw) / 0.1), pos = sc.dir > 0 ? raw : 1 - raw;
+            for (let q = 6; q >= 0; q--) { // short tail, fainter and smaller with distance
+              const ps = pos - q * 0.014 * (sc.dir > 0 ? 1 : -1);
+              if (ps < 0 || ps > 1) continue;
+              const [x, y] = B(ps), al = fade * (1 - q / 7) * (q ? 0.35 : 0.95);
+              ctx.fillStyle = `rgba(${cr},${cg},${cb},${al.toFixed(3)})`;
+              ctx.beginPath(); ctx.arc(x, y, (q ? 1.6 : 2.4) * (1 - q * 0.08), 0, 6.2832); ctx.fill();
+            }
+            const [hx, hy] = B(pos), gr = ctx.createRadialGradient(hx, hy, 0, hx, hy, 11);
+            gr.addColorStop(0, `rgba(${cr},${cg},${cb},${(fade * 0.5).toFixed(3)})`); gr.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
+            ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(hx, hy, 11, 0, 6.2832); ctx.fill();
+          }
+        }
+      });
+
+      // the ring: its particles take the colour of whatever is feeding or taking power on their side
+      const load = Math.min(cur.hv / 6, 1), spd = 1.2 + load * 3.2, n = Math.min(ns.use, ns.parts.length);
+      for (let pi = 0; pi < n; pi++) {
+        const p = ns.parts[pi], u = p.u + t * 0.05, v = p.v + t * 0.35 * p.k;
+        const [sx, sy, z, f] = proj(u, v), depth = Math.max(0, Math.min((z + R + r) / (2 * (R + r)), 1));
+        let rr = 0, gg = 0, bb = 0, tot = 0;
+        for (let i = 0; i < 4; i++) {
+          const c = Math.cos(u - SRC[i].ang), w = (act[i] + ns.burst[i] * 0.9) * (c > 0 ? c * c * c : 0);
+          if (w > 0) { rr += SRC[i].col[0] * w; gg += SRC[i].col[1] * w; bb += SRC[i].col[2] * w; tot += w; }
+        }
+        const mix = Math.min(tot * 1.3, 1), wave = 0.5 + 0.5 * Math.sin(u * 3 - t * spd), base = 0.34 + 0.5 * depth + 0.35 * wave * (0.35 + load);
+        const inv = tot > 0 ? 1 / tot : 0;
+        const cr = 91 * (1 - mix) + rr * inv * mix, cg = 141 * (1 - mix) + gg * inv * mix, cb = 239 * (1 - mix) + bb * inv * mix;
+        const al = Math.min(base * (0.75 + mix * 0.7), 1), sz = p.sz * f * (0.85 + 0.6 * al);
+        ctx.fillStyle = `rgba(${cr | 0},${cg | 0},${cb | 0},${al.toFixed(2)})`;
+        if (sz < 1.7) ctx.fillRect(sx - sz / 2, sy - sz / 2, sz * 1.3, sz * 1.3); else { ctx.beginPath(); ctx.arc(sx, sy, sz / 2, 0, 6.2832); ctx.fill(); }
+      }
+
+      // readouts, drawn solid on top
+      ctx.globalCompositeOperation = "source-over";
+      ctx.textAlign = "center";
+      const mono = "ui-monospace,'IBM Plex Mono',SFMono-Regular,Menlo,monospace";
+      SRC.forEach((sc, i) => {
+        const [x, y] = sc.node, [cr, cg, cb] = sc.col, col = `rgb(${cr},${cg},${cb})`, a = act[i];
+        const gl = ctx.createRadialGradient(x, y, 0, x, y, 26);
+        gl.addColorStop(0, `rgba(${cr},${cg},${cb},${(0.22 + a * 0.25).toFixed(2)})`); gl.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
+        ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(x, y, 26, 0, 6.2832); ctx.fill();
+        ctx.lineWidth = 2; ctx.strokeStyle = `rgba(${cr},${cg},${cb},.9)`; ctx.beginPath(); ctx.arc(x, y, 8, 0, 6.2832); ctx.stroke();
+        ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, 3.2 + a * 1.6 + (still ? 0 : Math.sin(t * 2.2 + i) * 0.5), 0, 6.2832); ctx.fill();
+        if (sc.arc !== null && sc.arc !== undefined) { // charge as an arc round the node
+          ctx.lineWidth = 3; ctx.strokeStyle = "rgba(255,255,255,.12)"; ctx.beginPath(); ctx.arc(x, y, 14, 0, 6.2832); ctx.stroke();
+          ctx.strokeStyle = col; ctx.beginPath(); ctx.arc(x, y, 14, -Math.PI / 2, -Math.PI / 2 + 6.2832 * Math.max(0, Math.min(sc.arc, 100)) / 100); ctx.stroke();
+        }
+        ctx.font = `600 16px ${mono}`; ctx.fillStyle = "#EEF3FF"; ctx.fillText(sc.arc !== null && sc.arc !== undefined && Math.abs(sc.val) < 0.05 ? `${Math.round(sc.arc)}%` : fmt(sc.val), x, y - 24);
+        ctx.font = `600 10px ${mono}`; ctx.fillStyle = col; ctx.fillText(sc.name, x, y + 31);
+        ctx.font = `10px ${mono}`; ctx.fillStyle = "rgba(200,212,235,.65)"; ctx.fillText(sc.sub + (sc.arc !== null && sc.arc !== undefined && Math.abs(sc.val) >= 0.05 ? ` \u00b7 ${Math.round(sc.arc)}%` : ""), x, y + 44);
+      });
+      const homeCol = "rgb(91,141,239)";
+      ctx.font = `700 24px ${mono}`; ctx.fillStyle = "#F4F7FF"; ctx.fillText(fmt(cur.home), CX, CY + 6);
+      ctx.font = `600 10px ${mono}`; ctx.fillStyle = homeCol; ctx.fillText("HOME", CX, CY - 20);
+      ctx.font = `10px ${mono}`; ctx.fillStyle = "rgba(200,212,235,.65)"; ctx.fillText(cur.pv > 0.05 ? `${Math.min(100, Math.round((cur.pv / Math.max(cur.hv, 0.01)) * 100))}% solar` : "", CX, CY + 24);
+
+      // slow machines shed particles rather than stutter
+      ns.cost = ns.cost * 0.95 + (performance.now() - t0) * 0.05;
+      if (!still && ++ns.frames % 90 === 0 && ns.cost > 14 && ns.use > 220) ns.use = Math.max(220, Math.round(ns.use * 0.75));
+    }
+
     connectedCallback() {
       // a wall tablet should not animate what nobody can see: pause when off screen or the tab is hidden
       if (this._io || typeof IntersectionObserver === "undefined") return;
@@ -119,6 +276,7 @@
       document.addEventListener("visibilitychange", this._onVis);
     }
     disconnectedCallback() {
+      this._nStop();
       if (this._io) { this._io.disconnect(); this._io = null; }
       if (this._onVis) document.removeEventListener("visibilitychange", this._onVis);
     }
@@ -127,6 +285,8 @@
       const card = this.shadowRoot && this.shadowRoot.querySelector("ha-card");
       if (card) card.classList.toggle("paused", off);
       if (svg && svg.pauseAnimations) { if (off) svg.pauseAnimations(); else svg.unpauseAnimations(); }
+      this._off = off;
+      if (off) this._nStop(); else if (this._cv) this._nRun();
     }
 
     _paint() {
@@ -153,18 +313,22 @@
       const eStatus = f.ev >= 0.05 ? `charging ${fmt(f.ev)}` : "not charging";
       const lvl = Math.max(0, Math.min(soc ?? 0, 100)) * 96 / 100; // liquid height in the battery disc (2 x r)
 
+      const neural = this._cfg.style !== "classic";
+      this._nt = { f, soc, evSoc, pvToday, bName, eName };
+      if (this._ns && this._reduce && this._ctx) this._nFrame(performance.now(), true);
       // The picture is built once and then only its numbers and the liquid level move, so nothing restarts.
       // It is rebuilt when the shape of the flow changes: a link switches on, off or turns round, or power moves a band.
       const lv = kw => (Math.abs(kw) < 0.05 ? 0 : kw < 0 ? -1 : 1), band = kw => [0.05, 0.5, 2, 4].filter(c => Math.abs(kw) >= c).length;
-      const shape = JSON.stringify([dark, !!this._cfg.embedded, this._cfg.side, this._cfg.slot, this._cfg.title, bName, eName, soc !== null, evSoc !== null,
-        [f.pv, f.grid, f.batt, f.ev, homeKw].map(k => [lv(k), band(k)]), gridCol]);
+      const shape = JSON.stringify([neural, dark, !!this._cfg.embedded, this._cfg.side, this._cfg.slot, this._cfg.title, bName, eName, soc !== null, evSoc !== null,
+        ...(neural ? [] : [[f.pv, f.grid, f.batt, f.ev, homeKw].map(k => [lv(k), band(k)]), gridCol])]);
       const root = this.shadowRoot;
-      if (shape === this._shape && root.querySelector("svg.fl")) {
+      if (shape === this._shape && root.querySelector(neural ? "canvas.neural" : "svg.fl")) {
         for (const [k, [v, sub]] of Object.entries(txt)) {
           const tv = root.querySelector(`[data-v="${k}"]`), ts = root.querySelector(`[data-s="${k}"]`);
           if (tv && tv.textContent !== v) tv.textContent = v;
           if (ts && ts.textContent !== sub) ts.textContent = sub;
         }
+        if (neural && this._cv) this._cv.setAttribute("aria-label", `Live energy flow: solar ${fmt(f.pv)}, grid ${fmt(f.grid)}, battery ${soc !== null ? Math.round(soc) + "%" : fmt(f.batt)}, home ${fmt(f.home)}`);
         const bn = root.querySelector('[data-k="batt"]');
         if (bn) bn.style.setProperty("--lv", lvl.toFixed(1));
         root.querySelectorAll(".soc").forEach((el, i) => {
@@ -176,6 +340,29 @@
         return;
       }
       this._shape = shape;
+      const gauge0 = null; // (side panel markup is built below for both pictures)
+      void gauge0;
+      if (neural) {
+        this._nStop();
+        const bS = f.batt > 0.05 ? `charging ${fmt(f.batt)}` : f.batt < -0.05 ? `supplying ${fmt(f.batt)}` : "standby";
+        const eS = f.ev >= 0.05 ? `charging ${fmt(f.ev)}` : "not charging";
+        const gg = (name, pct, kwh, color, status) => {
+          const p = pct === null ? 0 : Math.max(0, Math.min(pct, 100));
+          return `<div class="soc" style="--sc:${color}"><div class="soch"><span class="dot"></span><span class="socn">${esc(name)}</span><span class="socs">${esc(status)}</span></div>
+            <div class="socv">${pct === null ? "—" : Math.round(pct)}<small>%</small>${kwh ? `<em>${(p / 100 * kwh).toFixed(1)} / ${Math.round(kwh)} kWh</em>` : ""}</div>
+            <div class="cell"><b style="width:${p}%"></b>${[25, 50, 75].map(t2 => `<i style="left:${t2}%"></i>`).join("")}</div></div>`;
+        };
+        const sideN = this._cfg.side === false ? "" : `<div class="side">${gg(bName, soc, this._opt("battery_kwh"), COL.batt, bS)}${gg(eName, evSoc, this._opt("ev_kwh"), COL.car, eS)}</div>`;
+        const embN = !!this._cfg.embedded;
+        root.innerHTML = `<style>${CSS}</style>
+          <ha-card class="${embN ? "emb" : dark ? "dark" : "light"}">
+            ${this._cfg.title && !embN ? `<div class="hd"><span>${esc(this._cfg.title)}</span><span class="live"><i></i>Live</span></div>` : ""}
+            <div class="wrap${this._cfg.side === false ? (this._cfg.slot ? " slotted" : " solo") : ""}"><canvas class="fl neural" role="img" aria-label="Live energy flow"></canvas>${sideN}${this._cfg.slot ? '<slot name="side"></slot>' : ""}</div>
+          </ha-card>`;
+        this._nInit();
+        this._pause();
+        return;
+      }
 
       // star layout around the home; particles travel in the direction energy moves
       const W = 600, H = 440, C = [300, 222], P = { solar: [300, 80], grid: [84, 222], batt: [516, 222], car: [300, 364] };
@@ -270,6 +457,7 @@ ha-card.emb{--bg:transparent;--surf:var(--high,#EEF1F5);--hi:var(--lift,#fff);--
 .live i{width:7px;height:7px;border-radius:50%;background:#3FA77A;animation:bl 1.6s ease-in-out infinite}
 @keyframes bl{50%{opacity:.3}}
 .fl{width:100%;height:auto;display:block}
+.fl.neural{aspect-ratio:600/440;border-radius:22px;background:#080b12;box-shadow:inset 0 0 0 1px rgba(255,255,255,.05),0 12px 28px -14px rgba(0,0,0,.55)}
 ha-card.emb .fl{max-height:440px;margin:0 auto}
 .ln{fill:none;stroke:var(--track);stroke-width:4;stroke-linecap:round}
 .ln.on{stroke:color-mix(in srgb,var(--lc) 45%,var(--track))}
