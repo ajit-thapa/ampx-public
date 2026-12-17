@@ -97,7 +97,9 @@
       const ev = Math.max(this._kw(this._opt("ev_power")) ?? 0, 0);
       const loadSensor = this._kw(this._opt("load"));
       const load = Math.max(loadSensor ?? (pv + grid - batt), 0);
-      return { pv, grid, batt, ev, home: Math.max(load - ev, 0) };
+      // a house-load sensor that already leaves the car out (house_load_excl_ev) is the home as it stands; any other load includes the car
+      const exclEv = loadSensor !== null && /excl|without|ex_?ev|no_?ev/i.test(String(this._opt("load") || ""));
+      return { pv, grid, batt, ev, home: exclEv ? load : Math.max(load - ev, 0) };
     }
 
     _dark() {

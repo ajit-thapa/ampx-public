@@ -215,8 +215,19 @@ class History(Feature):
             st = self.hass.states.get(o.get(opt) or "")
             if st is None or st.state in ("unknown", "unavailable"):
                 values[key] = None
-        if values["pv"] is None or values["grid"] is None or values["batt"] is None:
+        # house load as the configured load sensor says it (house_load_excl_ev leaves the car out), the same series the
+        # statistics backfill reads; without one, the balance of the flows less the car
+        lid = o.get(CONF_ST_LOAD) or ""
+        lst = self.hass.states.get(lid) if lid else None
+        if lst is not None and lst.state not in ("unknown", "unavailable"):
+            try:
+                values["load"] = float(lst.state) * self._kw_scale(lid)
+            except ValueError:
+                values["load"] = None
+        elif values["pv"] is None or values["grid"] is None or values["batt"] is None:
             values["load"] = None
+        elif values["load"] is not None:
+            values["load"] = max(float(values["load"]) - float(flows.get("ev") or 0.0), 0.0)
         for name, v in values.items():
             if v is not None:
                 self._acc["s"][name] += float(v)

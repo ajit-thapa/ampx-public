@@ -133,3 +133,10 @@ def test_consumption_takes_its_hour_shape_from_history_after_two_weeks():
     assert not Consumption(SimpleNamespace(hass=None, history=short)).refresh_shape()
     cons.days = {f"2026-01-{i:02d}": {"temp_c": 1.0, "kwh": 1.0} for i in range(1, 29)}
     assert len(cons.dump()["days"]) == 28
+
+
+def test_load_sensor_read_in_its_own_unit_for_history_samples():
+    hist = _hist({"studio_load": "sensor.house_load_excl_ev"})
+    st = SimpleNamespace(state="769", attributes={"unit_of_measurement": "W"})
+    hist.hass = SimpleNamespace(states=SimpleNamespace(get=lambda eid: st))
+    assert hist._kw_scale("sensor.house_load_excl_ev") == 0.001

@@ -1,5 +1,10 @@
 # AmpX — changelog
 
+## 0.67.1
+
+- Fix: the Home tile on the energy flow took the car's charging off a house-load sensor that already leaves the car out (for example `house_load_excl_ev`), so the home showed too low while the car charged. A load sensor with "excl", "without" or "no ev" in its name is now read as the home as it stands.
+- The long history stores house load the way the load sensor reports it, so live hours and the backfilled past agree. Without a load sensor, load is the flows' balance less the car.
+
 ## 0.67.0
 
 - The energy flow is alive: every node breathes, faster and deeper the more power moves through it, and the home beats like a heart with the load.
