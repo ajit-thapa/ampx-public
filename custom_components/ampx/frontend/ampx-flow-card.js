@@ -154,7 +154,7 @@
       const ctx = this._ctx, ns = this._ns, tg = this._nt, cv = this._cv;
       if (!ctx || !ns || !tg || !cv) return;
       const t = ts / 1000, dt = ns.last ? Math.min((ts - ns.last) / 1000, 0.1) : 0.016;
-      if (!still && ns.last && ts - ns.last < 24) return;
+      if (!still && ns.last && ts - ns.last < 14) return;
       ns.last = ts;
       const dpr = this._dpr, dk = ns.dark !== false, ink = ns.ink || "#ECEEF2", mu = ns.mu || "#99A0AD";
       const K = dk ? { sun: [255, 214, 130], imp: [255, 148, 168], exp: [120, 232, 200], idle: [168, 182, 204], bat: [96, 226, 222], car: [172, 160, 255], home: [128, 190, 255] }
@@ -164,7 +164,7 @@
       const narrow = (cv.clientWidth || 700) < 520;
       if (ns.narrow !== narrow || !ns.pp) {
         ns.narrow = narrow;
-        const W = narrow ? 420 : 760, H = narrow ? 600 : 560, R = narrow ? 38 : 52, mx = W / 2, my = narrow ? 304 : 282, gx = narrow ? 58 : 104, ty = narrow ? 92 : 98, hc = narrow ? 24 : 33;
+        const W = narrow ? 420 : 760, H = narrow ? 660 : 620, R = narrow ? 36 : 50, mx = W / 2, my = narrow ? 332 : 310, gx = narrow ? 56 : 96, ty = narrow ? 86 : 92, hc = narrow ? 24 : 33;
         cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.aspectRatio = `${W}/${H}`;
         ns.L = { W, H, R, hc, bus: [mx, my], pv: [mx, ty], grid: [gx, my], batt: [mx, H - ty], home: [W - gx, my], ev: [W - gx, ty] };
         ns.pp = [[], [], [], [], []]; ns.acc = [0, 0, 0, 0, 0]; ns.pd = [0, 0, 0, 0, 0];
@@ -182,7 +182,10 @@
       for (const key in goal) cur[key] += (goal[key] - cur[key]) * k;
 
       const gcol = cur.grid > 0.05 ? K.imp : cur.grid < -0.05 ? K.exp : K.idle;
-      const ap = kw => Math.min(Math.abs(kw) / 5, 1);
+      // intensity = live kW over each component's capacity (card options max_pv, max_grid, max_battery, max_ev, max_home)
+      const cap = (v, d) => (Number.isFinite(+v) && +v > 0 ? +v : d), c = this._cfg;
+      const CAP = { pv: cap(c.max_pv, 9.8), grid: cap(c.max_grid, 16), batt: cap(c.max_battery, 9.2), ev: cap(c.max_ev, 7.2), home: cap(c.max_home, 16) };
+      const ap = (kw, id) => Math.min(Math.abs(kw) / CAP[id], 1);
       const N = [
         { id: "pv", name: "SOLAR", kw: cur.pv, col: K.sun, val: fmt(cur.pv), sub: tg.pvToday !== null ? `${tg.pvToday.toFixed(1)} kWh today` : "" },
         { id: "grid", name: "GRID", kw: cur.grid, col: gcol, val: fmt(cur.grid), sub: cur.grid > 0.05 ? "IMPORT" : cur.grid < -0.05 ? "EXPORT" : "IDLE" },
@@ -193,16 +196,16 @@
           sub: (tg.evSoc !== null ? `${Math.round(cur.es)}% \u00b7 ` : "") + (cur.ev >= 0.05 ? "charging" : "idle") },
       ];
       const pos = { pv: ns.L.pv, grid: ns.L.grid, batt: ns.L.batt, home: ns.L.home, ev: ns.L.ev };
-      N.forEach(n => { n.c = pos[n.id]; n.a = ap(n.kw); });
+      N.forEach(n => { n.c = pos[n.id]; n.a = ap(n.kw, n.id); });
       // pipes: from, to, power, direction (1 = from to to) and colour. All meet at the bus, car hangs off the home.
       const seg = (A, B, ra, rb) => { const dx = B[0] - A[0], dy = B[1] - A[1], l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l; return [[A[0] + ux * ra, A[1] + uy * ra], [B[0] - ux * rb, B[1] - uy * rb]]; };
       const gap = 8;
       const P = [
-        { s: seg(pos.pv, bus, R + gap, hOut), kw: Math.abs(cur.pv), dir: 1, col: K.sun },
-        { s: seg(pos.grid, bus, R + gap, hOut), kw: Math.abs(cur.grid), dir: cur.grid >= 0 ? 1 : -1, col: gcol },
-        { s: seg(pos.batt, bus, R + gap, hOut), kw: Math.abs(cur.batt), dir: cur.batt <= 0 ? 1 : -1, col: K.bat },
-        { s: seg(bus, pos.home, hOut, R + gap), kw: cur.hv, dir: 1, col: K.home },
-        { s: seg(pos.home, pos.ev, R + gap, R + gap), kw: Math.abs(cur.ev), dir: 1, col: K.car },
+        { s: seg(pos.pv, bus, R + gap, hOut), kw: Math.abs(cur.pv), cap: CAP.pv, dir: 1, col: K.sun },
+        { s: seg(pos.grid, bus, R + gap, hOut), kw: Math.abs(cur.grid), cap: CAP.grid, dir: cur.grid >= 0 ? 1 : -1, col: gcol },
+        { s: seg(pos.batt, bus, R + gap, hOut), kw: Math.abs(cur.batt), cap: CAP.batt, dir: cur.batt <= 0 ? 1 : -1, col: K.bat },
+        { s: seg(bus, pos.home, hOut, R + gap), kw: cur.hv, cap: CAP.home, dir: 1, col: K.home },
+        { s: seg(pos.home, pos.ev, R + gap, R + gap), kw: Math.abs(cur.ev), cap: CAP.ev, dir: 1, col: K.car },
       ];
 
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = "source-over"; ctx.clearRect(0, 0, cv.width, cv.height);
@@ -211,39 +214,37 @@
       const add = dk ? "lighter" : "source-over", rgb = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a.toFixed(3)})`;
       const mono = "ui-monospace,'IBM Plex Mono',SFMono-Regular,Menlo,monospace";
 
-      // pipes and the droplets inside them
+      // pipes and the micro-droplets inside them. f is the flow intensity: live kW over the component's capacity.
       P.forEach((p, i) => {
-        const [A, B] = p.s, dx = B[0] - A[0], dy = B[1] - A[1], len = Math.hypot(dx, dy) || 1, on = p.kw >= 0.05, s = Math.sqrt(Math.min(p.kw / 5, 1));
+        const [A, B] = p.s, dx = B[0] - A[0], dy = B[1] - A[1], len = Math.hypot(dx, dy) || 1, f = Math.min(p.kw / p.cap, 1), on = p.kw >= 0.02 && f >= 0.004;
         ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]);
-        if (on) { ctx.setLineDash([]); ctx.lineWidth = 5; ctx.strokeStyle = rgb(p.col, (dk ? 0.14 : 0.16) + s * 0.14); }
+        if (on) { ctx.setLineDash([]); ctx.lineWidth = 4; ctx.strokeStyle = rgb(p.col, (dk ? 0.1 : 0.12) + f * 0.12); }
         else { ctx.setLineDash([2, 9]); ctx.lineWidth = 2; ctx.strokeStyle = dk ? "rgba(160,170,190,.22)" : "rgba(90,100,120,.25)"; }
         ctx.stroke(); ctx.setLineDash([]);
-        const arr = ns.pp[i], sp = 12 + 62 * s, spacing = 19 - 13 * s; // slow, and many fine particles
+        // density is mostly a count: spacing shrinks from about 66 px to 6 px as the intensity goes 0 to 100%; speed and size barely move
+        const arr = ns.pp[i], sp = 10 + 50 * f, spacing = 6 + 60 * (1 - f) * (1 - f);
+        const mk = u => ({ s: u, k: 0.7 + Math.random() * 0.6, w: Math.random() - 0.5, v: 0.8 + Math.random() * 0.4 });
         if (!on || ns.pd[i] !== p.dir) { // switched on or turned round: start with the water already along the pipe
           arr.length = 0; ns.acc[i] = 0; ns.pd[i] = p.dir; if (!on) return;
-          for (let d = Math.random() * spacing; d < len; d += spacing * (0.6 + Math.random() * 0.8)) arr.push({ s: d / len, k: 0.7 + Math.random() * 0.6, w: Math.random() - 0.5, v: 0.7 + Math.random() * 0.6 });
+          for (let d = Math.random() * spacing; d < len; d += spacing * (0.7 + Math.random() * 0.6)) arr.push(mk(d / len));
         }
         if (still) { arr.length = 0; for (let d = spacing * 0.5; d < len; d += spacing) arr.push({ s: d / len, k: 1, w: (d * 7.3 % 1) - 0.5, v: 1 }); }
         else {
           ns.acc[i] += sp / spacing * dt;
-          while (ns.acc[i] >= 1) { ns.acc[i] -= 1; arr.push({ s: 0, k: 0.7 + Math.random() * 0.6, w: Math.random() - 0.5, v: 0.7 + Math.random() * 0.6 }); }
-          if (arr.length > 90) arr.splice(0, arr.length - 90);
+          while (ns.acc[i] >= 1) { ns.acc[i] -= 1; arr.push(mk(0)); }
+          if (arr.length > 110) arr.splice(0, arr.length - 110);
           for (const q of arr) q.s += sp * q.v / len * dt;
           for (let j = arr.length - 1; j >= 0; j--) if (arr[j].s > 1) arr.splice(j, 1);
         }
         const ang = Math.atan2(dy, dx) + (p.dir < 0 ? Math.PI : 0), ca = Math.cos(ang), sa = Math.sin(ang), nx = -dy / len, ny = dx / len;
-        ctx.globalCompositeOperation = add;
+        ctx.globalCompositeOperation = add; ctx.lineCap = "round";
         for (const q of arr) {
-          const u = p.dir > 0 ? q.s : 1 - q.s, wob = q.w * (5 + 12 * s) + Math.sin(t * 2 + q.k * 11) * 0.8;
+          const u = p.dir > 0 ? q.s : 1 - q.s, wob = q.w * (5 + 7 * f) + Math.sin(t * 1.3 + q.k * 11) * 0.9;
           const x = A[0] + dx * u + nx * wob, y = A[1] + dy * u + ny * wob;
-          const fade = Math.min(q.s / 0.06, (1 - q.s) / 0.06, 1), rad = (0.6 + 1.7 * s) * q.k, al = fade * (0.5 + 0.5 * s), tail = (7 + 30 * s) * q.k;
-          ctx.setTransform(dpr * ca, dpr * sa, -dpr * sa, dpr * ca, dpr * x, dpr * y); // +x is the way the water goes
-          ctx.lineWidth = rad * 0.8; ctx.strokeStyle = rgb(p.col, al * 0.2); ctx.beginPath(); ctx.moveTo(-tail, 0); ctx.lineTo(0, 0); ctx.stroke(); // fibre streak
-          ctx.strokeStyle = rgb(p.col, al * 0.45); ctx.beginPath(); ctx.moveTo(-tail * 0.4, 0); ctx.lineTo(0, 0); ctx.stroke();
-          ctx.fillStyle = rgb(p.col, al * (dk ? 0.16 : 0.1)); ctx.beginPath(); ctx.arc(0, 0, rad * 3.4, 0, 6.2832); ctx.fill(); // soft halo
-          ctx.fillStyle = rgb(p.col, al); ctx.beginPath(); ctx.arc(0, 0, rad, 0, 6.2832); ctx.fill();
-          ctx.fillStyle = `rgba(255,255,255,${(al * (dk ? 0.8 : 0.35)).toFixed(3)})`; ctx.beginPath(); ctx.arc(0, 0, rad * 0.45, 0, 6.2832); ctx.fill(); // bright tip
-          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          const fade = Math.min(q.s / 0.08, (1 - q.s) / 0.08, 1), rad = (0.55 + 0.6 * f) * q.k, al = fade * (0.75 + 0.25 * f), tail = (4 + 12 * f) * q.k; // always tiny
+          ctx.lineWidth = rad * 1.1; ctx.strokeStyle = rgb(p.col, al * 0.4); ctx.beginPath(); ctx.moveTo(x - ca * tail, y - sa * tail); ctx.lineTo(x, y); ctx.stroke();
+          ctx.fillStyle = rgb(p.col, al * (dk ? 0.2 : 0.12)); ctx.beginPath(); ctx.arc(x, y, rad * 3.2, 0, 6.2832); ctx.fill();
+          ctx.fillStyle = rgb(p.col, al); ctx.beginPath(); ctx.arc(x, y, rad, 0, 6.2832); ctx.fill();
         }
         ctx.globalCompositeOperation = "source-over";
       });
@@ -629,7 +630,7 @@ ha-card.emb{--bg:transparent;--surf:var(--high,#EEF1F5);--hi:var(--lift,#fff);--
 .live i{width:7px;height:7px;border-radius:50%;background:#3FA77A;animation:bl 1.6s ease-in-out infinite}
 @keyframes bl{50%{opacity:.3}}
 .fl{width:100%;height:auto;display:block}
-.fl.neural.orbs{aspect-ratio:760/560;max-width:none;width:100%;border-radius:0;background:transparent;box-shadow:none}
+.fl.neural.orbs{aspect-ratio:760/620;max-width:none;width:100%;border-radius:0;background:transparent;box-shadow:none}
 ha-card.orbs:not(.emb){padding:10px 12px 12px}
 ha-card.orbs .hd{margin:2px 6px 0}
 ha-card.emb .fl.neural.orbs{max-height:none}

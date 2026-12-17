@@ -1,5 +1,12 @@
 # AmpX — changelog
 
+## 0.73.0
+
+- Flow intensity is now live power over each component's capacity: solar 9.8 kW, grid 16 kW, NeoESS 9.2 kW, SL7 7.2 kW (home pipe 16 kW). Change them with the card options `max_pv`, `max_grid`, `max_battery`, `max_ev`, `max_home`.
+- Density follows intensity mostly through particle count: none at zero, a few slow specks at the low end, a dense steady stream at 100%. Speed rises gently and size barely changes, so particles stay tiny even at full power. Orb glow and sparks use the same intensity.
+- Particles are smaller and smoother (drawn up to 70 frames a second), with a fine glow and short streak. They still turn round when the flow reverses.
+- More space between the orbs: a taller layout and slightly smaller orbs.
+
 ## 0.72.0
 
 - Energy flow particles are now many tiny glowing points with thin fibre streaks behind them, spread across each pipe like a bundle of light fibres.
