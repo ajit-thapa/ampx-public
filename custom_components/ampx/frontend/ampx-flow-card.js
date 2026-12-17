@@ -241,8 +241,7 @@
         for (const q of arr) {
           const u = p.dir > 0 ? q.s : 1 - q.s, wob = q.w * (5 + 7 * f) + Math.sin(t * 1.3 + q.k * 11) * 0.9;
           const x = A[0] + dx * u + nx * wob, y = A[1] + dy * u + ny * wob;
-          const fade = Math.min(q.s / 0.08, (1 - q.s) / 0.08, 1), rad = (0.55 + 0.6 * f) * q.k, al = fade * (0.75 + 0.25 * f), tail = (4 + 12 * f) * q.k; // always tiny
-          ctx.lineWidth = rad * 1.1; ctx.strokeStyle = rgb(p.col, al * 0.4); ctx.beginPath(); ctx.moveTo(x - ca * tail, y - sa * tail); ctx.lineTo(x, y); ctx.stroke();
+          const fade = Math.min(q.s / 0.08, (1 - q.s) / 0.08, 1), rad = (0.55 + 0.6 * f) * q.k, al = fade * (0.75 + 0.25 * f); // always tiny
           ctx.fillStyle = rgb(p.col, al * (dk ? 0.2 : 0.12)); ctx.beginPath(); ctx.arc(x, y, rad * 3.2, 0, 6.2832); ctx.fill();
           ctx.fillStyle = rgb(p.col, al); ctx.beginPath(); ctx.arc(x, y, rad, 0, 6.2832); ctx.fill();
         }
@@ -268,18 +267,13 @@
           ctx.beginPath(); ctx.arc(hx + rr * Math.cos(an), hy + rr * Math.sin(an), p.sz, 0, 6.2832); ctx.fill();
         }
         ctx.restore(); ctx.globalCompositeOperation = "source-over";
-        const ring = (items, rad, wid, dir) => { // arcs sized by each share of the total, turning slowly
-          const sum = items.reduce((q, d) => q + d[0], 0);
-          ctx.lineWidth = wid; ctx.lineCap = "butt";
-          if (sum < 0.05) { ctx.setLineDash([2, 7]); ctx.strokeStyle = dk ? "rgba(160,170,190,.25)" : "rgba(90,100,120,.28)"; ctx.beginPath(); ctx.arc(hx, hy, rad, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]); ctx.lineCap = "round"; return; }
-          const act = items.filter(d => d[0] >= 0.05), gapA = act.length > 1 ? 0.12 : 0;
+        const ring = (items, rad, wid, dir) => { // rings of tiny particles: arcs sized by each share of the total, turning slowly
+          const sum = items.reduce((q, d) => q + d[0], 0), step = narrow ? 3 : 3.4, dr = wid * 0.3;
+          const dots = (a0, a1, col, al) => { for (let a = a0, n = 0; a < a1; a += step / rad, n++) { const tw = still ? 1 : 0.65 + 0.35 * Math.sin(sw * 3 + n * 1.7 + rad); ctx.fillStyle = rgb(col, al * tw); ctx.beginPath(); ctx.arc(hx + rad * Math.cos(a), hy + rad * Math.sin(a), dr * (0.8 + 0.4 * tw), 0, 6.2832); ctx.fill(); } };
+          if (sum < 0.05) { dots(0, 6.2832, dk ? [160, 170, 190] : [90, 100, 120], 0.35); return; }
+          const act = items.filter(d => d[0] >= 0.05), gapA = act.length > 1 ? 0.14 : 0;
           let a0 = dir * sw * (0.25 + load * 0.5) - Math.PI / 2;
-          for (const [kw, col] of act) {
-            const span = kw / sum * (6.2832 - gapA * act.length);
-            ctx.strokeStyle = rgb(col, 0.9); ctx.beginPath(); ctx.arc(hx, hy, rad, a0, a0 + span); ctx.stroke();
-            a0 += span + gapA;
-          }
-          ctx.lineCap = "round";
+          for (const [kw, col] of act) { const span = kw / sum * (6.2832 - gapA * act.length); dots(a0, a0 + span, col, 0.95); a0 += span + gapA; }
         };
         ring(dem, hc + (narrow ? 6 : 8), narrow ? 3 : 4, -1);
         ring(sup, hc + (narrow ? 13 : 17), narrow ? 3 : 4, 1);

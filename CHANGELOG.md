@@ -1,5 +1,10 @@
 # AmpX — changelog
 
+## 0.73.1
+
+- The controller's two rings are now made of tiny twinkling particles instead of solid lines. They still split by share and turn slowly.
+- Flow particles lose their tails: each is just a tiny glowing point.
+
 ## 0.73.0
 
 - Flow intensity is now live power over each component's capacity: solar 9.8 kW, grid 16 kW, NeoESS 9.2 kW, SL7 7.2 kW (home pipe 16 kW). Change them with the card options `max_pv`, `max_grid`, `max_battery`, `max_ev`, `max_home`.
