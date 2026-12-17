@@ -1,5 +1,9 @@
 # AmpX — changelog
 
+## 0.74.1
+
+- 30% more particles everywhere: the flow along every path, the controller rings, and the sparks and core of each orb. Still scaled by live power over capacity.
+
 ## 0.74.0
 
 - The five orbs are bigger again (about a fifth larger) with larger numbers and labels. Spacing between them is kept.

@@ -168,10 +168,10 @@
         cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.aspectRatio = `${W}/${H}`;
         ns.L = { W, H, R, hc, bus: [mx, my], pv: [mx, ty], grid: [gx, my], batt: [mx, H - ty], home: [W - gx, my], ev: [W - gx, ty] };
         ns.pp = [[], [], [], [], []]; ns.acc = [0, 0, 0, 0, 0]; ns.pd = [0, 0, 0, 0, 0];
-        ns.hp = Array.from({ length: 26 }, () => ({ a: Math.random() * 6.2832, r: Math.random(), w: (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random()), sz: 0.8 + Math.random() * 1.2 }));
+        ns.hp = Array.from({ length: 34 }, () => ({ a: Math.random() * 6.2832, r: Math.random(), w: (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random()), sz: 0.8 + Math.random() * 1.2 }));
         ns.np = [0, 1, 2, 3, 4].map(() => ({
-          rim: Array.from({ length: narrow ? 26 : 38 }, () => ({ a: Math.random() * 6.2832, r: Math.random(), w: 0.6 + Math.random() * 0.8, sz: 0.8 + Math.random() * 1.3 })),
-          in: Array.from({ length: narrow ? 22 : 32 }, () => ({ a: Math.random() * 6.2832, r: Math.random(), w: (Math.random() < 0.5 ? -1 : 1) * (0.4 + Math.random() * 0.8), sz: 0.8 + Math.random() * 1.4 })),
+          rim: Array.from({ length: narrow ? 34 : 49 }, () => ({ a: Math.random() * 6.2832, r: Math.random(), w: 0.6 + Math.random() * 0.8, sz: 0.8 + Math.random() * 1.3 })),
+          in: Array.from({ length: narrow ? 29 : 42 }, () => ({ a: Math.random() * 6.2832, r: Math.random(), w: (Math.random() < 0.5 ? -1 : 1) * (0.4 + Math.random() * 0.8), sz: 0.8 + Math.random() * 1.4 })),
         }));
       }
       const { W, H, R, bus } = ns.L, fs = narrow ? 0.78 : 1, hc = ns.L.hc, hOut = hc + (narrow ? 20 : 26);
@@ -219,7 +219,7 @@
         const [A, B] = p.s, dx = B[0] - A[0], dy = B[1] - A[1], len = Math.hypot(dx, dy) || 1, f = Math.min(p.kw / p.cap, 1), on = p.kw >= 0.02 && f >= 0.004;
         // no pipe is drawn: only the particles show the path, and only while power flows
         // density is mostly a count: spacing shrinks from about 66 px to 6 px as the intensity goes 0 to 100%; speed and size barely move
-        const arr = ns.pp[i], sp = 10 + 50 * f, spacing = 6 + 60 * (1 - f) * (1 - f);
+        const arr = ns.pp[i], sp = 10 + 50 * f, spacing = (6 + 60 * (1 - f) * (1 - f)) / 1.3;
         const mk = u => ({ s: u, k: 0.7 + Math.random() * 0.6, w: Math.random() - 0.5, v: 0.8 + Math.random() * 0.4 });
         if (!on || ns.pd[i] !== p.dir) { // switched on or turned round: start with the water already along the pipe
           arr.length = 0; ns.acc[i] = 0; ns.pd[i] = p.dir; if (!on) return;
@@ -229,7 +229,7 @@
         else {
           ns.acc[i] += sp / spacing * dt;
           while (ns.acc[i] >= 1) { ns.acc[i] -= 1; arr.push(mk(0)); }
-          if (arr.length > 110) arr.splice(0, arr.length - 110);
+          if (arr.length > 145) arr.splice(0, arr.length - 145);
           for (const q of arr) q.s += sp * q.v / len * dt;
           for (let j = arr.length - 1; j >= 0; j--) if (arr[j].s > 1) arr.splice(j, 1);
         }
@@ -265,7 +265,7 @@
         }
         ctx.restore(); ctx.globalCompositeOperation = "source-over";
         const ring = (items, rad, wid, dir) => { // rings of tiny particles: arcs sized by each share of the total, turning slowly
-          const sum = items.reduce((q, d) => q + d[0], 0), step = narrow ? 3 : 3.4, dr = wid * 0.3;
+          const sum = items.reduce((q, d) => q + d[0], 0), step = (narrow ? 3 : 3.4) / 1.3, dr = wid * 0.3;
           const dots = (a0, a1, col, al) => { for (let a = a0, n = 0; a < a1; a += step / rad, n++) { const tw = still ? 1 : 0.65 + 0.35 * Math.sin(sw * 3 + n * 1.7 + rad); ctx.fillStyle = rgb(col, al * tw); ctx.beginPath(); ctx.arc(hx + rad * Math.cos(a), hy + rad * Math.sin(a), dr * (0.8 + 0.4 * tw), 0, 6.2832); ctx.fill(); } };
           if (sum < 0.05) { dots(0, 6.2832, dk ? [160, 170, 190] : [90, 100, 120], 0.35); return; }
           const act = items.filter(d => d[0] >= 0.05), gapA = act.length > 1 ? 0.14 : 0;
