@@ -119,20 +119,44 @@
 
       // star layout around the home; dots travel in the direction energy moves
       const W = 600, H = 440, C = [300, 222], P = { solar: [300, 80], grid: [84, 222], batt: [516, 222], car: [300, 364] };
+      const ph = period => `-${((Date.now() / 1000) % period).toFixed(2)}s`; // a repaint carries on where the motion was
       const link = (from, to, kw, color, key) => {
-        const on = Math.abs(kw) >= 0.05, [x1, y1] = from, [x2, y2] = to;
-        const d = `M${x1} ${y1} L${x2} ${y2}`, dur = Math.max(0.6, 3.2 - Math.min(Math.abs(kw), 8) * 0.32).toFixed(2);
-        const dots = on ? [0, 1, 2].map(i => `<circle r="4.5" fill="${color}"><animateMotion dur="${dur}s" begin="-${(i * dur / 3).toFixed(2)}s" repeatCount="indefinite" path="${d}"/></circle>`).join("") : "";
-        return `<path d="${d}" class="ln ${on ? "on" : ""}" style="--lc:${color}"/>${dots}<title>${esc(key)}</title>`;
+        const a = Math.abs(kw), on = a >= 0.05, [x1, y1] = from, [x2, y2] = to;
+        const d = `M${x1} ${y1} L${x2} ${y2}`, dur = Math.max(0.6, 3.2 - Math.min(a, 8) * 0.32).toFixed(2);
+        const n = a >= 2 ? 5 : a >= 0.5 ? 4 : 3, r0 = 3.6 + Math.min(a, 6) * 0.45;
+        const mv = i => `<animateMotion dur="${dur}s" begin="-${(i * dur / n).toFixed(2)}s" repeatCount="indefinite" path="${d}"/>`;
+        const dots = on ? Array.from({ length: n }, (_, i) =>
+          `<circle r="${(r0 * 2.4).toFixed(1)}" fill="${color}" opacity=".16">${mv(i)}</circle><circle r="${r0.toFixed(1)}" fill="${color}">${mv(i)}</circle>`).join("") : "";
+        const dash = on ? `<path d="${d}" class="fd" style="--lc:${color};--fp:${(1.4 - Math.min(a, 8) * 0.12).toFixed(2)}s"/>` : "";
+        return `<path d="${d}" class="ln ${on ? "on" : ""}" style="--lc:${color}"/>${dash}${dots}<title>${esc(key)}</title>`;
       };
-      const node = ([x, y], ic, color, label, value, sub, big, labelAt = "below") => {
-        const r = big ? 58 : 48, ly = labelAt === "above" ? y - r - 9 : y + r + 18;
-        return `<g class="nd" style="--nc:${color}"><circle cx="${x}" cy="${y}" r="${r}" class="disc"/>
-          <circle cx="${x}" cy="${y}" r="${r}" class="ring"/>
+      // every node breathes; the busier it is, the faster and deeper, and the home beats like a heart
+      const node = ([x, y], ic, color, label, value, sub, big, labelAt = "below", o = {}) => {
+        const r = big ? 58 : 48, ly = labelAt === "above" ? y - r - 9 : y + r + 18, act = Math.min(Math.max(o.act || 0, 0), 1);
+        const bp = (o.beat ? 1.7 - act * 0.8 : 5.5 - act * 3.2).toFixed(2), amp = (1.04 + act * 0.07).toFixed(3);
+        const halo = `<circle cx="${x}" cy="${y}" r="${r + 7}" class="halo ${o.beat ? "beat" : ""}"/>`;
+        const ripple = o.ripple ? `<circle cx="${x}" cy="${y}" r="${r}" class="rip"/><circle cx="${x}" cy="${y}" r="${r}" class="rip" style="animation-delay:-1.2s"/>` : "";
+        return `<g class="nd" style="--nc:${color};--bp:${bp}s;--bd:${ph(Number(bp))};--ba:${amp};--op:${(0.1 + act * 0.2).toFixed(2)}">${halo}${ripple}<circle cx="${x}" cy="${y}" r="${r}" class="disc"/>
+          ${o.fx || ""}<circle cx="${x}" cy="${y}" r="${r}" class="ring"/>
           <svg x="${x - 11}" y="${y - r + 12}" width="22" height="22" viewBox="0 0 24 24" class="ic"><path d="${ICON[ic]}"/></svg>
           <text x="${x}" y="${y + 6}" class="val">${esc(value)}</text>
           <text x="${x}" y="${y + 22}" class="sub">${esc(sub)}</text>
           ${label ? `<text x="${x}" y="${ly}" class="lab">${esc(label)}</text>` : ""}</g>`;
+      };
+      // a slowly turning ring of rays round the sun, faster the more it makes
+      const rays = (x, y, kw) => {
+        const sp = kw >= 0.05 ? Math.max(14, 70 - kw * 8) : 120;
+        return `<g class="rays" style="--sp:${sp.toFixed(0)}s;--sd:${ph(sp)}">${Array.from({ length: 12 }, (_, i) => {
+          const a = i * Math.PI / 6, c = Math.cos(a), s = Math.sin(a);
+          return `<line x1="${(x + c * 51).toFixed(1)}" y1="${(y + s * 51).toFixed(1)}" x2="${(x + c * (i % 2 ? 55 : 58)).toFixed(1)}" y2="${(y + s * (i % 2 ? 55 : 58)).toFixed(1)}"/>`;
+        }).join("")}</g>`;
+      };
+      // charge level as a liquid that ripples; it sloshes faster while charging or giving
+      const liquid = (x, y, r, pct, kw) => {
+        if (pct === null) return "";
+        const top = y + r - 2 * r * Math.max(0, Math.min(pct, 100)) / 100, wp = Math.max(1.6, 6 - Math.min(Math.abs(kw), 6) * 0.7);
+        return `<clipPath id="cb"><circle cx="${x}" cy="${y}" r="${r - 1}"/></clipPath><g clip-path="url(#cb)"><g class="wv" style="--wp:${wp.toFixed(1)}s;--wd:${ph(wp)}">
+          <path d="M${x - 2 * r} ${top.toFixed(1)} q${r / 2} -7 ${r} 0 t${r} 0 t${r} 0 t${r} 0 L${x + 2 * r} ${y + r} L${x - 2 * r} ${y + r}Z"/></g></g>`;
       };
 
       const bName = this._cfg.battery_name || names.battery || "Battery", eName = this._cfg.ev_name || names.ev || "Car";
@@ -142,14 +166,15 @@
         (f.grid >= 0 ? link(P.grid, C, f.grid, gridCol, "grid") : link(C, P.grid, -f.grid, gridCol, "grid")) +
         (f.batt <= 0 ? link(P.batt, C, -f.batt, COL.batt, "battery") : link(C, P.batt, f.batt, COL.batt, "battery")) +
         link(C, P.car, f.ev, COL.car, "car");
+      const homeKw = f.home + f.ev, a = kw => Math.min(Math.abs(kw) / 6, 1);
       const nodes =
-        node(P.solar, "sun", COL.solar, "Solar", fmt(f.pv), pvToday !== null ? `${pvToday.toFixed(1)} kWh today` : "", false, "above") +
-        node(P.grid, "grid", gridCol, "Grid", fmt(f.grid), f.grid > 0.05 ? "importing" : f.grid < -0.05 ? "exporting" : "idle", false) +
+        node(P.solar, "sun", COL.solar, "Solar", fmt(f.pv), pvToday !== null ? `${pvToday.toFixed(1)} kWh today` : "", false, "above", { act: a(f.pv), fx: rays(...P.solar, f.pv) }) +
+        node(P.grid, "grid", gridCol, "Grid", fmt(f.grid), f.grid > 0.05 ? "importing" : f.grid < -0.05 ? "exporting" : "idle", false, "below", { act: a(f.grid), ripple: Math.abs(f.grid) >= 0.5 }) +
         node(P.batt, "batt", COL.batt, bName, soc !== null ? `${Math.round(soc)}%` : fmt(f.batt),
-          f.batt > 0.05 ? `charging ${fmt(f.batt)}` : f.batt < -0.05 ? `giving ${fmt(f.batt)}` : "standby", false) +
+          f.batt > 0.05 ? `charging ${fmt(f.batt)}` : f.batt < -0.05 ? `giving ${fmt(f.batt)}` : "standby", false, "below", { act: a(f.batt), fx: liquid(...P.batt, 48, soc, f.batt) }) +
         node(P.car, "car", COL.car, eName, f.ev >= 0.05 ? fmt(f.ev) : evSoc !== null ? `${Math.round(evSoc)}%` : "—",
-          f.ev >= 0.05 ? (evSoc !== null ? `charging · ${Math.round(evSoc)}%` : "charging") : "not charging", false) +
-        node(C, "home", COL.home, "", fmt(f.home), f.pv > 0.05 ? `${Math.min(100, Math.round((f.pv / Math.max(f.home + f.ev, 0.01)) * 100))}% solar` : "", true);
+          f.ev >= 0.05 ? (evSoc !== null ? `charging · ${Math.round(evSoc)}%` : "charging") : "not charging", false, "below", { act: a(f.ev), ripple: f.ev >= 0.5 }) +
+        node(C, "home", COL.home, "", fmt(f.home), f.pv > 0.05 ? `${Math.min(100, Math.round((f.pv / Math.max(f.home + f.ev, 0.01)) * 100))}% solar` : "", true, "below", { act: a(homeKw), beat: true });
 
       // side panel: charge of the home battery and the car, each in its own colour
       const gauge = (name, pct, kwh, color, status) => {
@@ -189,6 +214,19 @@ ha-card.emb .fl{max-height:440px;margin:0 auto}
 .ln{fill:none;stroke:var(--track);stroke-width:4;stroke-linecap:round}
 .ln.on{stroke:color-mix(in srgb,var(--lc) 45%,var(--track))}
 .disc{fill:var(--surf);filter:drop-shadow(5px 5px 9px var(--lo)) drop-shadow(-5px -5px 9px var(--hi))}
+.halo{fill:var(--nc);opacity:.1;transform-box:fill-box;transform-origin:center;animation:br var(--bp,5s) ease-in-out infinite;animation-delay:var(--bd,0s)}
+.halo.beat{animation-name:hb}
+@keyframes br{0%,100%{transform:scale(1);opacity:var(--op,.1)}50%{transform:scale(var(--ba,1.05));opacity:calc(var(--op,.1) + .14)}}
+@keyframes hb{0%,100%{transform:scale(1);opacity:var(--op,.1)}12%{transform:scale(var(--ba,1.08));opacity:calc(var(--op,.1) + .2)}26%{transform:scale(1.01)}40%{transform:scale(calc(var(--ba,1.08) - .02));opacity:calc(var(--op,.1) + .12)}62%{transform:scale(1)}}
+.rip{fill:none;stroke:var(--nc);stroke-width:2;opacity:0;transform-box:fill-box;transform-origin:center;animation:rp 2.4s ease-out infinite}
+@keyframes rp{0%{transform:scale(1);opacity:.5}100%{transform:scale(1.5);opacity:0}}
+.rays line{stroke:var(--nc);stroke-width:2.4;stroke-linecap:round;opacity:.7}
+.rays{transform-box:fill-box;transform-origin:center;animation:sp var(--sp,90s) linear infinite;animation-delay:var(--sd,0s)}
+@keyframes sp{to{transform:rotate(360deg)}}
+.wv path{fill:var(--nc);opacity:.3;animation:wvm var(--wp,4s) linear infinite;animation-delay:var(--wd,0s)}
+@keyframes wvm{to{transform:translateX(-96px)}}
+.fd{fill:none;stroke:var(--lc);stroke-width:3;stroke-linecap:round;stroke-dasharray:3 13;opacity:.55;animation:fdm var(--fp,1.2s) linear infinite}
+@keyframes fdm{to{stroke-dashoffset:-16}}
 .ring{fill:none;stroke:color-mix(in srgb,var(--nc) 70%,transparent);stroke-width:2.2}
 .ic{fill:none;stroke:var(--nc);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .val{font-size:16px;font-weight:650;fill:var(--tx);text-anchor:middle;letter-spacing:-.02em}
@@ -210,7 +248,7 @@ ha-card{container-type:inline-size}
 .cell b{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,color-mix(in srgb,var(--sc) 75%,#000 0%),color-mix(in srgb,var(--sc) 55%,#fff));transition:width .8s}
 .cell i{position:absolute;top:3px;bottom:3px;width:1px;background:color-mix(in srgb,var(--tx) 14%,transparent)}
 @container (max-width:640px){.wrap{grid-template-columns:1fr}.side{flex-direction:row}.soc{flex:1;min-width:0;padding:12px}.socv{font-size:28px}.soch{flex-wrap:wrap}.socs{margin-left:0;width:100%;white-space:normal}}
-@media (prefers-reduced-motion:reduce){animateMotion{display:none}}`;
+@media (prefers-reduced-motion:reduce){animateMotion{display:none}.halo,.rip,.rays,.wv path,.fd{animation:none}.rip{display:none}}`;
 
   customElements.define("ampx-flow-card", AmpxFlowCard);
 

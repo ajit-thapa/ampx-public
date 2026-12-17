@@ -1,5 +1,12 @@
 # AmpX — changelog
 
+## 0.67.0
+
+- The energy flow is alive: every node breathes, faster and deeper the more power moves through it, and the home beats like a heart with the load.
+- Energy travels as glowing particles with a flowing trail along each link, more and bigger as power rises, in the direction it moves.
+- The sun turns a ring of rays, faster when solar is strong. The battery shows its charge as a liquid that ripples faster while charging or giving. Grid and car send out ripples while power moves.
+- A repaint carries on from where each motion was, so updates do not make it jump. With reduced motion set, the pulses stop.
+
 ## Unreleased
 
 - New `cloud/` folder: the Voltiq web dashboard, backend and Supabase schema, renamed AmpX Cloud. Separate from the integration and not installed by HACS. Backend-written tables can now only be written by the service role.
