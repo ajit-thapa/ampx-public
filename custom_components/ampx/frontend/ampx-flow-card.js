@@ -217,10 +217,7 @@
       // pipes and the micro-droplets inside them. f is the flow intensity: live kW over the component's capacity.
       P.forEach((p, i) => {
         const [A, B] = p.s, dx = B[0] - A[0], dy = B[1] - A[1], len = Math.hypot(dx, dy) || 1, f = Math.min(p.kw / p.cap, 1), on = p.kw >= 0.02 && f >= 0.004;
-        ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]);
-        if (on) { ctx.setLineDash([]); ctx.lineWidth = 4; ctx.strokeStyle = rgb(p.col, (dk ? 0.1 : 0.12) + f * 0.12); }
-        else { ctx.setLineDash([2, 9]); ctx.lineWidth = 2; ctx.strokeStyle = dk ? "rgba(160,170,190,.22)" : "rgba(90,100,120,.25)"; }
-        ctx.stroke(); ctx.setLineDash([]);
+        // no pipe is drawn: only the particles show the path, and only while power flows
         // density is mostly a count: spacing shrinks from about 66 px to 6 px as the intensity goes 0 to 100%; speed and size barely move
         const arr = ns.pp[i], sp = 10 + 50 * f, spacing = 6 + 60 * (1 - f) * (1 - f);
         const mk = u => ({ s: u, k: 0.7 + Math.random() * 0.6, w: Math.random() - 0.5, v: 0.8 + Math.random() * 0.4 });

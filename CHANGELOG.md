@@ -1,5 +1,9 @@
 # AmpX — changelog
 
+## 0.73.2
+
+- No pipe lines at all. Between the orbs you see only particles, and only while power is flowing.
+
 ## 0.73.1
 
 - The controller's two rings are now made of tiny twinkling particles instead of solid lines. They still split by share and turn slowly.
