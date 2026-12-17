@@ -157,23 +157,24 @@
       if (!still && ns.last && ts - ns.last < 24) return;
       ns.last = ts;
       const dpr = this._dpr, dk = ns.dark !== false, ink = ns.ink || "#ECEEF2", mu = ns.mu || "#99A0AD";
-      const K = dk ? { sun: [240, 170, 60], imp: [232, 108, 92], exp: [84, 192, 120], idle: [140, 147, 160], bat: [60, 190, 140], car: [170, 120, 230], home: [96, 150, 245] }
-        : { sun: [214, 134, 18], imp: [205, 72, 58], exp: [38, 138, 80], idle: [120, 128, 142], bat: [28, 140, 98], car: [124, 76, 196], home: [52, 98, 214] };
+      const K = dk ? { sun: [255, 214, 130], imp: [255, 148, 168], exp: [120, 232, 200], idle: [168, 182, 204], bat: [96, 226, 222], car: [172, 160, 255], home: [128, 190, 255] }
+        : { sun: [236, 170, 50], imp: [228, 96, 122], exp: [36, 176, 150], idle: [134, 148, 170], bat: [20, 172, 182], car: [118, 108, 240], home: [64, 134, 240] };
 
       // layout follows the width it is shown at: wide for panels, tall for phones
       const narrow = (cv.clientWidth || 700) < 520;
       if (ns.narrow !== narrow || !ns.pp) {
         ns.narrow = narrow;
-        const W = narrow ? 420 : 760, H = narrow ? 600 : 590, R = narrow ? 44 : 64, mx = W / 2, my = narrow ? 310 : 300, gx = narrow ? 62 : 112, ty = narrow ? 98 : 112;
+        const W = narrow ? 420 : 760, H = narrow ? 600 : 560, R = narrow ? 38 : 52, mx = W / 2, my = narrow ? 304 : 282, gx = narrow ? 58 : 104, ty = narrow ? 92 : 98, hc = narrow ? 24 : 33;
         cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.aspectRatio = `${W}/${H}`;
-        ns.L = { W, H, R, bus: [mx, my], pv: [mx, ty], grid: [gx, my], batt: [mx, H - ty], home: [W - gx, my], ev: [W - gx, ty] };
+        ns.L = { W, H, R, hc, bus: [mx, my], pv: [mx, ty], grid: [gx, my], batt: [mx, H - ty], home: [W - gx, my], ev: [W - gx, ty] };
         ns.pp = [[], [], [], [], []]; ns.acc = [0, 0, 0, 0, 0]; ns.pd = [0, 0, 0, 0, 0];
+        ns.hp = Array.from({ length: 26 }, () => ({ a: Math.random() * 6.2832, r: Math.random(), w: (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random()), sz: 0.8 + Math.random() * 1.2 }));
         ns.np = [0, 1, 2, 3, 4].map(() => ({
           rim: Array.from({ length: narrow ? 26 : 38 }, () => ({ a: Math.random() * 6.2832, r: Math.random(), w: 0.6 + Math.random() * 0.8, sz: 0.8 + Math.random() * 1.3 })),
           in: Array.from({ length: narrow ? 22 : 32 }, () => ({ a: Math.random() * 6.2832, r: Math.random(), w: (Math.random() < 0.5 ? -1 : 1) * (0.4 + Math.random() * 0.8), sz: 0.8 + Math.random() * 1.4 })),
         }));
       }
-      const { W, H, R, bus } = ns.L, fs = narrow ? 0.8 : 1;
+      const { W, H, R, bus } = ns.L, fs = narrow ? 0.78 : 1, hc = ns.L.hc, hOut = hc + (narrow ? 20 : 26);
 
       const goal = { pv: tg.f.pv, grid: tg.f.grid, batt: tg.f.batt, ev: tg.f.ev, home: tg.f.home, hv: tg.f.home + tg.f.ev, soc: tg.soc ?? 0, es: tg.evSoc ?? 0 };
       if (!ns.cur) ns.cur = { ...goal };
@@ -197,10 +198,10 @@
       const seg = (A, B, ra, rb) => { const dx = B[0] - A[0], dy = B[1] - A[1], l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l; return [[A[0] + ux * ra, A[1] + uy * ra], [B[0] - ux * rb, B[1] - uy * rb]]; };
       const gap = 8;
       const P = [
-        { s: seg(pos.pv, bus, R + gap, 0), kw: Math.abs(cur.pv), dir: 1, col: K.sun },
-        { s: seg(pos.grid, bus, R + gap, 0), kw: Math.abs(cur.grid), dir: cur.grid >= 0 ? 1 : -1, col: gcol },
-        { s: seg(pos.batt, bus, R + gap, 0), kw: Math.abs(cur.batt), dir: cur.batt <= 0 ? 1 : -1, col: K.bat },
-        { s: seg(bus, pos.home, 0, R + gap), kw: cur.hv, dir: 1, col: K.home },
+        { s: seg(pos.pv, bus, R + gap, hOut), kw: Math.abs(cur.pv), dir: 1, col: K.sun },
+        { s: seg(pos.grid, bus, R + gap, hOut), kw: Math.abs(cur.grid), dir: cur.grid >= 0 ? 1 : -1, col: gcol },
+        { s: seg(pos.batt, bus, R + gap, hOut), kw: Math.abs(cur.batt), dir: cur.batt <= 0 ? 1 : -1, col: K.bat },
+        { s: seg(bus, pos.home, hOut, R + gap), kw: cur.hv, dir: 1, col: K.home },
         { s: seg(pos.home, pos.ev, R + gap, R + gap), kw: Math.abs(cur.ev), dir: 1, col: K.car },
       ];
 
@@ -246,10 +247,44 @@
         }
         ctx.globalCompositeOperation = "source-over";
       });
-      // the bus
-      const bg = ctx.createRadialGradient(bus[0], bus[1], 0, bus[0], bus[1], 16);
-      bg.addColorStop(0, dk ? "rgba(255,255,255,.55)" : "rgba(60,70,90,.35)"); bg.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(bus[0], bus[1], 16, 0, 6.2832); ctx.fill();
+      // the controller: a living core whose two rings show how supply is split and where it is going
+      {
+        const [hx, hy] = bus, load = Math.min(cur.hv / 6, 1), sw = still ? 0 : t;
+        const sup = [[cur.pv, K.sun], [Math.max(cur.grid, 0), K.imp], [Math.max(-cur.batt, 0), K.bat]];
+        const dem = [[cur.home, K.home], [cur.ev, K.car], [Math.max(-cur.grid, 0), K.exp], [Math.max(cur.batt, 0), K.bat]];
+        const tot = dem.reduce((q, d) => q + d[0], 0), pulse = 1 + (still ? 0 : 0.05 * Math.sin(sw * (1.6 + load * 3)));
+        const cR = hc * pulse;
+        let g = ctx.createRadialGradient(hx, hy, hc * 0.5, hx, hy, hOut * 1.5);
+        g.addColorStop(0, rgb(K.home, dk ? 0.16 + load * 0.2 : 0.1 + load * 0.12)); g.addColorStop(1, rgb(K.home, 0));
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(hx, hy, hOut * 1.5, 0, 6.2832); ctx.fill();
+        g = ctx.createRadialGradient(hx - cR * 0.3, hy - cR * 0.35, cR * 0.1, hx, hy, cR);
+        g.addColorStop(0, dk ? "rgba(225,240,255,.34)" : "rgba(255,255,255,.95)"); g.addColorStop(1, rgb(K.home, dk ? 0.12 : 0.16));
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(hx, hy, cR, 0, 6.2832); ctx.fill();
+        ctx.save(); ctx.beginPath(); ctx.arc(hx, hy, cR - 1, 0, 6.2832); ctx.clip(); ctx.globalCompositeOperation = add;
+        for (const p of ns.hp) { // thinking sparks, tinted by the side of the core they are on
+          const an = p.a + sw * p.w * (0.3 + load * 1.4), rr = cR * (0.15 + 0.8 * p.r), q = Math.round(((an % 6.2832) + 6.2832) % 6.2832 / 1.5708) % 4;
+          ctx.fillStyle = rgb([K.home, K.batt, K.sun, K.imp][q] || K.home, (0.3 + 0.4 * load) * (dk ? 1 : 0.8));
+          ctx.beginPath(); ctx.arc(hx + rr * Math.cos(an), hy + rr * Math.sin(an), p.sz, 0, 6.2832); ctx.fill();
+        }
+        ctx.restore(); ctx.globalCompositeOperation = "source-over";
+        const ring = (items, rad, wid, dir) => { // arcs sized by each share of the total, turning slowly
+          const sum = items.reduce((q, d) => q + d[0], 0);
+          ctx.lineWidth = wid; ctx.lineCap = "butt";
+          if (sum < 0.05) { ctx.setLineDash([2, 7]); ctx.strokeStyle = dk ? "rgba(160,170,190,.25)" : "rgba(90,100,120,.28)"; ctx.beginPath(); ctx.arc(hx, hy, rad, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]); ctx.lineCap = "round"; return; }
+          const act = items.filter(d => d[0] >= 0.05), gapA = act.length > 1 ? 0.12 : 0;
+          let a0 = dir * sw * (0.25 + load * 0.5) - Math.PI / 2;
+          for (const [kw, col] of act) {
+            const span = kw / sum * (6.2832 - gapA * act.length);
+            ctx.strokeStyle = rgb(col, 0.9); ctx.beginPath(); ctx.arc(hx, hy, rad, a0, a0 + span); ctx.stroke();
+            a0 += span + gapA;
+          }
+          ctx.lineCap = "round";
+        };
+        ring(dem, hc + (narrow ? 6 : 8), narrow ? 3 : 4, -1);
+        ring(sup, hc + (narrow ? 13 : 17), narrow ? 3 : 4, 1);
+        ctx.fillStyle = mu; ctx.font = `700 ${Math.round(8 * fs + 1)}px ${mono}`; ctx.fillText("AmpX", hx, hy - 7 * fs);
+        ctx.fillStyle = ink; ctx.font = `700 ${Math.round(12 * fs + 1)}px ${mono}`; ctx.fillText(fmt(tot), hx, hy + 8 * fs);
+      }
 
       // the orbs
       N.forEach((n, i) => {
@@ -279,12 +314,12 @@
         }
         ctx.globalCompositeOperation = "source-over";
         if (n.arc !== null && n.arc !== undefined) { // charge round the orb
-          ctx.lineWidth = 4; ctx.strokeStyle = dk ? "rgba(255,255,255,.12)" : "rgba(0,0,0,.1)"; ctx.beginPath(); ctx.arc(x, y, R + 12, 0, 6.2832); ctx.stroke();
-          ctx.strokeStyle = rgb(col, 0.95); ctx.beginPath(); ctx.arc(x, y, R + 12, -Math.PI / 2, -Math.PI / 2 + 6.2832 * Math.max(0, Math.min(n.arc, 100)) / 100); ctx.stroke();
+          ctx.lineWidth = 4; ctx.strokeStyle = dk ? "rgba(255,255,255,.12)" : "rgba(0,0,0,.1)"; ctx.beginPath(); ctx.arc(x, y, R + 9, 0, 6.2832); ctx.stroke();
+          ctx.strokeStyle = rgb(col, 0.95); ctx.beginPath(); ctx.arc(x, y, R + 9, -Math.PI / 2, -Math.PI / 2 + 6.2832 * Math.max(0, Math.min(n.arc, 100)) / 100); ctx.stroke();
         }
-        ctx.fillStyle = rgb(col, 1); ctx.font = `700 ${Math.round(11 * fs)}px ${mono}`; ctx.fillText(n.name, x, y - R * 0.42);
-        ctx.fillStyle = ink; ctx.font = `700 ${Math.round(26 * fs)}px ${mono}`; ctx.fillText(n.val, x, y + 8 * fs);
-        ctx.fillStyle = mu; ctx.font = `${Math.round(11 * fs)}px ${mono}`; ctx.fillText(n.sub, x, y + R * 0.5);
+        ctx.fillStyle = rgb(col, 1); ctx.font = `700 ${Math.round(10 * fs)}px ${mono}`; ctx.fillText(n.name, x, y - R * 0.44);
+        ctx.fillStyle = ink; ctx.font = `700 ${Math.round(22 * fs)}px ${mono}`; ctx.fillText(n.val, x, y + 7 * fs);
+        ctx.fillStyle = mu; ctx.font = `${Math.round(10 * fs)}px ${mono}`; ctx.fillText(n.sub, x, y + R * 0.52);
       });
     }
 
@@ -594,7 +629,7 @@ ha-card.emb{--bg:transparent;--surf:var(--high,#EEF1F5);--hi:var(--lift,#fff);--
 .live i{width:7px;height:7px;border-radius:50%;background:#3FA77A;animation:bl 1.6s ease-in-out infinite}
 @keyframes bl{50%{opacity:.3}}
 .fl{width:100%;height:auto;display:block}
-.fl.neural.orbs{aspect-ratio:760/590;max-width:none;width:100%;border-radius:0;background:transparent;box-shadow:none}
+.fl.neural.orbs{aspect-ratio:760/560;max-width:none;width:100%;border-radius:0;background:transparent;box-shadow:none}
 ha-card.orbs:not(.emb){padding:10px 12px 12px}
 ha-card.orbs .hd{margin:2px 6px 0}
 ha-card.emb .fl.neural.orbs{max-height:none}

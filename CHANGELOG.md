@@ -1,5 +1,11 @@
 # AmpX — changelog
 
+## 0.71.0
+
+- Lighter, cooler colours: soft gold solar, mint and aqua for export and battery, rose for import, periwinkle car, sky-blue home.
+- A living controller sits in the middle of the pipes. Its outer ring splits supply (solar, grid import, battery discharge) by share, its inner ring splits where the power goes (home, car, export, battery charge). Both turn slowly, the core breathes faster as load rises, and the centre shows total throughput. Every pipe now runs into it.
+- The five orbs are about a fifth smaller, with smaller type to match.
+
 ## 0.70.1
 
 - Orbs no longer have the glowing circle outline; the soft fill and glow carry the shape. The charge ring on the battery and car stays.
