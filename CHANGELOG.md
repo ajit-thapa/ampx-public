@@ -1,5 +1,9 @@
 # AmpX — changelog
 
+## 0.74.0
+
+- The five orbs are bigger again (about a fifth larger) with larger numbers and labels. Spacing between them is kept.
+
 ## 0.73.2
 
 - No pipe lines at all. Between the orbs you see only particles, and only while power is flowing.

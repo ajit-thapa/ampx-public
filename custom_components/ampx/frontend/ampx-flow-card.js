@@ -164,7 +164,7 @@
       const narrow = (cv.clientWidth || 700) < 520;
       if (ns.narrow !== narrow || !ns.pp) {
         ns.narrow = narrow;
-        const W = narrow ? 420 : 760, H = narrow ? 660 : 620, R = narrow ? 36 : 50, mx = W / 2, my = narrow ? 332 : 310, gx = narrow ? 56 : 96, ty = narrow ? 86 : 92, hc = narrow ? 24 : 33;
+        const W = narrow ? 420 : 760, H = narrow ? 660 : 620, R = narrow ? 41 : 60, mx = W / 2, my = narrow ? 332 : 310, gx = narrow ? 56 : 96, ty = narrow ? 86 : 92, hc = narrow ? 24 : 33;
         cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.aspectRatio = `${W}/${H}`;
         ns.L = { W, H, R, hc, bus: [mx, my], pv: [mx, ty], grid: [gx, my], batt: [mx, H - ty], home: [W - gx, my], ev: [W - gx, ty] };
         ns.pp = [[], [], [], [], []]; ns.acc = [0, 0, 0, 0, 0]; ns.pd = [0, 0, 0, 0, 0];
@@ -309,9 +309,9 @@
           ctx.lineWidth = 4; ctx.strokeStyle = dk ? "rgba(255,255,255,.12)" : "rgba(0,0,0,.1)"; ctx.beginPath(); ctx.arc(x, y, R + 9, 0, 6.2832); ctx.stroke();
           ctx.strokeStyle = rgb(col, 0.95); ctx.beginPath(); ctx.arc(x, y, R + 9, -Math.PI / 2, -Math.PI / 2 + 6.2832 * Math.max(0, Math.min(n.arc, 100)) / 100); ctx.stroke();
         }
-        ctx.fillStyle = rgb(col, 1); ctx.font = `700 ${Math.round(10 * fs)}px ${mono}`; ctx.fillText(n.name, x, y - R * 0.44);
-        ctx.fillStyle = ink; ctx.font = `700 ${Math.round(22 * fs)}px ${mono}`; ctx.fillText(n.val, x, y + 7 * fs);
-        ctx.fillStyle = mu; ctx.font = `${Math.round(10 * fs)}px ${mono}`; ctx.fillText(n.sub, x, y + R * 0.52);
+        ctx.fillStyle = rgb(col, 1); ctx.font = `700 ${Math.round(11 * fs)}px ${mono}`; ctx.fillText(n.name, x, y - R * 0.44);
+        ctx.fillStyle = ink; ctx.font = `700 ${Math.round(26 * fs)}px ${mono}`; ctx.fillText(n.val, x, y + 8 * fs);
+        ctx.fillStyle = mu; ctx.font = `${Math.round(11 * fs)}px ${mono}`; ctx.fillText(n.sub, x, y + R * 0.52);
       });
     }
 
