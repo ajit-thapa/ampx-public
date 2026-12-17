@@ -109,6 +109,26 @@
       return !!(this._hass.themes && this._hass.themes.darkMode);
     }
 
+    connectedCallback() {
+      // a wall tablet should not animate what nobody can see: pause when off screen or the tab is hidden
+      if (this._io || typeof IntersectionObserver === "undefined") return;
+      this._vis = true;
+      this._io = new IntersectionObserver(es => { this._vis = es[es.length - 1].isIntersecting; this._pause(); });
+      this._io.observe(this);
+      this._onVis = () => this._pause();
+      document.addEventListener("visibilitychange", this._onVis);
+    }
+    disconnectedCallback() {
+      if (this._io) { this._io.disconnect(); this._io = null; }
+      if (this._onVis) document.removeEventListener("visibilitychange", this._onVis);
+    }
+    _pause() {
+      const svg = this.shadowRoot && this.shadowRoot.querySelector("svg.fl"), off = !this._vis || document.hidden;
+      const card = this.shadowRoot && this.shadowRoot.querySelector("ha-card");
+      if (card) card.classList.toggle("paused", off);
+      if (svg && svg.pauseAnimations) { if (off) svg.pauseAnimations(); else svg.unpauseAnimations(); }
+    }
+
     _paint() {
       if (!this._hass || !this.shadowRoot) return;
       const f = this._flows(), soc = this._num(this._opt("soc")), evSoc = this._num(this._opt("ev_soc"));
@@ -119,64 +139,103 @@
       if (sig === this._sig) return;
       this._sig = sig;
 
-      // star layout around the home; dots travel in the direction energy moves
+      const bName = this._cfg.battery_name || names.battery || "Battery", eName = this._cfg.ev_name || names.ev || "Car";
+      const gridCol = f.grid > 0.05 ? COL.imp : f.grid < -0.05 ? COL.exp : COL.grid;
+      const homeKw = f.home + f.ev, a = kw => Math.min(Math.abs(kw) / 6, 1);
+      const txt = {
+        solar: [fmt(f.pv), pvToday !== null ? `${pvToday.toFixed(1)} kWh today` : ""],
+        grid: [fmt(f.grid), f.grid > 0.05 ? "importing" : f.grid < -0.05 ? "exporting" : "idle"],
+        batt: [soc !== null ? `${Math.round(soc)}%` : fmt(f.batt), f.batt > 0.05 ? `charging ${fmt(f.batt)}` : f.batt < -0.05 ? `giving ${fmt(f.batt)}` : "standby"],
+        car: [f.ev >= 0.05 ? fmt(f.ev) : evSoc !== null ? `${Math.round(evSoc)}%` : "—", f.ev >= 0.05 ? (evSoc !== null ? `charging · ${Math.round(evSoc)}%` : "charging") : "not charging"],
+        home: [fmt(f.home), f.pv > 0.05 ? `${Math.min(100, Math.round((f.pv / Math.max(homeKw, 0.01)) * 100))}% solar` : ""],
+      };
+      const bStatus = f.batt > 0.05 ? `charging ${fmt(f.batt)}` : f.batt < -0.05 ? `supplying ${fmt(f.batt)}` : "standby";
+      const eStatus = f.ev >= 0.05 ? `charging ${fmt(f.ev)}` : "not charging";
+      const lvl = Math.max(0, Math.min(soc ?? 0, 100)) * 96 / 100; // liquid height in the battery disc (2 x r)
+
+      // The picture is built once and then only its numbers and the liquid level move, so nothing restarts.
+      // It is rebuilt when the shape of the flow changes: a link switches on, off or turns round, or power moves a band.
+      const lv = kw => (Math.abs(kw) < 0.05 ? 0 : kw < 0 ? -1 : 1), band = kw => [0.05, 0.5, 2, 4].filter(c => Math.abs(kw) >= c).length;
+      const shape = JSON.stringify([dark, !!this._cfg.embedded, this._cfg.side, this._cfg.slot, this._cfg.title, bName, eName, soc !== null, evSoc !== null,
+        [f.pv, f.grid, f.batt, f.ev, homeKw].map(k => [lv(k), band(k)]), gridCol]);
+      const root = this.shadowRoot;
+      if (shape === this._shape && root.querySelector("svg.fl")) {
+        for (const [k, [v, sub]] of Object.entries(txt)) {
+          const tv = root.querySelector(`[data-v="${k}"]`), ts = root.querySelector(`[data-s="${k}"]`);
+          if (tv && tv.textContent !== v) tv.textContent = v;
+          if (ts && ts.textContent !== sub) ts.textContent = sub;
+        }
+        const bn = root.querySelector('[data-k="batt"]');
+        if (bn) bn.style.setProperty("--lv", lvl.toFixed(1));
+        root.querySelectorAll(".soc").forEach((el, i) => {
+          const pct = i === 0 ? soc : evSoc, st = i === 0 ? bStatus : eStatus, kwh = this._opt(i === 0 ? "battery_kwh" : "ev_kwh"), p = pct === null ? 0 : Math.max(0, Math.min(pct, 100));
+          el.querySelector(".socs").textContent = st;
+          el.querySelector(".socv").innerHTML = `${pct === null ? "—" : Math.round(pct)}<small>%</small>${kwh ? `<em>${(p / 100 * kwh).toFixed(1)} / ${Math.round(kwh)} kWh</em>` : ""}`;
+          el.querySelector(".cell b").style.width = `${p}%`;
+        });
+        return;
+      }
+      this._shape = shape;
+
+      // star layout around the home; particles travel in the direction energy moves
       const W = 600, H = 440, C = [300, 222], P = { solar: [300, 80], grid: [84, 222], batt: [516, 222], car: [300, 364] };
-      const ph = period => `-${((Date.now() / 1000) % period).toFixed(2)}s`; // a repaint carries on where the motion was
+      const ph = period => `-${((Date.now() / 1000) % period).toFixed(2)}s`; // a rebuild carries on where the motion was
       const link = (from, to, kw, color, key) => {
-        const a = Math.abs(kw), on = a >= 0.05, [x1, y1] = from, [x2, y2] = to;
-        const d = `M${x1} ${y1} L${x2} ${y2}`, dur = Math.max(0.6, 3.2 - Math.min(a, 8) * 0.32).toFixed(2);
-        const n = a >= 2 ? 5 : a >= 0.5 ? 4 : 3, r0 = 3.6 + Math.min(a, 6) * 0.45;
-        const mv = i => `<animateMotion dur="${dur}s" begin="-${(i * dur / n).toFixed(2)}s" repeatCount="indefinite" path="${d}"/>`;
-        const dots = on ? Array.from({ length: n }, (_, i) =>
-          `<circle r="${(r0 * 2.4).toFixed(1)}" fill="${color}" opacity=".16">${mv(i)}</circle><circle r="${r0.toFixed(1)}" fill="${color}">${mv(i)}</circle>`).join("") : "";
-        const dash = on ? `<path d="${d}" class="fd" style="--lc:${color};--fp:${(1.4 - Math.min(a, 8) * 0.12).toFixed(2)}s"/>` : "";
+        const a2 = Math.abs(kw), on = a2 >= 0.05, [x1, y1] = from, [x2, y2] = to;
+        const d = `M${x1} ${y1} L${x2} ${y2}`, dur = [3.6, 3.0, 2.3, 1.7, 1.2][band(kw)];
+        const n = a2 >= 2 ? 5 : a2 >= 0.5 ? 4 : 3, r0 = 3.6 + Math.min(a2, 6) * 0.45;
+        // each particle leaves its source faded, swells along the way and sinks into the target
+        const grain = (i, r, o) => {
+          const t = `dur="${dur}s" begin="-${(i * dur / n).toFixed(2)}s" repeatCount="indefinite"`;
+          return `<circle r="${r.toFixed(1)}" fill="${color}" opacity="0"><animateMotion ${t} path="${d}"/><animate attributeName="opacity" ${t} values="0;${o};${o};0" keyTimes="0;.14;.86;1"/><animate attributeName="r" ${t} values="${(r * 0.6).toFixed(1)};${(r * 1.15).toFixed(1)};${(r * 0.6).toFixed(1)}" keyTimes="0;.5;1"/></circle>`;
+        };
+        const dots = on ? Array.from({ length: n }, (_, i) => grain(i, r0 * 2.4, 0.16) + grain(i, r0, 1)).join("") : "";
+        const dash = on ? `<path d="${d}" class="fd" style="--lc:${color};--fp:${(1.5 - band(kw) * 0.25).toFixed(2)}s"/>` : "";
         return `<path d="${d}" class="ln ${on ? "on" : ""}" style="--lc:${color}"/>${dash}${dots}<title>${esc(key)}</title>`;
       };
       // every node breathes; the busier it is, the faster and deeper, and the home beats like a heart
-      const node = ([x, y], ic, color, label, value, sub, big, labelAt = "below", o = {}) => {
+      const node = (key, [x, y], ic, color, label, big, labelAt, o = {}) => {
         const r = big ? 58 : 48, ly = labelAt === "above" ? y - r - 9 : y + r + 18, act = Math.min(Math.max(o.act || 0, 0), 1);
         const bp = (o.beat ? 1.7 - act * 0.8 : 5.5 - act * 3.2).toFixed(2), amp = (1.04 + act * 0.07).toFixed(3);
         const halo = `<circle cx="${x}" cy="${y}" r="${r + 7}" class="halo ${o.beat ? "beat" : ""}"/>`;
-        const ripple = o.ripple ? `<circle cx="${x}" cy="${y}" r="${r}" class="rip"/><circle cx="${x}" cy="${y}" r="${r}" class="rip" style="animation-delay:-1.2s"/>` : "";
-        return `<g class="nd" style="--nc:${color};--bp:${bp}s;--bd:${ph(Number(bp))};--ba:${amp};--op:${(0.1 + act * 0.2).toFixed(2)}">${halo}${ripple}<circle cx="${x}" cy="${y}" r="${r}" class="disc"/>
+        const rip = `class="rip ${o.ripple === "in" ? "in" : ""}"`;
+        const ripple = o.ripple ? `<circle cx="${x}" cy="${y}" r="${r}" ${rip}/><circle cx="${x}" cy="${y}" r="${r}" ${rip} style="animation-delay:-1.2s"/>` : "";
+        const [v, sub] = txt[key];
+        return `<g class="nd" data-k="${key}" style="--nc:${color};--bp:${bp}s;--bd:${ph(Number(bp))};--ba:${amp};--op:${(0.1 + act * 0.2).toFixed(2)};--lv:${lvl.toFixed(1)}">${halo}${ripple}<circle cx="${x}" cy="${y}" r="${r}" class="disc"/>
           ${o.fx || ""}<circle cx="${x}" cy="${y}" r="${r}" class="ring"/>
           <svg x="${x - 11}" y="${y - r + 12}" width="22" height="22" viewBox="0 0 24 24" class="ic"><path d="${ICON[ic]}"/></svg>
-          <text x="${x}" y="${y + 6}" class="val">${esc(value)}</text>
-          <text x="${x}" y="${y + 22}" class="sub">${esc(sub)}</text>
+          <text x="${x}" y="${y + 6}" class="val" data-v="${key}">${esc(v)}</text>
+          <text x="${x}" y="${y + 22}" class="sub" data-s="${key}">${esc(sub)}</text>
           ${label ? `<text x="${x}" y="${ly}" class="lab">${esc(label)}</text>` : ""}</g>`;
       };
-      // a slowly turning ring of rays round the sun, faster the more it makes
+      // a ring of rays round the sun that turns and twinkles, faster the more it makes
       const rays = (x, y, kw) => {
         const sp = kw >= 0.05 ? Math.max(14, 70 - kw * 8) : 120;
         return `<g class="rays" style="--sp:${sp.toFixed(0)}s;--sd:${ph(sp)}">${Array.from({ length: 12 }, (_, i) => {
-          const a = i * Math.PI / 6, c = Math.cos(a), s = Math.sin(a);
-          return `<line x1="${(x + c * 51).toFixed(1)}" y1="${(y + s * 51).toFixed(1)}" x2="${(x + c * (i % 2 ? 55 : 58)).toFixed(1)}" y2="${(y + s * (i % 2 ? 55 : 58)).toFixed(1)}"/>`;
+          const an = i * Math.PI / 6, c = Math.cos(an), sn = Math.sin(an);
+          return `<line x1="${(x + c * 51).toFixed(1)}" y1="${(y + sn * 51).toFixed(1)}" x2="${(x + c * (i % 2 ? 55 : 58)).toFixed(1)}" y2="${(y + sn * (i % 2 ? 55 : 58)).toFixed(1)}" style="animation-delay:-${(i * 0.37).toFixed(2)}s"/>`;
         }).join("")}</g>`;
       };
-      // charge level as a liquid that ripples; it sloshes faster while charging or giving
-      const liquid = (x, y, r, pct, kw) => {
-        if (pct === null) return "";
-        const top = y + r - 2 * r * Math.max(0, Math.min(pct, 100)) / 100, wp = Math.max(1.6, 6 - Math.min(Math.abs(kw), 6) * 0.7);
-        return `<clipPath id="cb"><circle cx="${x}" cy="${y}" r="${r - 1}"/></clipPath><g clip-path="url(#cb)"><g class="wv" style="--wp:${wp.toFixed(1)}s;--wd:${ph(wp)}">
-          <path d="M${x - 2 * r} ${top.toFixed(1)} q${r / 2} -7 ${r} 0 t${r} 0 t${r} 0 t${r} 0 L${x + 2 * r} ${y + r} L${x - 2 * r} ${y + r}Z"/></g></g>`;
+      // charge level as a liquid in two rippling layers; bubbles rise while it charges
+      const liquid = (x, y, r, kw) => {
+        if (soc === null) return "";
+        const wp = Math.max(1.8, 7 - Math.min(Math.abs(kw), 6) * 0.8), w = `q${r / 2} -6 ${r} 0 t${r} 0 t${r} 0 t${r} 0`, bot = y + r;
+        const wave = (cls, dy, o) => `<path class="${cls}" style="--wd:${ph(wp)};opacity:${o}" d="M${x - 2 * r} ${bot + dy} ${w} L${x + 2 * r} ${bot + 2 * r} L${x - 2 * r} ${bot + 2 * r}Z"/>`;
+        const bubbles = kw > 0.05 ? [-18, 4, 20].map((dx, i) => `<circle class="bub" cx="${x + dx}" cy="${bot - 3}" r="${(2 + i * 0.5).toFixed(1)}" style="animation-delay:-${(i * 0.9).toFixed(1)}s;animation-duration:${(2.6 - Math.min(kw, 4) * 0.3).toFixed(1)}s"/>`).join("") : "";
+        return `<clipPath id="cb"><circle cx="${x}" cy="${y}" r="${r - 1}"/></clipPath><g clip-path="url(#cb)"><g class="lvl" style="--wp:${wp.toFixed(1)}s">${wave("wv", 0, 0.3)}${wave("wv2", 3, 0.16)}${bubbles}</g></g>`;
       };
 
-      const bName = this._cfg.battery_name || names.battery || "Battery", eName = this._cfg.ev_name || names.ev || "Car";
-      const gridCol = f.grid > 0.05 ? COL.imp : f.grid < -0.05 ? COL.exp : COL.grid;
       const lines =
         link(P.solar, C, f.pv, COL.solar, "solar") +
         (f.grid >= 0 ? link(P.grid, C, f.grid, gridCol, "grid") : link(C, P.grid, -f.grid, gridCol, "grid")) +
         (f.batt <= 0 ? link(P.batt, C, -f.batt, COL.batt, "battery") : link(C, P.batt, f.batt, COL.batt, "battery")) +
         link(C, P.car, f.ev, COL.car, "car");
-      const homeKw = f.home + f.ev, a = kw => Math.min(Math.abs(kw) / 6, 1);
       const nodes =
-        node(P.solar, "sun", COL.solar, "Solar", fmt(f.pv), pvToday !== null ? `${pvToday.toFixed(1)} kWh today` : "", false, "above", { act: a(f.pv), fx: rays(...P.solar, f.pv) }) +
-        node(P.grid, "grid", gridCol, "Grid", fmt(f.grid), f.grid > 0.05 ? "importing" : f.grid < -0.05 ? "exporting" : "idle", false, "below", { act: a(f.grid), ripple: Math.abs(f.grid) >= 0.5 }) +
-        node(P.batt, "batt", COL.batt, bName, soc !== null ? `${Math.round(soc)}%` : fmt(f.batt),
-          f.batt > 0.05 ? `charging ${fmt(f.batt)}` : f.batt < -0.05 ? `giving ${fmt(f.batt)}` : "standby", false, "below", { act: a(f.batt), fx: liquid(...P.batt, 48, soc, f.batt) }) +
-        node(P.car, "car", COL.car, eName, f.ev >= 0.05 ? fmt(f.ev) : evSoc !== null ? `${Math.round(evSoc)}%` : "—",
-          f.ev >= 0.05 ? (evSoc !== null ? `charging · ${Math.round(evSoc)}%` : "charging") : "not charging", false, "below", { act: a(f.ev), ripple: f.ev >= 0.5 }) +
-        node(C, "home", COL.home, "", fmt(f.home), f.pv > 0.05 ? `${Math.min(100, Math.round((f.pv / Math.max(f.home + f.ev, 0.01)) * 100))}% solar` : "", true, "below", { act: a(homeKw), beat: true });
+        node("solar", P.solar, "sun", COL.solar, "Solar", false, "above", { act: a(f.pv), fx: rays(...P.solar, f.pv) }) +
+        node("grid", P.grid, "grid", gridCol, "Grid", false, "below", { act: a(f.grid), ripple: Math.abs(f.grid) >= 0.5 ? (f.grid > 0 ? "in" : "out") : false }) +
+        node("batt", P.batt, "batt", COL.batt, bName, false, "below", { act: a(f.batt), fx: liquid(...P.batt, 48, f.batt) }) +
+        node("car", P.car, "car", COL.car, eName, false, "below", { act: a(f.ev), ripple: f.ev >= 0.5 ? "in" : false }) +
+        node("home", C, "home", COL.home, "", true, "below", { act: a(homeKw), beat: true });
 
       // side panel: charge of the home battery and the car, each in its own colour
       const gauge = (name, pct, kwh, color, status) => {
@@ -185,15 +244,14 @@
           <div class="socv">${pct === null ? "—" : Math.round(pct)}<small>%</small>${kwh ? `<em>${(p / 100 * kwh).toFixed(1)} / ${Math.round(kwh)} kWh</em>` : ""}</div>
           <div class="cell"><b style="width:${p}%"></b>${[25, 50, 75].map(t => `<i style="left:${t}%"></i>`).join("")}</div></div>`;
       };
-      const bStatus = f.batt > 0.05 ? `charging ${fmt(f.batt)}` : f.batt < -0.05 ? `supplying ${fmt(f.batt)}` : "standby";
-      const eStatus = f.ev >= 0.05 ? `charging ${fmt(f.ev)}` : "not charging";
       const side = this._cfg.side === false ? "" : `<div class="side">${gauge(bName, soc, this._opt("battery_kwh"), COL.batt, bStatus)}${gauge(eName, evSoc, this._opt("ev_kwh"), COL.car, eStatus)}</div>`;
       const emb = !!this._cfg.embedded;
-      this.shadowRoot.innerHTML = `<style>${CSS}</style>
+      root.innerHTML = `<style>${CSS}</style>
         <ha-card class="${emb ? "emb" : dark ? "dark" : "light"}">
           ${this._cfg.title && !emb ? `<div class="hd"><span>${esc(this._cfg.title)}</span><span class="live"><i></i>Live</span></div>` : ""}
           <div class="wrap${this._cfg.side === false ? (this._cfg.slot ? " slotted" : " solo") : ""}"><svg class="fl" viewBox="0 0 ${W} ${H}" role="img" aria-label="Live energy flow">${lines}${nodes}</svg>${side}${this._cfg.slot ? '<slot name="side"></slot>' : ""}</div>
         </ha-card>`;
+      this._pause();
     }
   }
 
@@ -225,8 +283,18 @@ ha-card.emb .fl{max-height:440px;margin:0 auto}
 .rays line{stroke:var(--nc);stroke-width:2.4;stroke-linecap:round;opacity:.7}
 .rays{transform-box:fill-box;transform-origin:center;animation:sp var(--sp,90s) linear infinite;animation-delay:var(--sd,0s)}
 @keyframes sp{to{transform:rotate(360deg)}}
-.wv path{fill:var(--nc);opacity:.3;animation:wvm var(--wp,4s) linear infinite;animation-delay:var(--wd,0s)}
+.lvl{transform:translateY(calc(var(--lv,0) * -1px));transition:transform 1.6s cubic-bezier(.3,.7,.2,1)}
+.wv,.wv2{fill:var(--nc);animation:wvm var(--wp,4s) linear infinite;animation-delay:var(--wd,0s)}
+.wv2{animation-direction:reverse;animation-duration:calc(var(--wp,4s) * 1.35)}
 @keyframes wvm{to{transform:translateX(-96px)}}
+.bub{fill:#fff;opacity:0;animation:bu 2.4s ease-in infinite}
+@keyframes bu{0%{transform:translateY(0);opacity:0}15%{opacity:.55}100%{transform:translateY(calc(var(--lv,0) * -1px + 6px));opacity:0}}
+.rip.in{animation-name:rpi}
+@keyframes rpi{0%{transform:scale(1.5);opacity:0}45%{opacity:.5}100%{transform:scale(1);opacity:0}}
+.rays line{animation:tw 3.4s ease-in-out infinite}
+@keyframes tw{0%,100%{opacity:.75}50%{opacity:.3}}
+.paused *{animation-play-state:paused!important}
+.fd{filter:drop-shadow(0 0 3px var(--lc))}
 .fd{fill:none;stroke:var(--lc);stroke-width:3;stroke-linecap:round;stroke-dasharray:3 13;opacity:.55;animation:fdm var(--fp,1.2s) linear infinite}
 @keyframes fdm{to{stroke-dashoffset:-16}}
 .ring{fill:none;stroke:color-mix(in srgb,var(--nc) 70%,transparent);stroke-width:2.2}
@@ -250,7 +318,7 @@ ha-card{container-type:inline-size}
 .cell b{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,color-mix(in srgb,var(--sc) 75%,#000 0%),color-mix(in srgb,var(--sc) 55%,#fff));transition:width .8s}
 .cell i{position:absolute;top:3px;bottom:3px;width:1px;background:color-mix(in srgb,var(--tx) 14%,transparent)}
 @container (max-width:640px){.wrap{grid-template-columns:1fr}.side{flex-direction:row}.soc{flex:1;min-width:0;padding:12px}.socv{font-size:28px}.soch{flex-wrap:wrap}.socs{margin-left:0;width:100%;white-space:normal}}
-@media (prefers-reduced-motion:reduce){animateMotion{display:none}.halo,.rip,.rays,.wv path,.fd{animation:none}.rip{display:none}}`;
+@media (prefers-reduced-motion:reduce){animateMotion{display:none}.halo,.rip,.rays,.rays line,.wv,.wv2,.bub,.fd{animation:none}.bub{display:none}.rip{display:none}}`;
 
   customElements.define("ampx-flow-card", AmpxFlowCard);
 

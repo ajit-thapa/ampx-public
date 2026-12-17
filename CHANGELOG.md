@@ -1,5 +1,13 @@
 # AmpX — changelog
 
+## 0.68.0
+
+- The energy flow is built once and then only its numbers and the battery level move. Before, every update rebuilt the picture and restarted the motion; now it runs smoothly. It rebuilds only when a link switches on, off or turns round, or power moves up or down a band.
+- Particles fade in at their source, swell along the way and sink into the target. They are faster in higher power bands.
+- Battery: two liquid layers ripple against each other, the level rises and falls smoothly, and bubbles rise while it charges.
+- Grid and car ripples run inward when power comes in and outward when it goes out. The sun's rays twinkle.
+- The flow pauses when it is off screen or the tab is hidden, which saves a wall tablet's battery and processor.
+
 ## 0.67.1
 
 - Fix: the Home tile on the energy flow took the car's charging off a house-load sensor that already leaves the car out (for example `house_load_excl_ev`), so the home showed too low while the car charged. A load sensor with "excl", "without" or "no ev" in its name is now read as the home as it stands.

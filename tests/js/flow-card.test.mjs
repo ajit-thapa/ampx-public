@@ -1,0 +1,46 @@
+// The flow card is built once; small changes move numbers only, a change of shape rebuilds it.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { JSDOM } from "jsdom";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+import fs from "node:fs";
+
+const FRONT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../custom_components/ampx/frontend");
+const S = (v, u = "kW") => ({ state: String(v), attributes: { unit_of_measurement: u } });
+const hass = (pv, grid, b, l, soc, ev) => ({ states: { "sensor.pv": S(pv), "sensor.grid": S(grid), "sensor.b": S(b), "sensor.l": S(l), "sensor.soc": S(soc, "%"), "sensor.ev": S(ev), "sensor.house_load_excl_ev": S(l) }, themes: { darkMode: false }, callWS: async () => ({}) });
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+test("flow card patches in place and rebuilds on a change of shape", async () => {
+  const dom = new JSDOM("<!doctype html><body></body>", { runScripts: "outside-only", pretendToBeVisual: true });
+  const w = dom.window;
+  w.eval(fs.readFileSync(path.join(FRONT, "ampx-flow-card.js"), "utf8"));
+  const el = w.document.createElement("ampx-flow-card");
+  w.document.body.append(el);
+  el.setConfig({ pv: "sensor.pv", grid: "sensor.grid", battery: "sensor.b", load: "sensor.l", soc: "sensor.soc", ev_power: "sensor.ev" });
+  el.hass = hass(4.2, -1.4, 1.1, 2.0, 62, 0);
+  await wait(30);
+  const svg = el.shadowRoot.querySelector("svg.fl");
+  assert.ok(svg.querySelector(".halo.beat") && svg.querySelector(".rays") && svg.querySelector(".wv"));
+  await wait(1100);
+  el.hass = hass(4.3, -1.5, 1.15, 2.0, 63, 0);
+  await wait(1100);
+  assert.equal(el.shadowRoot.querySelector("svg.fl"), svg, "same picture");
+  assert.equal(el.shadowRoot.querySelector('[data-v="solar"]').textContent, "4.3 kW");
+  el.hass = hass(0.2, 3.0, -0.5, 3.2, 40, 3.0);
+  await wait(1100);
+  assert.notEqual(el.shadowRoot.querySelector("svg.fl"), svg, "rebuilt");
+  assert.ok(el.shadowRoot.querySelector(".rip.in"), "importing ripples run inward");
+});
+
+test("a load sensor that leaves the car out is the home as it stands", async () => {
+  const dom = new JSDOM("<!doctype html><body></body>", { runScripts: "outside-only", pretendToBeVisual: true });
+  const w = dom.window;
+  w.eval(fs.readFileSync(path.join(FRONT, "ampx-flow-card.js"), "utf8"));
+  const el = w.document.createElement("ampx-flow-card");
+  w.document.body.append(el);
+  el.setConfig({ pv: "sensor.pv", grid: "sensor.grid", battery: "sensor.b", load: "sensor.house_load_excl_ev", ev_power: "sensor.ev" });
+  el.hass = hass(0, 5.0, 0, 1.5, 50, 3.5);
+  await wait(30);
+  assert.equal(el.shadowRoot.querySelector('[data-v="home"]').textContent, "1.5 kW");
+});
