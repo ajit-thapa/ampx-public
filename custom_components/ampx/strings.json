@@ -527,21 +527,25 @@
         }
       },
       "history": {
-        "title": "Long history and InfluxDB",
-        "description": "AmpX keeps an hourly record of solar, house, grid, battery and price for as long as you choose, whatever the Home Assistant recorder purges, and learns from it. Fill in InfluxDB to mirror every hour there as well (measurement ampx_hourly). Leave the address empty to keep it off.",
+        "title": "Long history, InfluxDB and AmpX Cloud",
+        "description": "AmpX keeps an hourly record of solar, house, grid, battery and price for as long as you choose, whatever the Home Assistant recorder purges, and learns from it. Fill in InfluxDB to mirror every hour there as well (measurement ampx_hourly). Fill in AmpX Cloud to show live power, battery and prices in the AmpX Cloud web app. Leave an address empty to keep it off.",
         "data": {
           "history_days": "Days to keep",
           "influx_url": "InfluxDB address",
           "influx_org": "Organisation (InfluxDB 2)",
           "influx_bucket": "Bucket, or database for InfluxDB 1",
-          "influx_token": "API token"
+          "influx_token": "API token",
+          "cloud_url": "AmpX Cloud address",
+          "cloud_token": "AmpX Cloud link token"
         },
         "data_description": {
           "history_days": "30 to 1000. About 25 KB a month.",
           "influx_url": "For example http://192.168.1.20:8086",
           "influx_org": "Leave empty for InfluxDB 1.",
           "influx_bucket": "Must already exist.",
-          "influx_token": "A token that can write to the bucket. Empty for a server without auth."
+          "influx_token": "A token that can write to the bucket. Empty for a server without auth.",
+          "cloud_url": "The web app address you sign in at. It must start with https, except on your local network.",
+          "cloud_token": "In the web app: Settings, Home Assistant, Link a home. It is shown once. Sends solar, house, grid and battery power, battery level and prices, nothing else."
         }
       }
     },

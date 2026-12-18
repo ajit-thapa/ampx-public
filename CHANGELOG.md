@@ -83,6 +83,7 @@
 
 ## Unreleased
 
+- New: AmpX Cloud sync, off by default. Paste a link address and token under Assistant, Long history, and AmpX sends live solar, house, grid and battery power, battery level and prices to the AmpX Cloud web app. Plain http only on your local network; a removed link stops it.
 - New `cloud/` folder: the Voltiq web dashboard, backend and Supabase schema, renamed AmpX Cloud. Separate from the integration and not installed by HACS. Backend-written tables can now only be written by the service role.
 - AmpX Cloud: Free and Pro plans with Stripe checkout, billing portal and webhook; the backend enforces plan limits.
 - AmpX Cloud: link Home Assistant with a per-home token; the integration can push live readings to `/api/sync`.
