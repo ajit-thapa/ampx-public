@@ -28,14 +28,14 @@ What has to be true before AmpX Cloud takes money. The code side is in this fold
 
 ## Hosting
 
-- [ ] New Supabase project `ampx-cloud`; run all migrations in `supabase/migrations/` in order; turn on Realtime for `system_state`, `alerts`, `price_history`.
-- [ ] Supabase Auth: set the Site URL and redirect URLs to `APP_URL`; turn on email confirmation; set up a custom SMTP sender so sign-up emails aren't rate limited.
+- [ ] Appwrite project for `ampx-cloud` on a host reachable from the internet; run `backend/appwrite_setup.py`; add a Web platform for `APP_URL`.
+- [ ] Appwrite Auth: set up an SMTP sender so password recovery emails go out; consider email verification and session limits.
 - [ ] Railway service with Root Directory `cloud`; set the variables in `.env.example`; set `APP_URL`.
 - [ ] Leave `DEVICE_USER_IDS` empty on the public service.
 - [ ] A custom domain with HTTPS.
-- [ ] Watch costs: Supabase and Railway both start free or cheap, then charge by usage. The backend polls every user's prices every `POLL_INTERVAL` seconds, so raise it (60 to 300) on the public service.
+- [ ] Watch costs: Appwrite hosting and Railway both start free or cheap, then charge by usage. The backend polls every user's prices every `POLL_INTERVAL` seconds, so raise it (60 to 300) on the public service.
 - [ ] Error monitoring and uptime checks on `/api/health`.
-- [ ] Backups: Supabase daily backups need a paid plan.
+- [ ] Backups: self-hosted Appwrite needs its own database and volume backups (Appwrite Cloud backups need a paid plan).
 
 ## Before launch, in the app
 

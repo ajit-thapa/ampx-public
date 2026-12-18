@@ -1,7 +1,7 @@
 """Plans, limits and Stripe webhook handling for AmpX Cloud.
 
 Pure functions only (standard library), so they can be tested without
-FastAPI, Supabase or Stripe installed. main.py does the network calls.
+FastAPI, Appwrite or Stripe installed. main.py does the network calls.
 """
 
 from __future__ import annotations
@@ -171,3 +171,8 @@ def sync_allowed(last_sync: float | None, plan: str, now: float) -> tuple[bool, 
     if last_sync is None or now - last_sync >= gap * 0.9:  # a little slack for clock jitter
         return True, gap
     return False, int(gap - (now - last_sync)) + 1
+
+
+def event_row_id(event_id: str) -> str:
+    """A database row id for a Stripe event id: always short and safe, the same for the same event."""
+    return "evt" + hashlib.sha256(event_id.encode()).hexdigest()[:32]

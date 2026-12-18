@@ -43,8 +43,9 @@ echo -e "${GREEN}✓ Python dependencies installed${NC}"
 if [ ! -f .env ]; then
   cp ../.env.example .env
   echo -e "${YELLOW}⚠  Created backend/.env — edit it now with your values:${NC}"
-  echo "   SUPABASE_URL=https://xxxx.supabase.co"
-  echo "   SUPABASE_SERVICE_KEY=eyJ..."
+  echo "   APPWRITE_ENDPOINT=https://appwrite.example.com/v1"
+  echo "   APPWRITE_PROJECT_ID=your_project_id"
+  echo "   APPWRITE_API_KEY=..."
   echo "   NEOVOLT_HOST=192.168.x.x"
   echo "   SUNGROW_HOST=192.168.x.x"
   echo "   RETAILER=aemo"

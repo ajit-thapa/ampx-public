@@ -83,6 +83,9 @@
 
 ## Unreleased
 
+- AmpX Cloud now runs on Appwrite instead of Supabase: sign-in, password reset, each user's data and live updates. Rows are readable only by their owner.
+- AmpX Cloud: `backend/appwrite_setup.py` creates the database, tables, columns and indexes in an Appwrite project from env vars; safe to run again.
+- AmpX Cloud: the Supabase schema folder is removed; env vars are now `APPWRITE_ENDPOINT`, `APPWRITE_PROJECT_ID`, `APPWRITE_API_KEY` and `VITE_APPWRITE_*`.
 - AmpX Cloud: the sign-up function can no longer be called through the API (Supabase security warning).
 - New: AmpX Cloud sync, off by default. Paste a link address and token under Assistant, Long history, and AmpX sends live solar, house, grid and battery power, battery level and prices to the AmpX Cloud web app. Plain http only on your local network; a removed link stops it.
 - New `cloud/` folder: the Voltiq web dashboard, backend and Supabase schema, renamed AmpX Cloud. Separate from the integration and not installed by HACS. Backend-written tables can now only be written by the service role.

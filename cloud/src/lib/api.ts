@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { supabase } from './supabase';
+import { getJwt } from './db';
 
-// Calls the AmpX Cloud backend with the signed-in user's Supabase access token.
+// Calls the AmpX Cloud backend with a short-lived Appwrite JWT for the signed-in user.
 export async function apiFetch(path: string, init: RequestInit = {}, base = ''): Promise<Response> {
-  const { data } = await supabase.auth.getSession();
-  const token = data.session?.access_token;
+  const token = await getJwt();
   const headers = new Headers(init.headers);
   if (token) headers.set('Authorization', `Bearer ${token}`);
   if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');

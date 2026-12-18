@@ -2,9 +2,9 @@
 
 Web dashboard and backend for AmpX, brought over from Voltiq and renamed. It is separate from the Home Assistant integration in `custom_components/ampx` and is not installed by HACS.
 
-- `src/`, `index.html`, `vite.config.ts`: React web app (Vite, Supabase auth, live updates).
-- `backend/`: FastAPI service. Polls prices and devices, runs automations, writes to Supabase, and serves the built web app.
-- `supabase/`: database schema (`migrations/`) for a new Supabase project.
+- `src/`, `index.html`, `vite.config.ts`: React web app (Vite, Appwrite sign-in, live updates).
+- `backend/`: FastAPI service. Polls prices and devices, runs automations, writes to Appwrite, and serves the built web app.
+- `backend/appwrite_schema.py`: database tables; `backend/appwrite_setup.py` creates them in an Appwrite project.
 - `Dockerfile`, `railway.toml`: one Railway service, root directory `cloud`.
 - `mac-setup.sh`, `mac-tunnel.sh`: run the backend on a home Mac with a Cloudflare Tunnel, when the cloud can't reach your devices.
 
@@ -45,12 +45,12 @@ AmpX Cloud has a Free and a Pro plan, billed through Stripe. The backend enforce
 
 ## Security notes
 
-- Every `/api` route except `/api/health` and the Stripe webhook needs the user's Supabase access token, and only returns that user's data.
+- Every `/api` route except `/api/health` and the Stripe webhook needs a short-lived Appwrite JWT for the signed-in user, and only returns that user's data.
 - Device polling, `/api/control` and `/api/test-device` only work for users listed in `DEVICE_USER_IDS`. In a shared deployment, letting any user point the server at a host would let them reach the server's own network.
 - User webhooks must be public `https` URLs (private and local addresses are refused).
 - CORS is limited to `APP_URL` / `ALLOWED_ORIGINS`. Every response carries standard security headers, and `/api` is rate limited per address (`RATE_LIMIT_PER_MIN`, in memory, one instance).
 - Users can download all their data and delete their account (Settings → Your data). Deleting cancels the Stripe subscription first, then removes the auth user; every table cascades.
 
-- `SUPABASE_SERVICE_KEY` is for the backend only. The web app gets the publishable key.
+- `APPWRITE_API_KEY` is for the backend only. The web app gets only the endpoint and project id.
 - Backend-written tables (`system_state`, `price_history`, `earnings`, `alerts`) can only be written by the service role. Users read and manage their own rows.
-- Retailer and device API keys are stored in the `settings` table, protected by row-level security but not encrypted beyond what Supabase provides.
+- Retailer and device API keys are stored in the `settings` table, readable only by their owner (row permissions) but not encrypted beyond what Appwrite provides.

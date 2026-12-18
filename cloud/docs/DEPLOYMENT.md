@@ -7,26 +7,30 @@ Deploys as a single Railway service. FastAPI serves both the REST API and the bu
           │
    [FastAPI Backend]  ← 15 s poll + automation engine
           │
-   [Supabase Cloud]   ← Auth, PostgreSQL, Realtime
+   [Appwrite]         ← Auth, database, Realtime
           │
-   [React Frontend]   ← Live updates via Supabase Realtime
+   [React Frontend]   ← Live updates via Appwrite Realtime
           │
    [Sungrow Modbus]  [Neovolt REST / Modbus]
 ```
 
 ---
 
-## 1. Supabase
+## 1. Appwrite
 
-1. Create a project at [supabase.com](https://supabase.com)
-2. Open the SQL Editor and run the migration:
+1. Use a self-hosted Appwrite (1.8 or later, for TablesDB) or a project on Appwrite Cloud.
+2. In the console, create a project and an API key with the `databases.*` and `users.*` scopes.
+3. Add a **Web** platform with the web app's hostname (and `localhost` for development).
+4. Create the database, tables, columns and indexes (safe to run again; it never deletes):
+   ```bash
+   cd cloud
+   pip install -r backend/requirements.txt
+   export APPWRITE_ENDPOINT=https://appwrite.example.com/v1
+   export APPWRITE_PROJECT_ID=your_project_id
+   export APPWRITE_API_KEY=your_server_key   # keep it out of git and chat
+   python backend/appwrite_setup.py
    ```
-   supabase/migrations/20240424000000_initial_schema.sql
-   ```
-3. Enable Realtime on these tables — **Database → Replication → Source**:
-   - `system_state`
-   - `alerts`
-   - `price_history`
+5. Under **Auth → Settings**, set password recovery and email to use the web app's URL. Realtime needs no setup.
 
 ---
 
@@ -37,12 +41,13 @@ Deploys as a single Railway service. FastAPI serves both the REST API and the bu
 
 ```bash
 # ── Build-time (baked into React bundle — redeploy after changing) ───────
-VITE_SUPABASE_URL=https://xxxxxxxxxxxx.supabase.co
-VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+VITE_APPWRITE_ENDPOINT=https://appwrite.example.com/v1
+VITE_APPWRITE_PROJECT_ID=your_project_id
 
 # ── Runtime — backend only ───────────────────────────────────────────────
-SUPABASE_URL=https://xxxxxxxxxxxx.supabase.co
-SUPABASE_SERVICE_KEY=eyJ...          # never expose this to the frontend
+APPWRITE_ENDPOINT=https://appwrite.example.com/v1
+APPWRITE_PROJECT_ID=your_project_id
+APPWRITE_API_KEY=...                 # never expose this to the frontend
 
 # ── Energy retailer ──────────────────────────────────────────────────────
 RETAILER=aemo                        # aemo | amber | localvolts
@@ -72,7 +77,7 @@ VITE_PRO_PRICE_MONTHLY=              # build time, shown on the plan page
 VITE_PRO_PRICE_YEARLY=
 ```
 
-Run every file in `cloud/supabase/migrations/` in order (later ones add billing and Home Assistant links).
+Run `backend/appwrite_setup.py` (step 1) before the first deploy, and again after updates that add tables or columns.
 
 3. Railway reads `cloud/railway.toml` and builds `cloud/Dockerfile` automatically.
 
@@ -80,7 +85,7 @@ Run every file in `cloud/supabase/migrations/` in order (later ones add billing 
 
 ```bash
 curl https://your-app.up.railway.app/api/health
-# {"status":"ok","supabase":"configured","billing":false,...}
+# {"status":"ok","database":"configured","billing":false,...}
 ```
 
 ### First login
@@ -114,9 +119,9 @@ Later, the AmpX Home Assistant integration, which already reads these devices, i
 
 | Symptom | Fix |
 |---------|-----|
-| White screen on load | Check `VITE_SUPABASE_URL` + `VITE_SUPABASE_PUBLISHABLE_KEY` are set; redeploy |
-| "Backend offline" in app | Check Railway logs; verify `SUPABASE_URL` + `SUPABASE_SERVICE_KEY` |
+| White screen on load | Check `VITE_APPWRITE_ENDPOINT` + `VITE_APPWRITE_PROJECT_ID` are set; redeploy |
+| "Backend offline" in app | Check Railway logs; verify `APPWRITE_ENDPOINT`, `APPWRITE_PROJECT_ID` + `APPWRITE_API_KEY` |
 | No price data | Check `RETAILER` + `AEMO_REGION`; Amber needs `AMBER_API_KEY` |
 | Battery / inverter not reading | Railway can't reach home LAN — use Mac Mini backend |
-| Auth redirect loops | Supabase → Authentication → URL Configuration → set Site URL and Redirect URLs to your Railway URL |
+| Sign-in fails with a CORS error | Appwrite console → Overview → Platforms → add a Web platform for your app's hostname |
 | Python 3.14 pip error | `PYO3_USE_ABI3_FORWARD_COMPATIBILITY=1 pip install -r requirements.txt` |

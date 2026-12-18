@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { ArrowRight, ChevronLeft, Check, Zap, RefreshCw } from 'lucide-react';
 import { T, DTYPE } from '../constants';
 import { Btn, Input, Select } from '../components/UI';
-import { upsertSettings, upsertDevice, markSetupComplete } from '../lib/supabase';
+import { upsertSettings, upsertDevice, markSetupComplete } from '../lib/db';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
 
@@ -317,7 +317,7 @@ export default function Setup({ onComplete }: SetupProps) {
         charge_below_import: 5, discharge_above_fit: 40, curtail_below_fit: 0,
       });
       if (sErr) {
-        setSetupError(`Database error: ${sErr.message}. Have you run the schema in Supabase?`);
+        setSetupError(`Database error: ${sErr.message}. Have you run appwrite_setup.py?`);
         return;
       }
       if (battery.host) await upsertDevice(user.id, { ...battery, enabled: true, status: 'unknown' });

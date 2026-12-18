@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { T } from '../constants';
 import { Btn, Input } from '../components/UI';
-import { supabase } from '../lib/supabase';
+import { finishRecovery } from '../lib/db';
 import { useAuth } from '../context/AuthContext';
 
 // Shown after the user opens a password reset link.
 export default function ResetPassword() {
-  const { clearRecovery } = useAuth();
+  const { clearRecovery, recovery } = useAuth();
   const [pw, setPw] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -14,9 +14,10 @@ export default function ResetPassword() {
   const save = async () => {
     if (pw.length < 8) { setError('Use at least 8 characters.'); return; }
     setBusy(true); setError('');
-    const { error: err } = await supabase.auth.updateUser({ password: pw });
+    if (!recovery) { clearRecovery(); return; }
+    const { error: err } = await finishRecovery(recovery.userId, recovery.secret, pw);
     if (err) { setError(err.message); setBusy(false); return; }
-    clearRecovery();
+    clearRecovery();   // back to sign-in with the new password
   };
 
   return (

@@ -1,6 +1,6 @@
 # AmpX — Local Development
 
-Run the frontend and backend locally against your Supabase project.
+Run the frontend and backend locally against your Appwrite project.
 
 ---
 
@@ -8,7 +8,7 @@ Run the frontend and backend locally against your Supabase project.
 
 - Node.js 18+
 - Python 3.10–3.13 (3.14 works with the `PYO3_USE_ABI3_FORWARD_COMPATIBILITY=1` flag)
-- A Supabase project with the schema applied (see [DEPLOYMENT.md](DEPLOYMENT.md))
+- An Appwrite project with the tables created by `backend/appwrite_setup.py` (see [DEPLOYMENT.md](DEPLOYMENT.md)), and a Web platform for `localhost`
 
 ---
 
@@ -24,8 +24,8 @@ cp .env.example .env.local
 Edit `.env.local`:
 
 ```bash
-VITE_SUPABASE_URL=https://xxxxxxxxxxxx.supabase.co
-VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+VITE_APPWRITE_ENDPOINT=https://appwrite.example.com/v1
+VITE_APPWRITE_PROJECT_ID=your_project_id
 ```
 
 ```bash
@@ -55,8 +55,9 @@ cp .env.example .env
 Edit `.env`:
 
 ```bash
-SUPABASE_URL=https://xxxxxxxxxxxx.supabase.co
-SUPABASE_SERVICE_KEY=eyJ...
+APPWRITE_ENDPOINT=https://appwrite.example.com/v1
+APPWRITE_PROJECT_ID=your_project_id
+APPWRITE_API_KEY=...   # server key; keep it out of git
 
 RETAILER=aemo
 AEMO_REGION=NSW1

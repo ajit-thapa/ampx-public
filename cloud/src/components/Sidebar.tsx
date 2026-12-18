@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Home, TrendingUp, Cpu, Zap, Activity, Bell, Globe, BookOpen, Settings, Pin, PinOff, LogOut, Sun, Moon, CreditCard } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { T, fp, getTier, NAV_ITEMS } from '../constants';
-import { signOut } from '../lib/supabase';
+import { signOut } from '../lib/db';
 import { useAuth } from '../context/AuthContext';
 import type { SystemState } from '../types';
 

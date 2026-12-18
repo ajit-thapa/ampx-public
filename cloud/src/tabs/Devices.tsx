@@ -3,7 +3,7 @@ import { Plus, X, Settings } from 'lucide-react';
 import { T, fp, getTier, DTYPE, DACTIONS } from '../constants';
 import { Card, Modal, Input, Select, Btn, StatusDot } from '../components/UI';
 import { useApp } from '../context/AppContext';
-import { upsertDevice, deleteDevice } from '../lib/supabase';
+import { upsertDevice, deleteDevice } from '../lib/db';
 import { useAuth } from '../context/AuthContext';
 import type { Device, SystemState } from '../types';
 
@@ -94,7 +94,7 @@ export default function Devices() {
     if (!newDev.name) return;
     setSaving(true);
     await upsertDevice(user!.id, newDev as Record<string, unknown>);
-    const { getDevices } = await import('../lib/supabase');
+    const { getDevices } = await import('../lib/db');
     const { data: fresh } = await getDevices(user!.id);
     if (fresh) setDevices(fresh as Device[]);
     setSaving(false);

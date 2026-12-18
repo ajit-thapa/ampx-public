@@ -1,7 +1,7 @@
 {
   "name": "ampx-cloud",
   "version": "2.0.0",
-  "description": "AmpX Cloud — web dashboard and backend for AmpX, with Supabase auth and real-time data",
+  "description": "AmpX Cloud — web dashboard and backend for AmpX, with Appwrite sign-in and live data",
   "private": true,
   "scripts": {
     "start": "vite",
@@ -9,7 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.45.4",
+    "appwrite": "^30.1.0",
     "lucide-react": "^0.383.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
