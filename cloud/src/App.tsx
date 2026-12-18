@@ -3,7 +3,7 @@ import { Sun, Moon, Zap, Eye, EyeOff, ExternalLink } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { AppProvider, useApp } from './context/AppContext';
 import Auth from './pages/Auth';
-import { isSupabaseConfigured } from './lib/supabase';
+import { isDbConfigured } from './lib/db';
 import Setup from './pages/Setup';
 import Sidebar from './components/Sidebar';
 import Dashboard from './tabs/Dashboard';
@@ -16,11 +16,11 @@ import ResetPassword from './pages/ResetPassword';
 import { Spinner } from './components/UI';
 import { T, fp, getTier } from './constants';
 
-// ─── Supabase credentials form (shown when env vars are not set) ──────────────
+// ─── Appwrite connection form (shown when env vars are not set) ──────────────
 
-function SupabaseConfig() {
-  const [url, setUrl]       = useState(localStorage.getItem('sb_url') || '');
-  const [key, setKey]       = useState(localStorage.getItem('sb_key') || '');
+function DbConfig() {
+  const [url, setUrl]       = useState(localStorage.getItem('aw_endpoint') || '');
+  const [key, setKey]       = useState(localStorage.getItem('aw_project') || '');
   const [showKey, setShowKey] = useState(false);
   const [error, setError]   = useState('');
   const urlRef = useRef<HTMLInputElement>(null);
@@ -30,9 +30,9 @@ function SupabaseConfig() {
   const connect = () => {
     const u = url.trim(); const k = key.trim();
     if (!u.startsWith('http')) { setError('URL must start with https://'); return; }
-    if (k.length < 20)         { setError('Anon key looks too short — check you copied the full key'); return; }
-    localStorage.setItem('sb_url', u);
-    localStorage.setItem('sb_key', k);
+    if (!/^[A-Za-z0-9][A-Za-z0-9._-]{3,35}$/.test(k)) { setError('Project ID looks wrong. Copy it from Appwrite console → Settings.'); return; }
+    localStorage.setItem('aw_endpoint', u);
+    localStorage.setItem('aw_project', k);
     window.location.reload();
   };
 
@@ -56,37 +56,37 @@ function SupabaseConfig() {
 
         {/* Card */}
         <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 20, padding: '32px 32px 28px' }}>
-          <div style={{ color: C.text, fontSize: 20, fontWeight: 700, marginBottom: 4 }}>Connect Supabase</div>
+          <div style={{ color: C.text, fontSize: 20, fontWeight: 700, marginBottom: 4 }}>Connect Appwrite</div>
           <div style={{ color: C.muted, fontSize: 13, lineHeight: 1.6, marginBottom: 24 }}>
-            Enter your Supabase project credentials to enable auth and real-time data.
+            Enter your Appwrite endpoint and project ID to enable sign-in and live data.
           </div>
 
           {/* URL field */}
           <div style={{ marginBottom: 12 }}>
-            <div style={{ color: C.muted, fontSize: 10, fontFamily: C.font, letterSpacing: '.08em', marginBottom: 6 }}>PROJECT URL</div>
+            <div style={{ color: C.muted, fontSize: 10, fontFamily: C.font, letterSpacing: '.08em', marginBottom: 6 }}>APPWRITE ENDPOINT</div>
             <input
               ref={urlRef}
               value={url}
               onChange={e => { setUrl(e.target.value); setError(''); }}
               onKeyDown={e => e.key === 'Enter' && connect()}
-              placeholder="https://xxxxxxxxxxxx.supabase.co"
+              placeholder="https://appwrite.example.com/v1"
               style={{ width: '100%', background: C.bg, border: `1px solid ${C.border}`, borderRadius: 10, padding: '11px 14px', color: C.text, fontSize: 13, fontFamily: C.font, outline: 'none', boxSizing: 'border-box', transition: 'border .15s' }}
               onFocus={e => { e.target.style.borderColor = C.amber; }}
               onBlur={e => { e.target.style.borderColor = C.border; }}
             />
-            <div style={{ color: C.muted, fontSize: 11, marginTop: 4 }}>Supabase → Settings → API → Project URL</div>
+            <div style={{ color: C.muted, fontSize: 11, marginTop: 4 }}>Appwrite console → Settings → API endpoint</div>
           </div>
 
-          {/* Anon key field */}
+          {/* Project ID field */}
           <div style={{ marginBottom: 20 }}>
-            <div style={{ color: C.muted, fontSize: 10, fontFamily: C.font, letterSpacing: '.08em', marginBottom: 6 }}>ANON PUBLIC KEY</div>
+            <div style={{ color: C.muted, fontSize: 10, fontFamily: C.font, letterSpacing: '.08em', marginBottom: 6 }}>PROJECT ID</div>
             <div style={{ position: 'relative' }}>
               <input
                 value={key}
                 onChange={e => { setKey(e.target.value); setError(''); }}
                 onKeyDown={e => e.key === 'Enter' && connect()}
                 type={showKey ? 'text' : 'password'}
-                placeholder="eyJhbGciOiJIUzI1NiIs..."
+                placeholder="6b25011400…"
                 style={{ width: '100%', background: C.bg, border: `1px solid ${C.border}`, borderRadius: 10, padding: '11px 42px 11px 14px', color: C.text, fontSize: 13, fontFamily: C.font, outline: 'none', boxSizing: 'border-box', transition: 'border .15s' }}
                 onFocus={e => { e.target.style.borderColor = C.amber; }}
                 onBlur={e => { e.target.style.borderColor = C.border; }}
@@ -95,7 +95,7 @@ function SupabaseConfig() {
                 {showKey ? <EyeOff size={15} /> : <Eye size={15} />}
               </button>
             </div>
-            <div style={{ color: C.muted, fontSize: 11, marginTop: 4 }}>Supabase → Settings → API → anon public key (not service_role)</div>
+            <div style={{ color: C.muted, fontSize: 11, marginTop: 4 }}>Appwrite console → Settings → Project ID (never an API key)</div>
           </div>
 
           {/* Error */}
@@ -111,8 +111,8 @@ function SupabaseConfig() {
           </button>
 
           {/* Clear saved */}
-          {(localStorage.getItem('sb_url') || localStorage.getItem('sb_key')) && (
-            <button onClick={() => { localStorage.removeItem('sb_url'); localStorage.removeItem('sb_key'); setUrl(''); setKey(''); }} style={{ width: '100%', marginTop: 8, background: 'none', border: 'none', cursor: 'pointer', color: C.muted, fontSize: 11, fontFamily: C.font, padding: '6px 0' }}>
+          {(localStorage.getItem('aw_endpoint') || localStorage.getItem('aw_project')) && (
+            <button onClick={() => { localStorage.removeItem('aw_endpoint'); localStorage.removeItem('aw_project'); setUrl(''); setKey(''); }} style={{ width: '100%', marginTop: 8, background: 'none', border: 'none', cursor: 'pointer', color: C.muted, fontSize: 11, fontFamily: C.font, padding: '6px 0' }}>
               Clear saved credentials
             </button>
           )}
@@ -120,15 +120,15 @@ function SupabaseConfig() {
 
         {/* Footer links */}
         <div style={{ marginTop: 20, display: 'flex', gap: 20, justifyContent: 'center' }}>
-          <a href="https://supabase.com" target="_blank" rel="noreferrer" style={{ color: C.muted, fontSize: 12, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 4 }}>
-            <ExternalLink size={11} /> Create free project
+          <a href="https://appwrite.io/docs/advanced/self-hosting" target="_blank" rel="noreferrer" style={{ color: C.muted, fontSize: 12, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 4 }}>
+            <ExternalLink size={11} /> Self-host Appwrite
           </a>
-          <a href="https://supabase.com/dashboard" target="_blank" rel="noreferrer" style={{ color: C.muted, fontSize: 12, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 4 }}>
-            <ExternalLink size={11} /> Open dashboard
+          <a href="https://appwrite.io/docs" target="_blank" rel="noreferrer" style={{ color: C.muted, fontSize: 12, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 4 }}>
+            <ExternalLink size={11} /> Appwrite docs
           </a>
         </div>
         <div style={{ marginTop: 12, color: C.muted, fontSize: 11, textAlign: 'center', lineHeight: 1.6 }}>
-          Credentials are stored in your browser only. For permanent config,<br />set <span style={{ color: C.green, fontFamily: C.font }}>VITE_SUPABASE_URL</span> and <span style={{ color: C.green, fontFamily: C.font }}>VITE_SUPABASE_PUBLISHABLE_KEY</span> as env vars.
+          Credentials are stored in your browser only. For permanent config,<br />set <span style={{ color: C.green, fontFamily: C.font }}>VITE_APPWRITE_ENDPOINT</span> and <span style={{ color: C.green, fontFamily: C.font }}>VITE_APPWRITE_PROJECT_ID</span> as env vars.
         </div>
       </div>
     </div>
@@ -165,7 +165,7 @@ function AppShell() {
     localStorage.setItem('theme', dark ? 'dark' : 'light');
   }, [dark]);
 
-  if (!isSupabaseConfigured) return <SupabaseConfig />;
+  if (!isDbConfigured) return <DbConfig />;
 
   if (authLoading) return (
     <div style={{ minHeight: '100vh', background: T.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 16 }}>
@@ -227,11 +227,11 @@ function AppShell() {
             {tab === 'devices'     && 'All devices stored in your account'}
             {tab === 'automations' && 'Rules saved to your account, executed by backend'}
             {tab === 'earnings'    && 'Real earnings data from backend'}
-            {tab === 'alerts'      && `${alerts.length} events — real-time via Supabase`}
+            {tab === 'alerts'      && `${alerts.length} events — live updates`}
             {tab === 'ai'          && 'Claude-powered advice based on your live data'}
             {tab === 'plan'        && 'Your AmpX Cloud plan'}
             {tab === 'help'        && 'Setup guides and FAQs'}
-            {tab === 'settings'    && 'Your account settings — saved to Supabase'}
+            {tab === 'settings'    && 'Your account settings — saved to your account'}
           </div>
         </div>
         {tab === 'dashboard'   && <Dashboard />}

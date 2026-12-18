@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { T } from '../constants';
 import { Card, Btn, Input } from './UI';
 import { apiFetch } from '../lib/api';
-import { signOut } from '../lib/supabase';
+import { signOut } from '../lib/db';
 
 interface Home { id: string; name: string; token_prefix: string; created_at: string; last_seen_at: string | null; integration_version: string | null }
 

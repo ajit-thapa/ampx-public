@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import {
-  supabase,
+  subscribeRows,
   getSystemState,
   getDevices,
   getAutomations,
@@ -10,7 +10,7 @@ import {
   getPriceHistory,
   getSettings,
   upsertSettings,
-} from '../lib/supabase';
+} from '../lib/db';
 import { useAuth } from './AuthContext';
 import { apiFetch } from '../lib/api';
 import type { SystemState, Device, Automation, Alert, Earning, PricePoint, Settings } from '../types';
@@ -96,37 +96,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!user) return;
 
-    const stateChannel = supabase
-      .channel(`system_state:${user.id}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'system_state', filter: `user_id=eq.${user.id}` },
-        (payload) => { if (payload.new) setSystemState(payload.new as SystemState); })
-      .subscribe();
-
-    const alertChannel = supabase
-      .channel(`alerts:${user.id}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'alerts', filter: `user_id=eq.${user.id}` },
-        (payload) => { if (payload.new) setAlerts((prev) => [payload.new as Alert, ...prev.slice(0, 49)]); })
-      .subscribe();
-
-    const priceChannel = supabase
-      .channel(`prices:${user.id}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'price_history', filter: `user_id=eq.${user.id}` },
-        (payload) => {
-          if (payload.new) {
-            setPrices((prev) => {
-              const updated = [...prev, payload.new as PricePoint];
-              const cutoff = Date.now() - 6 * 3600 * 1000;
-              return updated.filter((p) => new Date(p.recorded_at).getTime() > cutoff);
-            });
-          }
-        })
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(stateChannel);
-      supabase.removeChannel(alertChannel);
-      supabase.removeChannel(priceChannel);
-    };
+    // Appwrite only sends a user the rows they can read, so these are already scoped to this user.
+    return subscribeRows(['system_state', 'alerts', 'price_history'], ({ table, row, created, deleted }) => {
+      if (deleted) return;
+      if (table === 'system_state') setSystemState(row as unknown as SystemState);
+      else if (table === 'alerts' && created) setAlerts((prev) => [row as unknown as Alert, ...prev.slice(0, 49)]);
+      else if (table === 'price_history' && created) {
+        setPrices((prev) => {
+          const updated = [...prev, row as unknown as PricePoint];
+          const cutoff = Date.now() - 6 * 3600 * 1000;
+          return updated.filter((p) => new Date(p.recorded_at).getTime() > cutoff);
+        });
+      }
+    });
   }, [user]);
 
   useEffect(() => {
@@ -198,10 +180,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const clearAlertsLocal = useCallback(async () => {
     if (!user) return;
-    const { clearAlerts } = await import('../lib/supabase');
-    await clearAlerts(user.id);
-    setAlerts([]);
-  }, [user]);
+    const res = await apiFetch('/api/alerts/clear', { method: 'POST' }, resolveApiBase(settings?.backend_url));
+    if (res.ok) setAlerts([]);
+  }, [user, settings]);
 
   return (
     <AppContext.Provider value={{

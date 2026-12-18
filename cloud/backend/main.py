@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
 AmpX Backend v2 — Production Energy Management Server
-Reads prices, reads devices, writes everything to Supabase,
+Reads prices, reads devices, writes everything to Appwrite,
 runs automation rules, sends notifications.
 Run: uvicorn main:app --host 0.0.0.0 --port 8001
 """
 
-import os, json, asyncio, logging, time as _time, smtplib, ssl, ipaddress, socket
+import os, re, json, asyncio, logging, time as _time, smtplib, ssl, ipaddress, socket
 from datetime import datetime, date, timedelta, timezone
 from email.mime.text import MIMEText
 from typing import Optional, Dict, List
@@ -28,12 +28,16 @@ except ImportError:
     import billing
 
 load_dotenv()
+
+try:  # read after load_dotenv: db takes its settings from the environment
+    from backend import db
+except ImportError:
+    import db
+
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 log = logging.getLogger("ampx.cloud")
 
 # ─── CONFIG ───────────────────────────────────────────────────
-SUPABASE_URL  = os.getenv("SUPABASE_URL", "")
-SUPABASE_KEY  = os.getenv("SUPABASE_SERVICE_KEY", "")
 POLL_INTERVAL    = int(os.getenv("POLL_INTERVAL", "15"))
 ADVISOR_INTERVAL = int(os.getenv("ADVISOR_INTERVAL", "300"))  # seconds; 300=5min 600=10min 900=15min
 # Fallback device config (overridden per-user from settings table)
@@ -64,7 +68,7 @@ APP_URL = os.getenv("APP_URL", "").rstrip("/")   # public URL of the web app, e.
 ALLOWED_ORIGINS = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", APP_URL).split(",") if o.strip()]
 # Users whose devices this server may poll and control. Device hosts are private addresses, so in a
 # shared deployment letting any user point the server at a host would let them reach the server's
-# own network. Self-hosters put their own Supabase user id here; leave it empty for a public service.
+# own network. Self-hosters put their own Appwrite user id here; leave it empty for a public service.
 DEVICE_USER_IDS = {u.strip() for u in os.getenv("DEVICE_USER_IDS", "").split(",") if u.strip()}
 STRIPE_SECRET_KEY     = os.getenv("STRIPE_SECRET_KEY", "")
 STRIPE_WEBHOOK_SECRET = os.getenv("STRIPE_WEBHOOK_SECRET", "")
@@ -77,12 +81,8 @@ BILLING_ENABLED = bool(STRIPE_SECRET_KEY)   # without a Stripe key (self-hosted)
 PRO_PRICE_IDS   = {p for p in STRIPE_PRICES.values() if p}
 STRIPE_API      = "https://api.stripe.com/v1"
 
-# ─── SUPABASE HTTP CLIENT ─────────────────────────────────────
+# ─── HTTP CLIENT (Stripe, prices, webhooks) ──────────────────
 _http: Optional[httpx.AsyncClient] = None
-
-def _sb_hdrs(extra: dict = {}) -> dict:
-    return {"apikey": SUPABASE_KEY, "Authorization": f"Bearer {SUPABASE_KEY}",
-            "Content-Type": "application/json", **extra}
 
 def _http_client() -> httpx.AsyncClient:
     global _http
@@ -90,55 +90,10 @@ def _http_client() -> httpx.AsyncClient:
         _http = httpx.AsyncClient(timeout=8, follow_redirects=True)
     return _http
 
-async def sb_get(table: str, params: dict = None) -> list:
-    try:
-        r = await _http_client().get(f"{SUPABASE_URL}/rest/v1/{table}",
-                                     headers=_sb_hdrs(), params=params or {})
-        return r.json() if r.status_code == 200 else []
-    except Exception as e:
-        log.error(f"sb_get {table}: {e}"); return []
-
-async def sb_upsert(table: str, data: dict, on_conflict: str) -> bool:
-    try:
-        r = await _http_client().post(
-            f"{SUPABASE_URL}/rest/v1/{table}?on_conflict={on_conflict}",
-            headers=_sb_hdrs({"Prefer": "resolution=merge-duplicates,return=minimal"}),
-            json=data)
-        return r.status_code in (200, 201, 204)
-    except Exception as e:
-        log.error(f"sb_upsert {table}: {e}"); return False
-
-async def sb_insert(table: str, data: dict) -> bool:
-    try:
-        r = await _http_client().post(
-            f"{SUPABASE_URL}/rest/v1/{table}",
-            headers=_sb_hdrs({"Prefer": "return=minimal"}),
-            json=data)
-        return r.status_code in (200, 201)
-    except Exception as e:
-        log.error(f"sb_insert {table}: {e}"); return False
-
-async def sb_patch(table: str, filter_eq: str, data: dict) -> bool:
-    try:
-        r = await _http_client().patch(
-            f"{SUPABASE_URL}/rest/v1/{table}?{filter_eq}",
-            headers=_sb_hdrs({"Prefer": "return=minimal"}),
-            json=data)
-        return r.status_code in (200, 204)
-    except Exception as e:
-        log.error(f"sb_patch {table}: {e}"); return False
-
-async def sb_delete(table: str, filters: str) -> bool:
-    try:
-        r = await _http_client().delete(f"{SUPABASE_URL}/rest/v1/{table}?{filters}",
-                                        headers=_sb_hdrs({"Prefer": "return=minimal"}))
-        return r.status_code in (200, 204)
-    except Exception as e:
-        log.error(f"sb_delete {table}: {e}"); return False
-
 # ─── AUTH ─────────────────────────────────────────────────────
-# Every /api route except health and the Stripe webhook needs the user's Supabase access token
-# (Authorization: Bearer <token>). Supabase checks the token; we cache the answer for a minute.
+# Every /api route except health and the Stripe webhook needs a JWT the web app gets from Appwrite
+# (account.createJWT(), sent as Authorization: Bearer <jwt>). Appwrite checks it; we cache the answer
+# for a minute. The first time we see a user we create their profile and settings rows.
 _token_cache: Dict[str, tuple] = {}
 
 async def _user_from_token(token: str) -> Optional[dict]:
@@ -146,13 +101,12 @@ async def _user_from_token(token: str) -> Optional[dict]:
     if hit and hit[1] > _time.time():
         return hit[0]
     try:
-        r = await _http_client().get(f"{SUPABASE_URL}/auth/v1/user",
-                                     headers={"apikey": SUPABASE_KEY, "Authorization": f"Bearer {token}"})
+        user = await db.user_from_jwt(token)
+        if not user or not user.get("id"):
+            return None
+        await db.ensure_user_rows(user)
     except Exception as e:
         log.error(f"auth check: {e}"); return None
-    if r.status_code != 200:
-        return None
-    user = r.json()
     if len(_token_cache) > 5000:
         _token_cache.clear()
     _token_cache[token] = (user, _time.time() + 60)
@@ -176,13 +130,13 @@ async def plan_map() -> Dict[str, str]:
     """user_id → "free" | "pro" for everyone with a subscriptions row."""
     if not BILLING_ENABLED:
         return {}
-    rows = await sb_get("subscriptions", {"select": "user_id,plan,status"})
+    rows = await db.get("subscriptions", {"select": "user_id,plan,status"})
     return {r["user_id"]: billing.plan_of(r) for r in rows}
 
 async def plan_for(uid: str) -> str:
     if not BILLING_ENABLED:
         return "pro"
-    rows = await sb_get("subscriptions", {"user_id": f"eq.{uid}", "select": "plan,status"})
+    rows = await db.get("subscriptions", {"user_id": f"eq.{uid}", "select": "plan,status"})
     return billing.plan_of(rows[0] if rows else None)
 
 def _plan(plans: Dict[str, str], uid: str) -> str:
@@ -590,7 +544,7 @@ async def run_autos(uid: str, s: dict, prices: dict, nv: dict, sg: dict, plan: s
     grid = float(sg.get("export_power", nv.get("grid_power", 0)) or 0) / 1000
     ren  = float(prices.get("renewables", 0))
 
-    autos = await sb_get("automations", {"user_id": f"eq.{uid}", "enabled": "eq.true",
+    autos = await db.get("automations", {"user_id": f"eq.{uid}", "enabled": "eq.true",
                                           "order": "sort_order.asc",
                                           "select": "id,name,trigger_type,trigger_value,action_command"})
     autos = billing.runnable_automations(autos, plan)
@@ -651,9 +605,9 @@ async def run_autos(uid: str, s: dict, prices: dict, nv: dict, sg: dict, plan: s
         elif cmd == "Turn Off":
             mqtt_publish(s.get("mqtt_topic","ampx-cloud/device/cmd"), "OFF")
 
-        await sb_patch("automations", f"id=eq.{a['id']}", {"last_fired": datetime.now().isoformat()})
+        await db.patch("automations", f"id=eq.{a['id']}", {"last_fired": datetime.now().isoformat()})
         msg = f"Rule fired: {a['name']} → {cmd} (import={ip:.1f}c, FiT={fip:.1f}c, SoC={soc:.0f}%)"
-        await sb_insert("alerts", {"user_id":uid,"level":"automation","message":msg,"rule_name":a["name"]})
+        await db.insert("alerts", {"user_id":uid,"level":"automation","message":msg,"rule_name":a["name"]})
         if billing.limits(plan)["notifications"]: await notify(s, msg)
         break  # first match wins
 
@@ -664,9 +618,9 @@ async def poll_user(s: dict, plan: str = "pro", synced: bool = False) -> None:
     if synced:
         # Home Assistant sends device data and totals; only keep prices fresh here.
         if prices:
-            await sb_upsert("system_state", {"user_id": uid, **_price_fields(prices),
+            await db.upsert("system_state", {"user_id": uid, **_price_fields(prices),
                                              "updated_at": datetime.now().isoformat()}, "user_id")
-            await sb_insert("price_history", {"user_id": uid, **_price_fields(prices), "recorded_at": datetime.now().isoformat()})
+            await db.insert("price_history", {"user_id": uid, **_price_fields(prices), "recorded_at": datetime.now().isoformat()})
         return
     if uid not in DEVICE_USER_IDS:
         # Shared deployment: prices only. Device data will arrive from the Home Assistant integration.
@@ -709,7 +663,7 @@ async def poll_user(s: dict, plan: str = "pro", synced: bool = False) -> None:
 
     # Write system state → triggers Realtime → frontend updates
     nv_status = "stale" if nv_stale else nv.get("status", "unknown")
-    await sb_upsert("system_state", {
+    await db.upsert("system_state", {
         "user_id":uid,
         "import_price":  prices.get("import_price",0)  if prices else 0,
         "feedin_price":  prices.get("feedin_price",0)  if prices else 0,
@@ -734,20 +688,20 @@ async def poll_user(s: dict, plan: str = "pro", synced: bool = False) -> None:
 
     # Write price history (for Forecast tab charts)
     if prices:
-        await sb_insert("price_history",{"user_id":uid,"import_price":prices.get("import_price",0),"feedin_price":prices.get("feedin_price",0),"renewables":prices.get("renewables",0),"descriptor":prices.get("descriptor","neutral"),"spike":prices.get("spike",False),"source":prices.get("source","unknown"),"recorded_at":datetime.now().isoformat()})
+        await db.insert("price_history",{"user_id":uid,"import_price":prices.get("import_price",0),"feedin_price":prices.get("feedin_price",0),"renewables":prices.get("renewables",0),"descriptor":prices.get("descriptor","neutral"),"spike":prices.get("spike",False),"source":prices.get("source","unknown"),"recorded_at":datetime.now().isoformat()})
 
     # Write earnings (today's running total)
-    await sb_upsert("earnings",{"user_id":uid,"date":date.today().isoformat(),"earned_dollars":round(st["earn"],4),"cost_dollars":round(st["cost"],4),"solar_kwh":round(st["solar_kwh"],4),"exported_kwh":round(st["exp_kwh"],4),"imported_kwh":round(st["imp_kwh"],4),"updated_at":datetime.now().isoformat()},"user_id,date")
+    await db.upsert("earnings",{"user_id":uid,"date":date.today().isoformat(),"earned_dollars":round(st["earn"],4),"cost_dollars":round(st["cost"],4),"solar_kwh":round(st["solar_kwh"],4),"exported_kwh":round(st["exp_kwh"],4),"imported_kwh":round(st["imp_kwh"],4),"updated_at":datetime.now().isoformat()},"user_id,date")
 
     # Update device last_seen status
-    await sb_patch("devices",f"user_id=eq.{uid}&type=eq.inverter",{"status":sg.get("status","unknown"),"last_seen":datetime.now().isoformat()})
-    await sb_patch("devices",f"user_id=eq.{uid}&type=eq.battery", {"status":nv.get("status","unknown"),"last_seen":datetime.now().isoformat()})
+    await db.patch("devices",f"user_id=eq.{uid}&type=eq.inverter",{"status":sg.get("status","unknown"),"last_seen":datetime.now().isoformat()})
+    await db.patch("devices",f"user_id=eq.{uid}&type=eq.battery", {"status":nv.get("status","unknown"),"last_seen":datetime.now().isoformat()})
 
     # Spike alert — at most once every 10 minutes per user
     if prices and prices.get("spike") and ip > 300:
         now_ts = _time.time()
         if now_ts - st.get("last_spike_alert", 0) > 600:
-            await sb_insert("alerts", {"user_id": uid, "level": "spike",
+            await db.insert("alerts", {"user_id": uid, "level": "spike",
                                        "message": f"⚡ Price spike: {ip:.0f}c/kWh — battery discharging"})
             st["last_spike_alert"] = now_ts
 
@@ -773,15 +727,15 @@ def _price_fields(prices: dict) -> dict:
 
 async def synced_users() -> set:
     since = (datetime.now(timezone.utc) - timedelta(seconds=SYNC_FRESH_SECONDS)).isoformat()
-    rows = await sb_get("homes", {"select": "user_id", "last_seen_at": f"gte.{since}"})
+    rows = await db.get("homes", {"select": "user_id", "last_seen_at": f"gte.{since}"})
     return {r["user_id"] for r in rows}
 
 async def poll_all(only_uid: Optional[str] = None) -> None:
-    if not SUPABASE_URL or not SUPABASE_KEY:
-        log.warning("Supabase not configured"); return
+    if not db.configured():
+        log.warning("Appwrite not configured"); return
     params = {"select": _SETTINGS_SELECT}
     if only_uid: params["user_id"] = f"eq.{only_uid}"
-    users = await sb_get("settings", params)
+    users = await db.get("settings", params)
     if not users: log.info("No users configured"); return
     plans = await plan_map()
     synced = await synced_users()
@@ -797,10 +751,10 @@ async def poll_all(only_uid: Optional[str] = None) -> None:
 
 async def prune_history() -> None:
     """Daily: delete price history older than each plan keeps."""
-    if not SUPABASE_URL or not SUPABASE_KEY:
+    if not db.configured():
         return
     plans = await plan_map()
-    users = await sb_get("settings", {"select": "user_id"})
+    users = await db.get("settings", {"select": "user_id"})
     by_days: Dict[int, List[str]] = {}
     for u in users:
         by_days.setdefault(billing.limits(_plan(plans, u["user_id"]))["history_days"], []).append(u["user_id"])
@@ -808,7 +762,7 @@ async def prune_history() -> None:
         cutoff = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
         for i in range(0, len(uids), 100):
             ids = ",".join(uids[i:i + 100])
-            await sb_delete("price_history", f"user_id=in.({ids})&recorded_at=lt.{cutoff}")
+            await db.delete("price_history", f"user_id=in.({ids})&recorded_at=lt.{cutoff}")
 
 # ─── APP ──────────────────────────────────────────────────────
 scheduler = AsyncIOScheduler()
@@ -816,8 +770,7 @@ scheduler = AsyncIOScheduler()
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     log.info(f"AmpX Backend v2 — poll every {POLL_INTERVAL}s, advisor every {ADVISOR_INTERVAL}s")
-    if not SUPABASE_URL: log.warning("⚠  SUPABASE_URL not set")
-    if not SUPABASE_KEY: log.warning("⚠  SUPABASE_SERVICE_KEY not set")
+    if not db.configured(): log.warning("⚠  APPWRITE_ENDPOINT, APPWRITE_PROJECT_ID or APPWRITE_API_KEY not set")
     if SUNGROW_MQTT_TOPIC: _start_sungrow_mqtt_sub()
     scheduler.add_job(poll_all,         "interval", seconds=POLL_INTERVAL,    id="poll",    max_instances=1)
     scheduler.add_job(advisor_cron_job, "interval", seconds=ADVISOR_INTERVAL, id="advisor", max_instances=1)
@@ -867,17 +820,22 @@ async def guard(request: Request, call_next):
 
 @app.get("/api/health")
 async def health():
-    return {"status":"ok","supabase":"configured" if SUPABASE_URL else "missing","billing":BILLING_ENABLED,"ts":datetime.now().isoformat()}
+    return {"status":"ok","database":"configured" if db.configured() else "missing","billing":BILLING_ENABLED,"ts":datetime.now().isoformat()}
+
+@app.get("/api/me")
+async def me(user: dict = Depends(current_user)):
+    """The signed-in user. The web app calls this once after sign-in, which also creates their rows."""
+    return {"id": user["id"], "email": user.get("email"), "name": user.get("name")}
 
 @app.get("/api/state")
 async def get_state(user: dict = Depends(current_user)):
     """Return the signed-in user's latest system state."""
-    rows = await sb_get("system_state", {"user_id": f"eq.{user['id']}", "limit": "1"})
+    rows = await db.get("system_state", {"user_id": f"eq.{user['id']}", "limit": "1"})
     if not rows:
         raise HTTPException(503, "No state data yet")
     state = dict(rows[0])
     uid = state.get("user_id", "")
-    # Merge in-memory running totals (more up-to-date than Supabase earnings row)
+    # Merge in-memory running totals (more up-to-date than the stored earnings row)
     if uid in user_states:
         mem = user_states[uid]
         state["earned_today"]    = round(mem.get("earn", 0), 4)
@@ -1002,17 +960,17 @@ def generate_advice(price: float, feedin: float, soc: float,
 
 async def advisor_cron_job(only_uid: Optional[str] = None) -> None:
     """Scheduled: generate rule-based tips for Pro users and store in system_state."""
-    if not SUPABASE_URL or not SUPABASE_KEY:
+    if not db.configured():
         return
     # Fetch live state for all users
     params = {"select": "user_id,import_price,feedin_price,soc,solar_kw,grid_kw,renewables"}
     if only_uid: params["user_id"] = f"eq.{only_uid}"
-    rows = await sb_get("system_state", params)
+    rows = await db.get("system_state", params)
     if not rows:
         log.debug("[advisor] no system_state rows yet — skipping"); return
 
     # Fetch per-user notification prefs
-    sett_rows = await sb_get("settings", {"select": "user_id,ntfy_topic,webhook_url,notify_email,notify_spike,notify_negative,notify_soc_low"})
+    sett_rows = await db.get("settings", {"select": "user_id,ntfy_topic,webhook_url,notify_email,notify_spike,notify_negative,notify_soc_low"})
     sett_map: dict = {r["user_id"]: r for r in (sett_rows or [])}
     plans = await plan_map()
 
@@ -1030,7 +988,7 @@ async def advisor_cron_job(only_uid: Optional[str] = None) -> None:
         tips = generate_advice(ip, fip, soc, sol, grid, ren)
 
         # Persist tips back into system_state (Realtime delivers to frontend)
-        await sb_patch("system_state", f"user_id=eq.{uid}", {
+        await db.patch("system_state", f"user_id=eq.{uid}", {
             "advisor_tips": tips,
             "advisor_updated_at": now,
         })
@@ -1073,7 +1031,7 @@ async def stripe_post(path: str, data: dict) -> dict:
     return body
 
 async def _subscription(uid: str) -> Optional[dict]:
-    rows = await sb_get("subscriptions", {"user_id": f"eq.{uid}", "select": "*"})
+    rows = await db.get("subscriptions", {"user_id": f"eq.{uid}", "select": "*"})
     return rows[0] if rows else None
 
 def _require_billing() -> None:
@@ -1114,7 +1072,7 @@ async def billing_checkout(req: CheckoutReq, user: dict = Depends(current_user))
     if not customer:
         c = await stripe_post("customers", {"email": user.get("email") or "", "metadata[user_id]": uid})
         customer = c["id"]
-        await sb_upsert("subscriptions", {"user_id": uid, "stripe_customer_id": customer,
+        await db.upsert("subscriptions", {"user_id": uid, "stripe_customer_id": customer,
                                           "updated_at": datetime.now(timezone.utc).isoformat()}, "user_id")
     data = {
         "mode": "subscription",
@@ -1155,17 +1113,18 @@ async def billing_webhook(request: Request):
         raise HTTPException(400, "Bad signature")
     event = json.loads(payload)
     # Stripe retries; record each event id once and skip repeats.
-    r = await _http_client().post(f"{SUPABASE_URL}/rest/v1/billing_events",
-                                  headers=_sb_hdrs({"Prefer": "return=minimal"}),
-                                  json={"id": event.get("id"), "type": event.get("type")})
-    if r.status_code == 409:
+    if not event.get("id"):
+        raise HTTPException(400, "Bad event")
+    _, status = await db.insert_status("billing_events", {"type": str(event.get("type"))[:100]},
+                                       billing.event_row_id(str(event["id"])))
+    if status == 409:
         return {"ok": True, "duplicate": True}
-    if r.status_code not in (200, 201):
+    if status not in (200, 201):
         raise HTTPException(500, "Could not record event")   # Stripe will retry
 
     link = billing.checkout_link(event)
     if link:
-        await sb_upsert("subscriptions", link | {"updated_at": datetime.now(timezone.utc).isoformat()}, "user_id")
+        await db.upsert("subscriptions", link | {"updated_at": datetime.now(timezone.utc).isoformat()}, "user_id")
         return {"ok": True}
 
     row = billing.subscription_row(event, PRO_PRICE_IDS)
@@ -1174,14 +1133,14 @@ async def billing_webhook(request: Request):
         if row["user_id"]:
             stored = await _subscription(row["user_id"])
         elif row["stripe_customer_id"]:
-            found = await sb_get("subscriptions", {"stripe_customer_id": f"eq.{row['stripe_customer_id']}", "select": "*"})
+            found = await db.get("subscriptions", {"stripe_customer_id": f"eq.{row['stripe_customer_id']}", "select": "*"})
             stored = found[0] if found else None
             row["user_id"] = stored["user_id"] if stored else None
         if not row["user_id"]:
             log.warning(f"stripe event {event.get('id')}: no AmpX user for customer")
             return {"ok": True}
         if billing.is_newer(row, stored):
-            await sb_upsert("subscriptions", row | {"updated_at": datetime.now(timezone.utc).isoformat()}, "user_id")
+            await db.upsert("subscriptions", row | {"updated_at": datetime.now(timezone.utc).isoformat()}, "user_id")
     return {"ok": True}
 
 @app.websocket("/ws")
@@ -1203,32 +1162,30 @@ class HomeReq(BaseModel):
 
 @app.get("/api/homes")
 async def list_homes(user: dict = Depends(current_user)):
-    return await sb_get("homes", {"user_id": f"eq.{user['id']}", "order": "created_at.asc",
+    return await db.get("homes", {"user_id": f"eq.{user['id']}", "order": "created_at.asc",
                                   "select": "id,name,token_prefix,created_at,last_seen_at,integration_version"})
 
 @app.post("/api/homes")
 async def create_home(req: HomeReq, user: dict = Depends(current_user)):
     uid = user["id"]
-    have = await sb_get("homes", {"user_id": f"eq.{uid}", "select": "id"})
+    have = await db.get("homes", {"user_id": f"eq.{uid}", "select": "id"})
     cap = billing.limits(await plan_for(uid))["homes"]
     if len(have) >= cap:
         raise HTTPException(402, f"Your plan links up to {cap} home{'s' if cap != 1 else ''}")
     token = billing.new_home_token()
-    r = await _http_client().post(f"{SUPABASE_URL}/rest/v1/homes", headers=_sb_hdrs({"Prefer": "return=representation"}),
-                                  json={"user_id": uid, "name": req.name.strip()[:60] or "Home",
-                                        "token_hash": billing.hash_token(token), "token_prefix": token[:12]})
-    if r.status_code not in (200, 201):
+    home = await db.insert("homes", {"user_id": uid, "name": req.name.strip()[:60] or "Home",
+                                     "token_hash": billing.hash_token(token), "token_prefix": token[:12]})
+    if not home:
         raise HTTPException(500, "Could not create the link")
-    home = r.json()[0]
     return {"id": home["id"], "name": home["name"], "token": token}   # the only time the token is shown
+
+_ROW_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,35}")
 
 @app.delete("/api/homes/{home_id}")
 async def delete_home(home_id: str, user: dict = Depends(current_user)):
-    try:
-        import uuid; uuid.UUID(home_id)
-    except ValueError:
+    if not _ROW_ID.fullmatch(home_id):
         raise HTTPException(400, "Bad id")
-    await sb_delete("homes", f"id=eq.{home_id}&user_id=eq.{user['id']}")
+    await db.delete("homes", f"id=eq.{home_id}&user_id=eq.{user['id']}")
     return {"ok": True}
 
 class SyncReq(BaseModel):
@@ -1260,7 +1217,7 @@ async def sync(req: SyncReq, authorization: str = Header(default="")):
     token = authorization.partition(" ")[2].strip()
     if not billing.looks_like_home_token(token):
         raise HTTPException(401, "Link token required")
-    rows = await sb_get("homes", {"token_hash": f"eq.{billing.hash_token(token)}", "select": "id,user_id"})
+    rows = await db.get("homes", {"token_hash": f"eq.{billing.hash_token(token)}", "select": "id,user_id"})
     if not rows:
         raise HTTPException(401, "This link was removed. Create a new one in AmpX Cloud.")
     home, uid = rows[0]["id"], rows[0]["user_id"]
@@ -1280,20 +1237,26 @@ async def sync(req: SyncReq, authorization: str = Header(default="")):
     state = {k: v for k, v in state.items() if v is not None}
     if req.import_price is not None:
         state["source"] = "home_assistant"
-    await sb_upsert("system_state", {"user_id": uid, **state, "sungrow_status": "online", "neovolt_status": "online",
+    await db.upsert("system_state", {"user_id": uid, **state, "sungrow_status": "online", "neovolt_status": "online",
                                      "updated_at": now}, "user_id")
     totals = {"earned_dollars": _clamp(req.earned_today, 0, 10000), "cost_dollars": _clamp(req.cost_today, 0, 10000),
               "solar_kwh": _clamp(req.solar_kwh_today, 0, 10000), "exported_kwh": _clamp(req.exported_kwh_today, 0, 10000),
               "imported_kwh": _clamp(req.imported_kwh_today, 0, 10000)}
     totals = {k: v for k, v in totals.items() if v is not None}
     if totals:
-        await sb_upsert("earnings", {"user_id": uid, "date": date.today().isoformat(), **totals, "updated_at": now}, "user_id,date")
-    await sb_patch("homes", f"id=eq.{home}", {"last_seen_at": datetime.now(timezone.utc).isoformat(),
+        await db.upsert("earnings", {"user_id": uid, "date": date.today().isoformat(), **totals, "updated_at": now}, "user_id,date")
+    await db.patch("homes", f"id=eq.{home}", {"last_seen_at": datetime.now(timezone.utc).isoformat(),
                                               "integration_version": (req.integration_version or "")[:20] or None})
     return {"ok": True, "next_sync_seconds": wait, "plan": plan}
 
+@app.post("/api/alerts/clear")
+async def clear_alerts(user: dict = Depends(current_user)):
+    await db.delete("alerts", f"user_id=eq.{user['id']}")
+    return {"ok": True}
+
 # ─── ACCOUNT ──────────────────────────────────────────────────
 _EXPORT_TABLES = ["profiles", "settings", "devices", "automations", "system_state", "earnings", "alerts", "subscriptions"]
+_USER_TABLES = _EXPORT_TABLES + ["price_history", "homes"]
 
 @app.get("/api/account/export")
 async def account_export(user: dict = Depends(current_user)):
@@ -1301,9 +1264,9 @@ async def account_export(user: dict = Depends(current_user)):
     uid = user["id"]
     out: dict = {"exported_at": datetime.now(timezone.utc).isoformat(), "email": user.get("email")}
     for t in _EXPORT_TABLES:
-        out[t] = await sb_get(t, {("id" if t == "profiles" else "user_id"): f"eq.{uid}", "select": "*"})
+        out[t] = await db.get(t, {"user_id": f"eq.{uid}", "select": "*"})
     since = (datetime.now(timezone.utc) - timedelta(days=30)).isoformat()
-    out["price_history"] = await sb_get("price_history", {"user_id": f"eq.{uid}", "recorded_at": f"gte.{since}", "select": "*"})
+    out["price_history"] = await db.get("price_history", {"user_id": f"eq.{uid}", "recorded_at": f"gte.{since}", "select": "*"})
     out["homes"] = await list_homes(user)
     return JSONResponse(out, headers={"Content-Disposition": 'attachment; filename="ampx-cloud-export.json"'})
 
@@ -1322,13 +1285,15 @@ async def account_delete(req: DeleteReq, user: dict = Depends(current_user)):
                                         headers={"Authorization": f"Bearer {STRIPE_SECRET_KEY}"})
         if r.status_code >= 400 and r.status_code != 404:
             raise HTTPException(502, "Could not cancel your subscription; nothing was deleted")
-    r = await _http_client().delete(f"{SUPABASE_URL}/auth/v1/admin/users/{uid}",
-                                    headers={"apikey": SUPABASE_KEY, "Authorization": f"Bearer {SUPABASE_KEY}"})
-    if r.status_code not in (200, 204):
+    # Appwrite has no cascade: remove the user's rows first, then the account.
+    for t in _USER_TABLES:
+        if not await db.delete(t, f"user_id=eq.{uid}"):
+            raise HTTPException(500, "Could not delete all your data; please try again")
+    if not await db.delete_user(uid):
         raise HTTPException(500, "Could not delete the account")
     user_states.pop(uid, None)
     log.info(f"[{uid[:8]}] account deleted")
-    return {"ok": True}   # every table cascades from auth.users
+    return {"ok": True}
 
 # ─── STATIC FILE SERVING (React SPA) ─────────────────────────
 # Serves the Vite-built frontend from dist/ at the repo root.

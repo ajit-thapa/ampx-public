@@ -1,20 +1,20 @@
 import { useState, useEffect, useRef } from 'react';
 import { Zap, Mail, Lock, User, Eye, EyeOff, AlertCircle, ChevronDown, CheckCircle2, XCircle, Loader2 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { signIn, signUp, supabase } from '../lib/supabase';
+import { signIn, signUp, sendRecovery } from '../lib/db';
 import { T } from '../constants';
 
 // ─── Helpers ──────────────────────────────────────────────────
 
 function getSaved() {
   return {
-    url: import.meta.env.VITE_SUPABASE_URL || localStorage.getItem('sb_url') || '',
-    key: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || localStorage.getItem('sb_key') || '',
+    url: import.meta.env.VITE_APPWRITE_ENDPOINT || localStorage.getItem('aw_endpoint') || '',
+    key: import.meta.env.VITE_APPWRITE_PROJECT_ID || localStorage.getItem('aw_project') || '',
   };
 }
 
 // A hosted build has the database baked in, so customers never see the connection panel.
-const HOSTED = !!(import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY);
+const HOSTED = !!(import.meta.env.VITE_APPWRITE_ENDPOINT && import.meta.env.VITE_APPWRITE_PROJECT_ID);
 const PRICE_MONTH = import.meta.env.VITE_PRO_PRICE_MONTHLY as string | undefined;
 const TERMS_URL = import.meta.env.VITE_TERMS_URL as string | undefined;
 const PRIVACY_URL = import.meta.env.VITE_PRIVACY_URL as string | undefined;
@@ -23,13 +23,15 @@ type ConnStatus = 'idle' | 'testing' | 'connected' | 'failed';
 
 async function testConnection(url: string, key: string): Promise<{ status: ConnStatus; error?: string }> {
   const u = url.trim(); const k = key.trim();
-  if (!u.startsWith('http') || k.length < 20) return { status: 'idle' };
+  if (!u.startsWith('http') || k.length < 4) return { status: 'idle' };
   try {
-    const res = await fetch(`${u}/auth/v1/settings`, {
-      headers: { apikey: k },
+    // Signed out, /account answers 401 for a real project and 404 for an unknown one.
+    const res = await fetch(`${u.replace(/\/$/, '')}/account`, {
+      headers: { 'X-Appwrite-Project': k },
       signal: AbortSignal.timeout(5000),
     });
-    if (res.ok || res.status === 401 || res.status === 403) return { status: 'connected' };
+    if (res.ok || res.status === 401) return { status: 'connected' };
+    if (res.status === 404) return { status: 'failed', error: 'Project ID not found' };
     return { status: 'failed', error: `HTTP ${res.status}` };
   } catch {
     return { status: 'failed', error: 'Cannot reach project — check URL' };
@@ -80,7 +82,7 @@ interface DbSectionProps {
 
 function DbSection({ onConnected }: DbSectionProps) {
   const saved = getSaved();
-  const isEnvConfigured = !!(import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY);
+  const isEnvConfigured = !!(import.meta.env.VITE_APPWRITE_ENDPOINT && import.meta.env.VITE_APPWRITE_PROJECT_ID);
 
   const [url, setUrl]         = useState(saved.url);
   const [key, setKey]         = useState(saved.key);
@@ -114,8 +116,10 @@ function DbSection({ onConnected }: DbSectionProps) {
       setStatus(r.status);
       setErrMsg(r.error || '');
       if (r.status === 'connected') {
-        localStorage.setItem('sb_url', url.trim());
-        localStorage.setItem('sb_key', key.trim());
+        const changed = localStorage.getItem('aw_endpoint') !== url.trim() || localStorage.getItem('aw_project') !== key.trim();
+        localStorage.setItem('aw_endpoint', url.trim());
+        localStorage.setItem('aw_project', key.trim());
+        if (changed && !isEnvConfigured) { window.location.reload(); return; }
         onConnected(url.trim(), key.trim());
         setExpanded(false);
       }
@@ -124,7 +128,7 @@ function DbSection({ onConnected }: DbSectionProps) {
   }, [url, key, onConnected]);
 
   const statusColor = status === 'connected' ? T.green : status === 'failed' ? T.red : status === 'testing' ? T.amber : T.muted;
-  const projectName = url ? url.replace('https://', '').split('.')[0] : '';
+  const projectName = key ? key.trim() : '';
 
   return (
     <div style={{ marginBottom: 20 }}>
@@ -154,27 +158,27 @@ function DbSection({ onConnected }: DbSectionProps) {
         <div style={{ border: `1px solid ${statusColor}30`, borderTop: 'none', borderRadius: '0 0 10px 10px', padding: '14px 12px 12px', background: `${statusColor}06` }}>
           {/* URL */}
           <div style={{ marginBottom: 8 }}>
-            <div style={{ fontSize: 9, fontFamily: T.font, color: T.muted, letterSpacing: '.08em', marginBottom: 5 }}>PROJECT URL</div>
+            <div style={{ fontSize: 9, fontFamily: T.font, color: T.muted, letterSpacing: '.08em', marginBottom: 5 }}>APPWRITE ENDPOINT</div>
             <input
               value={url}
               onChange={e => { setUrl(e.target.value); setErrMsg(''); }}
-              placeholder="https://xxxxxxxxxxxx.supabase.co"
+              placeholder="https://appwrite.example.com/v1"
               style={{ width: '100%', background: T.bg, border: `1px solid ${status === 'connected' ? T.green + '50' : status === 'failed' ? T.red + '50' : T.border}`, borderRadius: 8, padding: '9px 12px', color: T.text, fontSize: 12, fontFamily: T.font, outline: 'none', boxSizing: 'border-box', transition: 'border .2s' }}
               onFocus={e => { e.target.style.borderColor = T.amber; }}
               onBlur={e => { e.target.style.borderColor = status === 'connected' ? T.green + '50' : status === 'failed' ? T.red + '50' : T.border; }}
             />
-            <div style={{ fontSize: 10, color: T.muted, marginTop: 3 }}>Supabase → Settings → API → Project URL</div>
+            <div style={{ fontSize: 10, color: T.muted, marginTop: 3 }}>Appwrite console → Settings → API endpoint</div>
           </div>
 
           {/* Key */}
           <div>
-            <div style={{ fontSize: 9, fontFamily: T.font, color: T.muted, letterSpacing: '.08em', marginBottom: 5 }}>ANON PUBLIC KEY</div>
+            <div style={{ fontSize: 9, fontFamily: T.font, color: T.muted, letterSpacing: '.08em', marginBottom: 5 }}>PROJECT ID</div>
             <div style={{ position: 'relative' }}>
               <input
                 value={key}
                 onChange={e => { setKey(e.target.value); setErrMsg(''); }}
                 type={showKey ? 'text' : 'password'}
-                placeholder="eyJhbGciOiJIUzI1NiIs..."
+                placeholder="6b25011400…"
                 style={{ width: '100%', background: T.bg, border: `1px solid ${status === 'connected' ? T.green + '50' : status === 'failed' ? T.red + '50' : T.border}`, borderRadius: 8, padding: '9px 36px 9px 12px', color: T.text, fontSize: 12, fontFamily: T.font, outline: 'none', boxSizing: 'border-box', transition: 'border .2s' }}
                 onFocus={e => { e.target.style.borderColor = T.amber; }}
                 onBlur={e => { e.target.style.borderColor = status === 'connected' ? T.green + '50' : status === 'failed' ? T.red + '50' : T.border; }}
@@ -183,7 +187,7 @@ function DbSection({ onConnected }: DbSectionProps) {
                 {showKey ? <EyeOff size={13} /> : <Eye size={13} />}
               </button>
             </div>
-            <div style={{ fontSize: 10, color: T.muted, marginTop: 3 }}>Settings → API → anon public (not service_role)</div>
+            <div style={{ fontSize: 10, color: T.muted, marginTop: 3 }}>Appwrite console → Settings → Project ID (never an API key)</div>
           </div>
         </div>
       )}
@@ -224,7 +228,7 @@ export default function Auth() {
   const forgot = async () => {
     setError(''); setNotice('');
     if (!email.includes('@')) { setError('Enter your email address first.'); return; }
-    const { error: err } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
+    const { error: err } = await sendRecovery(email);
     if (err) setError(err.message); else setNotice('If that email has an account, a reset link is on its way.');
   };
 
@@ -236,18 +240,17 @@ export default function Auth() {
       if (mode === 'signup') {
         if (!fullName.trim()) { setError('Full name required'); setLoading(false); return; }
         if (password.length < 8) { setError('Password must be at least 8 characters'); setLoading(false); return; }
-        const { data, error: err } = await signUp(email, password, fullName);
+        const { error: err } = await signUp(email, password, fullName);
         if (err) throw err;
-        if (!data.session) setDone(true);
       } else {
         const { error: err } = await signIn(email, password);
         if (err) throw err;
       }
     } catch (err) {
       const msg = (err as Error).message || 'Authentication failed';
-      if (msg.includes('Email not confirmed')) {
-        setError(HOSTED ? 'Please confirm your email first. Check your inbox for the link.' : 'Email not confirmed. Check your inbox or disable email confirmation in Supabase → Auth → Settings.');
-      } else if (msg.includes('Invalid login credentials')) {
+      if (/already exists/i.test(msg)) {
+        setError('An account with that email already exists. Sign in instead.');
+      } else if (/invalid credentials|password|email/i.test(msg) && mode === 'login') {
         setError('Invalid email or password.');
       } else {
         setError(msg);

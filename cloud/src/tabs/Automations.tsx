@@ -4,7 +4,7 @@ import { T, TRIGGERS, DACTIONS } from '../constants';
 import { Badge, Modal, Input, Select, Btn } from '../components/UI';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
-import { upsertAutomation, deleteAutomation } from '../lib/supabase';
+import { upsertAutomation, deleteAutomation } from '../lib/db';
 import type { Automation } from '../types';
 import { useBilling } from '../lib/api';
 
@@ -98,7 +98,7 @@ export default function Automations() {
         return exists ? prev.map(x => x.id === savedRow.id ? savedRow : x) : [savedRow, ...prev];
       });
     }
-    const { getAutomations } = await import('../lib/supabase');
+    const { getAutomations } = await import('../lib/db');
     const { data: fresh } = await getAutomations(user!.id);
     if (fresh) setAutomations(fresh as Automation[]);
     setSaving(false);
