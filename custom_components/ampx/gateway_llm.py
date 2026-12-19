@@ -12,6 +12,7 @@ from collections.abc import AsyncGenerator, AsyncIterator, Callable
 from mimetypes import guess_file_type
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import voluptuous as vol
 from homeassistant.components import conversation
@@ -81,22 +82,53 @@ _SKIPPED_TOOLS: set[str] = set()
 def format_tools(tools: list[llm.Tool], custom_serializer: Callable[[Any], Any] | None) -> list[dict[str, Any]]:
     """Tools the gateway can be sent. One that still cannot be described as JSON is skipped, not fatal."""
     out = []
+    skipped: list[str] = []
     for tool in tools:
         try:
             spec = format_tool(tool, custom_serializer)
             spec["function"]["parameters"] = _sanitize(spec["function"]["parameters"]) or {"type": "object", "properties": {}}
             json.dumps(spec)
         except (TypeError, ValueError) as err:
-            # Once per tool: it is the same tool on every reply.
-            level = logging.DEBUG if tool.name in _SKIPPED_TOOLS else logging.WARNING
-            _SKIPPED_TOOLS.add(tool.name)
-            LOGGER.log(level, "Not offering tool %s to the AI gateway: its parameters cannot be described (%s)", tool.name, err)
+            LOGGER.debug("Not offering tool %s to the AI gateway: its parameters cannot be described (%s)", tool.name, err)
+            if tool.name not in _SKIPPED_TOOLS:
+                _SKIPPED_TOOLS.add(tool.name)
+                skipped.append(tool.name)
             continue
         out.append(spec)
+    if skipped:  # one line for all of them, once: some integrations add hundreds of tools
+        LOGGER.warning("Not offering %d tools to the AI gateway, their parameters cannot be described: %s%s",
+                       len(skipped), ", ".join(skipped[:5]), ", ..." if len(skipped) > 5 else "")
     return out
 
 
-def to_message(content: conversation.Content) -> dict[str, Any] | None:
+class ToolExtras(dict[str, Any]):
+    """Provider data per tool call id (Gemini's thought signature), kept as the chat entry's native content."""
+
+
+# Google's documented stand-in for a tool call Gemini did not make itself (e.g. one Assist answered locally).
+_NO_SIGNATURE = {"google": {"thought_signature": "skip_thought_signature_validator"}}
+
+
+def is_google(base_url: str) -> bool:
+    """True for Gemini's own API, which refuses tool calls sent back without their thought signature."""
+    return (urlsplit(base_url).hostname or "") == "generativelanguage.googleapis.com"
+
+
+def _tool_call_messages(content: conversation.AssistantContent, google: bool) -> list[dict[str, Any]]:
+    extras = content.native if isinstance(content.native, ToolExtras) else {}
+    out: list[dict[str, Any]] = []
+    for c in content.tool_calls or []:
+        call: dict[str, Any] = {"id": c.id, "type": "function", "function": {"name": c.tool_name, "arguments": json_dumps(c.tool_args)}}
+        if c.id in extras:
+            call["extra_content"] = extras[c.id]
+        out.append(call)
+    # Parallel calls carry one signature, on the first; only a message with none at all needs the stand-in.
+    if google and out and not any("extra_content" in call for call in out):
+        out[0]["extra_content"] = _NO_SIGNATURE
+    return out
+
+
+def to_message(content: conversation.Content, google: bool = False) -> dict[str, Any] | None:
     """A chat-log entry as an OpenAI chat message."""
     if isinstance(content, conversation.ToolResultContent):
         return {"role": "tool", "tool_call_id": content.tool_call_id, "content": json_dumps(content.tool_result)}
@@ -105,10 +137,7 @@ def to_message(content: conversation.Content) -> dict[str, Any] | None:
     if content.role == "assistant":
         msg: dict[str, Any] = {"role": "assistant", "content": content.content}
         if isinstance(content, conversation.AssistantContent) and content.tool_calls:
-            msg["tool_calls"] = [
-                {"id": c.id, "type": "function", "function": {"name": c.tool_name, "arguments": json_dumps(c.tool_args)}}
-                for c in content.tool_calls
-            ]
+            msg["tool_calls"] = _tool_call_messages(content, google)
         return msg
     LOGGER.debug("Skipping chat-log content the API cannot take: %s", content)
     return None
@@ -127,14 +156,22 @@ def _tool_args(raw: Any) -> dict[str, Any]:
     return args if isinstance(args, dict) else {"value": args}
 
 
-def _tool_inputs(calls: list[dict[str, Any]]) -> list[llm.ToolInput]:
-    out = []
+def _tool_delta(calls: list[dict[str, Any]]) -> conversation.AssistantContentDeltaDict:
+    """Tool calls as chat-log fields, with any provider data that has to be sent back with them."""
+    out: list[llm.ToolInput] = []
+    extras = ToolExtras()
     for call in calls:
         fn = call.get("function") or {}
         if not fn.get("name"):
             continue
-        out.append(llm.ToolInput(id=call.get("id") or ulid.ulid_now(), tool_name=fn["name"], tool_args=_tool_args(fn.get("arguments"))))
-    return out
+        call_id = call.get("id") or ulid.ulid_now()
+        out.append(llm.ToolInput(id=call_id, tool_name=fn["name"], tool_args=_tool_args(fn.get("arguments"))))
+        if call.get("extra_content"):
+            extras[call_id] = call["extra_content"]
+    delta: conversation.AssistantContentDeltaDict = {"tool_calls": out}
+    if extras:
+        delta["native"] = extras
+    return delta
 
 
 def _text(value: Any) -> str | None:
@@ -159,7 +196,7 @@ async def transform_message(message: dict[str, Any], tools: bool = True) -> Asyn
     if thinking := _reasoning(message):
         delta["thinking_content"] = thinking
     if message.get("tool_calls") and tools:  # calls to tools never offered are dropped, not run
-        delta["tool_calls"] = _tool_inputs(message["tool_calls"])
+        delta.update(_tool_delta(message["tool_calls"]))
     yield delta
 
 
@@ -179,6 +216,8 @@ async def transform_stream(chunks: AsyncIterator[dict[str, Any]], tools: bool = 
                 call = calls.setdefault(idx, {"id": None, "function": {"name": "", "arguments": ""}})
                 if part.get("id"):
                     call["id"] = part["id"]
+                if part.get("extra_content"):
+                    call["extra_content"] = part["extra_content"]
                 fn = part.get("function") or {}
                 if fn.get("name"):
                     call["function"]["name"] += fn["name"]
@@ -188,7 +227,7 @@ async def transform_stream(chunks: AsyncIterator[dict[str, Any]], tools: bool = 
                 elif args:
                     call["function"]["arguments"] += args
     if calls and tools:
-        yield {"tool_calls": _tool_inputs([calls[i] for i in sorted(calls)])}
+        yield _tool_delta([calls[i] for i in sorted(calls)])
 
 
 def _schema_for(structure: vol.Schema, llm_api: llm.APIInstance | None) -> dict[str, Any]:
@@ -250,7 +289,8 @@ async def async_run_chat_log(
     if chat_log.llm_api:
         if tools := format_tools(chat_log.llm_api.tools, chat_log.llm_api.custom_serializer):
             args["tools"] = tools
-    messages = [m for c in chat_log.content if (m := to_message(c))]
+    google = is_google(client.base_url)
+    messages = [m for c in chat_log.content if (m := to_message(c, google))]
 
     last = chat_log.content[-1]
     if last.role == "user" and last.attachments:
@@ -290,7 +330,7 @@ async def async_run_chat_log(
                 raise HomeAssistantError(f"AI gateway reply could not be used ({type(err).__name__}: {err})") from err
             modes = [mode]  # keep what worked for the remaining tool rounds
             break
-        messages.extend(m for c in added if (m := to_message(c)))
+        messages.extend(m for c in added if (m := to_message(c, google)))
         if not chat_log.unresponded_tool_results:
             return
 

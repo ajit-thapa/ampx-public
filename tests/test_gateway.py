@@ -343,3 +343,47 @@ def test_skipped_tool_warned_once(caplog):
     format_tools([T()], serializer)
     format_tools([T()], serializer)
     assert sum("noisy" in r.message for r in caplog.records if r.levelname == "WARNING") == 1
+
+
+@pytest.mark.parametrize("stream", [False, True])
+async def test_gemini_thought_signature_is_sent_back(hass, gateway, stream):
+    """Gemini refuses the next round when a tool call comes back without its signature."""
+    await _setup(hass, **{**GW, "gateway_stream": stream, "gateway_llm_api": ["assist"]})
+    extra = {"google": {"thought_signature": "sig-1"}}
+    call = {"index": 0, "id": "a", "type": "function", "extra_content": extra, "function": {"name": "GetDateTime", "arguments": "{}"}}
+    if stream:
+        gateway.stream({"choices": [{"delta": {"tool_calls": [call]}}]})
+        gateway.stream({"choices": [{"delta": {"content": "Done"}}]})
+        gateway.stream({"choices": [{"delta": {"content": "Again"}}]})
+    else:
+        gateway.reply(completion(None, [call]))
+        gateway.reply(completion("Done"))
+        gateway.reply(completion("Again"))
+    res = await conversation.async_converse(hass, "time?", None, Context(), agent_id="conversation.ampx_assistant")
+    assert res.response.speech["plain"]["speech"] == "Done"
+    await conversation.async_converse(hass, "and now?", res.conversation_id, Context(), agent_id="conversation.ampx_assistant")
+    for sent in gateway.sent[1:]:  # the same turn, and a later turn of the conversation
+        calls = [c for m in sent["messages"] for c in m.get("tool_calls") or []]
+        assert [c["extra_content"] for c in calls] == [extra]
+
+
+def test_unsigned_tool_calls_get_googles_stand_in_only_on_google():
+    from custom_components.ampx.gateway_llm import ToolExtras, is_google, to_message
+
+    calls = [llm.ToolInput(id=i, tool_name="t", tool_args={}) for i in ("a", "b")]
+    plain = conversation.AssistantContent(agent_id="x", tool_calls=calls)
+    assert not any("extra_content" in c for c in to_message(plain)["tool_calls"])
+    first, second = to_message(plain, google=True)["tool_calls"]
+    assert first["extra_content"]["google"]["thought_signature"] == "skip_thought_signature_validator"
+    assert "extra_content" not in second
+    signed = conversation.AssistantContent(agent_id="x", tool_calls=calls, native=ToolExtras(a={"k": 1}))
+    first, second = to_message(signed, google=True)["tool_calls"]
+    assert first["extra_content"] == {"k": 1} and "extra_content" not in second
+    assert is_google("https://generativelanguage.googleapis.com/v1beta/openai")
+    assert not is_google(BASE)
+
+
+def test_google_error_list_is_readable():
+    from custom_components.ampx.gateway import _error_text
+
+    assert _error_text('[{"error": {"code": 400, "message": "Bad key"}}]') == "Bad key"

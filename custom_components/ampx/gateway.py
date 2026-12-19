@@ -76,6 +76,8 @@ def _error_text(body: str) -> str:
         data = json.loads(body)
     except ValueError:
         return body[:300]
+    if isinstance(data, list) and data:  # Google wraps its error in a list
+        data = data[0]
     err = data.get("error", data) if isinstance(data, dict) else data
     if isinstance(err, dict):
         return str(err.get("message") or err)[:300]

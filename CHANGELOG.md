@@ -1,5 +1,11 @@
 # AmpX — changelog
 
+## 0.77.3
+
+- Fixed: the assistant failed with "missing a thought_signature" on Google Gemini whenever it used a tool. AmpX now sends Gemini's signature back with each tool call.
+- Google's error messages are shown as plain text.
+- Tools that cannot be offered to the AI are logged as one line instead of one warning each.
+
 ## 0.77.2
 
 - Energy, Weather, Bins, Car and the other pages no longer repeat their name as a big title under the tabs. The heading stays for screen readers.
