@@ -1,4 +1,4 @@
-/* AmpX Home — AmpX's own version of Aura domu, with AmpX energy data built in.
+/* AmpX Hearth — the AmpX home panel, with AmpX energy data built in.
  * Based on Aura domu v0.12.3, https://github.com/krystianokris/aura-domu, used under the MIT licence:
  *
  * MIT License
@@ -798,7 +798,7 @@ const toggleDomains = new Set(['light','switch','fan','input_boolean']);
 let number = new Intl.NumberFormat(EN_LOC,{maximumFractionDigits:1});
 const collator = new Intl.Collator(undefined,{numeric:true,sensitivity:'base'});
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch]);
-const AURA_NEWS = [['0.48','Solar forecast self-tuning (Solcast/Helios/blend) and a forecast-vs-actual accuracy card.'],['0.47','Bins: a daily note from Domu on landfill, recycling and cutting waste.'],['0.46','One settings hub for AmpX and Aura, larger type, no per-widget gears; free-only OpenRouter models and AI fallback.'],['0.45','Settings hub with search; one house style across every screen.'],['0.44','Plan timeline, bill vs last month, 7/30-day history, phone layout, backups, big-load and gateway alerts, phone-approved EV charging.'],['0.43','Domu: AI read of the home on the orb, ask-your-home chat.'],['0.42','Widget builder, energy-flow settings, energy alerts.']];
+const AURA_NEWS = [['0.48','Solar forecast self-tuning (Solcast/Helios/blend) and a forecast-vs-actual accuracy card.'],['0.47','Bins: a daily note from Hearth on landfill, recycling and cutting waste.'],['0.46','One settings hub for AmpX and Aura, larger type, no per-widget gears; free-only OpenRouter models and AI fallback.'],['0.45','Settings hub with search; one house style across every screen.'],['0.44','Plan timeline, bill vs last month, 7/30-day history, phone layout, backups, big-load and gateway alerts, phone-approved EV charging.'],['0.43','Hearth: AI read of the home on the orb, ask-your-home chat.'],['0.42','Widget builder, energy-flow settings, energy alerts.']];
 const icon = key => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="${glyphs[key] || glyphs.device}"/></svg>`;
 function drawing(key,room=false) {
   const design = room && roomArt[key];
@@ -1725,8 +1725,8 @@ class AmpxHome extends HTMLElement {
     const chat = (this._domuChat || []).map(m => `<div class="dm-msg ${m.who}">${escapeHTML(m.text)}</div>`).join('');
     const prompts = [`When should I charge ${ev}?`, `Will the ${bat} last tonight?`, 'What is using power now?', 'How can I cut my bill this week?'];
     const keep = sheet.querySelector('.dm-ask input')?.value || '';
-    sheet.innerHTML = `<div class="ax-panel ax-domu" role="dialog" aria-label="Domu" style="--m:${moodCol}">
-      <header><b><span class="dm-orb"></span>Domu</b><span class="dm-src">${o ? (o.source === 'ai' ? 'AI' : 'rules') : ''}</span><button data-refresh aria-label="Refresh">${icon('arrow')}</button><button data-x aria-label="Close">×</button></header>
+    sheet.innerHTML = `<div class="ax-panel ax-domu" role="dialog" aria-label="Hearth" style="--m:${moodCol}">
+      <header><b><span class="dm-orb"></span>Hearth</b><span class="dm-src">${o ? (o.source === 'ai' ? 'AI' : 'rules') : ''}</span><button data-refresh aria-label="Refresh">${icon('arrow')}</button><button data-x aria-label="Close">×</button></header>
       <div class="dm-hero">${vb ? `<div class="dm-score" style="--s:${vb.score}"><b>${vb.score}</b><span>${escapeHTML(vb.label)}</span></div>` : ''}<div><h3>${escapeHTML(o?.headline || (loading || this._orbBusy ? 'Thinking…' : vb?.label || 'All calm'))}</h3><p>${escapeHTML(o?.insight || '')}</p></div></div>
       ${o?.actions?.length ? `<div class="dm-acts">${o.actions.map(a => `<div class="dm-act">${icon('spark')}<div><b>${escapeHTML(a.label)}</b>${a.why ? `<span>${escapeHTML(a.why)}</span>` : ''}</div></div>`).join('')}</div>` : ''}
       ${parts ? `<details class="dm-parts"><summary>What shapes the mood</summary>${parts}</details>` : ''}
@@ -3438,7 +3438,7 @@ class AmpxHome extends HTMLElement {
   binWhat(bins) { return bins.length > 1 ? cap(andList(bins.map(b=>b.adj))) : bins[0].name; }
   binDots(bins) { return `<span class="bin-dots">${bins.map(b=>`<span class="bin-dot" style="--bin:${b.col}">${icon('bin')}</span>`).join('')}</span>`; }
 
-  /* Domu's short note about waste, one a day, from the AI when there is one. */
+  /* Hearth's short note about waste, one a day, from the AI when there is one. */
   binsNote() {
     if (!this.ampx() || !this.shown('bins','Waste note')) return '';
     if (this._hass && !this._wasteBusy && (!this._wasteAt || Date.now() - this._wasteAt > 6 * 3600e3)) {
@@ -3448,7 +3448,7 @@ class AmpxHome extends HTMLElement {
     }
     const w = this._waste;
     if (!w?.note) return '';
-    return `<div class="bin-row bins-note"><span class="bins-orb"></span><div><b>Domu on waste</b><p>${escapeHTML(w.note)}</p></div></div>`;
+    return `<div class="bin-row bins-note"><span class="bins-orb"></span><div><b>Hearth on waste</b><p>${escapeHTML(w.note)}</p></div></div>`;
   }
   renderBins() {
     const src = this.binSource(), list = this.binCollections(), x = list[0];
@@ -3965,7 +3965,7 @@ class AmpxHome extends HTMLElement {
   }
 }
 
-console.info('%c AMPX-HOME %c aura 0.12.3 ','background:#e68768;color:#fff;border-radius:3px 0 0 3px','background:#20252a;color:#fff;border-radius:0 3px 3px 0');
+console.info('%c AMPX-HEARTH %c ampx ','background:#e68768;color:#fff;border-radius:3px 0 0 3px','background:#20252a;color:#fff;border-radius:0 3px 3px 0');
 if (!customElements.get('ampx-home')) {
   customElements.define('ampx-home',AmpxHome);
   window.customCards = window.customCards || [];

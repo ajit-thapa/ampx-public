@@ -1154,7 +1154,7 @@ async def ws_orb_ask(hass: HomeAssistant, connection, msg) -> None:
 @websocket_api.websocket_command({vol.Required("type"): "ampx/bins_note", vol.Optional("force", default=False): bool})
 @websocket_api.async_response
 async def ws_bins_note(hass: HomeAssistant, connection, msg) -> None:
-    """Domu's short note about waste for bin day."""
+    """Hearth's short note about waste for bin day."""
     brain = _brain(hass)
     if brain is None:
         connection.send_error(msg["id"], "not_loaded", "AmpX is not set up")

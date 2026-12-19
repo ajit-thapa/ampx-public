@@ -1,5 +1,9 @@
 # AmpX — changelog
 
+## 0.76.1
+
+- The home panel and its AI assistant are now called Hearth (was named after the project it grew from). The MIT credit to the original project stays in the source.
+
 ## 0.76.0
 
 - AI assistant setup: pick your AI provider (OpenRouter, OpenAI, Google, Groq, Mistral, DeepSeek, NVIDIA, Ollama, LM Studio or Other) and AmpX fills in the address. The API key box says where to get a key.

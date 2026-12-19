@@ -1,4 +1,4 @@
-/* AmpX: one sidebar screen with one menu. The Home panel (Aura domu look) is the whole screen; its
+/* AmpX: one sidebar screen with one menu. The Hearth panel is the whole screen; its
    Energy page holds Energy Studio and Analysis as views. Vanilla custom element, no build step. */
 const HERE = new URL(import.meta.url);
 const BASE = HERE.href.replace(/ampx-app\.js.*$/, "");
