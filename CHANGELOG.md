@@ -1,5 +1,10 @@
 # AmpX — changelog
 
+## 0.77.4
+
+- Fixed: on current Home Assistant versions the assistant was offered no tools at all, so it could not read or control anything. AmpX now reads tool settings the way Home Assistant does. Structured AI tasks are fixed the same way.
+- Tool names the AI pads with spaces are recognised.
+
 ## 0.77.3
 
 - Fixed: the assistant failed with "missing a thought_signature" on Google Gemini whenever it used a tool. AmpX now sends Gemini's signature back with each tool call.

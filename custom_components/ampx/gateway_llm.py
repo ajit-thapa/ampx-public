@@ -21,9 +21,21 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import llm
 from homeassistant.helpers.json import json_dumps
 from homeassistant.util import ulid
-from voluptuous_openapi import UNSUPPORTED, convert
 
 from .gateway import GatewayClient, GatewayError
+
+try:  # Home Assistant now validates with probatio, under voluptuous's name; only its own converter reads those schemas
+    import probatio
+
+    if vol.Schema is not probatio.Schema:
+        raise ImportError("probatio is installed but Home Assistant still uses voluptuous")
+    UNSUPPORTED: Any = probatio.UNSUPPORTED
+    convert: Callable[..., Any] = probatio.to_openapi
+except ImportError:
+    import voluptuous_openapi
+
+    UNSUPPORTED = voluptuous_openapi.UNSUPPORTED
+    convert = voluptuous_openapi.convert
 
 LOGGER = logging.getLogger(__name__)
 MAX_TOOL_ITERATIONS = 10
@@ -46,7 +58,7 @@ def format_tool(tool: llm.Tool, custom_serializer: Callable[[Any], Any] | None) 
 
 
 def _unsupported(value: Any) -> bool:
-    # voluptuous_openapi's sentinel: an object() in older releases, an `_Unsupported` instance in newer ones
+    # The converter's sentinel: an object() in older voluptuous_openapi releases, an `_Unsupported` instance in newer ones
     return value is UNSUPPORTED or type(value).__name__ == "_Unsupported"
 
 
@@ -131,7 +143,9 @@ def _tool_call_messages(content: conversation.AssistantContent, google: bool) ->
 def to_message(content: conversation.Content, google: bool = False) -> dict[str, Any] | None:
     """A chat-log entry as an OpenAI chat message."""
     if isinstance(content, conversation.ToolResultContent):
-        return {"role": "tool", "tool_call_id": content.tool_call_id, "content": json_dumps(content.tool_result)}
+        result = getattr(content, "result", None)  # newer HA; tool_result is deprecated there
+        data = result.data if result is not None else content.tool_result
+        return {"role": "tool", "tool_call_id": content.tool_call_id, "content": json_dumps(data)}
     if content.role in ("system", "user"):
         return {"role": content.role, "content": content.content} if content.content else None
     if content.role == "assistant":
@@ -162,10 +176,11 @@ def _tool_delta(calls: list[dict[str, Any]]) -> conversation.AssistantContentDel
     extras = ToolExtras()
     for call in calls:
         fn = call.get("function") or {}
-        if not fn.get("name"):
+        name = (fn.get("name") or "").strip()  # Gemini sometimes pads it with spaces
+        if not name:
             continue
         call_id = call.get("id") or ulid.ulid_now()
-        out.append(llm.ToolInput(id=call_id, tool_name=fn["name"], tool_args=_tool_args(fn.get("arguments"))))
+        out.append(llm.ToolInput(id=call_id, tool_name=name, tool_args=_tool_args(fn.get("arguments"))))
         if call.get("extra_content"):
             extras[call_id] = call["extra_content"]
     delta: conversation.AssistantContentDeltaDict = {"tool_calls": out}

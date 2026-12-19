@@ -387,3 +387,33 @@ def test_google_error_list_is_readable():
     from custom_components.ampx.gateway import _error_text
 
     assert _error_text('[{"error": {"code": 400, "message": "Bad key"}}]') == "Bad key"
+
+
+def test_tool_names_are_trimmed():
+    from custom_components.ampx.gateway_llm import _tool_delta
+
+    assert _tool_delta([{"id": "a", "function": {"name": " ping ", "arguments": "{}"}}])["tool_calls"][0].tool_name == "ping"
+
+
+def test_tools_are_described_when_home_assistant_uses_probatio():
+    """Newer Home Assistant swaps voluptuous for probatio; its schemas must still become tool parameters."""
+    import subprocess
+    import sys
+
+    pytest.importorskip("probatio")
+    code = """
+from probatio.compat import install_as_voluptuous
+install_as_voluptuous()
+import json, voluptuous as vol
+from types import SimpleNamespace as T
+from custom_components.ampx.gateway_llm import format_tools
+schema = vol.Schema({vol.Required("a"): str, vol.Optional("n"): vol.All(vol.Coerce(int), vol.Range(min=1))})
+tools = [T(name="t", description="d", parameters=schema), T(name="e", description="", parameters=vol.Schema({}))]
+print(json.dumps(format_tools(tools, None)))
+"""
+    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=False)
+    assert done.returncode == 0, done.stderr
+    tools = json.loads(done.stdout.strip().splitlines()[-1])
+    assert [t["function"]["name"] for t in tools] == ["t", "e"]
+    params = tools[0]["function"]["parameters"]
+    assert set(params["properties"]) == {"a", "n"} and params["required"] == ["a"]
