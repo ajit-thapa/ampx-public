@@ -100,7 +100,7 @@ class AmpXStudio extends HTMLElement {
     }
   }
   set narrow(v) { this._narrow = v; }
-  disconnectedCallback() { clearInterval(this._timer); }
+  disconnectedCallback() { clearInterval(this._timer); cancelAnimationFrame(this._schedRaf); }
 
   // ---- data -----------------------------------------------------------
   async _load() {
@@ -1700,6 +1700,7 @@ class AmpXStudio extends HTMLElement {
     const face = this._face();
     return `<section class="grid">
       ${face ? this._faceCard() : this._planCard()}
+      ${face ? "" : this._schedCard()}
       <div class="card wide"><h2>Today's rates <span class="legend"><b style="color:${C.shoulder}">■</b> shoulder <b style="color:${C.off_peak}">■</b> off-peak <b style="color:${C.peak}">■</b> peak <b style="color:#2e7d32">━</b> feed-in</span></h2>
         <div class="chart"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${grid}${bars}
         <path d="${pts}" fill="none" stroke="#2e7d32" stroke-width="2.5"/>${labels}</svg></div></div>
@@ -1745,7 +1746,129 @@ class AmpXStudio extends HTMLElement {
       <div class="muted" style="margin-top:8px">Re-planned every 15 min from ${esc(p.profile_source || "")}, solar forecast and your ${esc(this._name("plan"))} rates, ${p.source === "optimizer" ? `by the built-in optimiser (checked ${p.candidates} plans the battery can follow)` : `by the rules (${p.candidates} candidate plans)`}. EV charging isn't in the plan.${p.house_rule ? (p.house_grid > 0.2 ? ` <b class="bad">The battery can't carry the house to the next cheap window: ${fx(p.house_grid, 1)} kWh from the grid at least.</b>` : " House rule kept: no grid power for the house outside the cheap window.") : ""}</div>
       <div class="toast" id="plan-msg"></div></div>`;
   }
+
+  /** What the NeoESS battery is set to do on its own: charge, discharge and feed-in windows and the SoC limits.
+   *  Found by name, so it follows whichever prefix the battery's entities carry. */
+  _neoSchedule() {
+    const S = (this._hass && this._hass.states) || {};
+    const KEYS = { charge_start_time: "cs", charge_end_time: "ce", discharge_start_time: "ds", discharge_end_time: "de", grid_feed_in_time1_start: "fs", grid_feed_in_time1_end: "fe", grid_feed_in_time1_power: "fp", minimum_soc: "min", battery_charge_cap: "cap", grid_charging_battery: "gc", battery_discharge_time_control: "dc", grid_feed_in_function: "ff", grid_feed_in_discharging_cutoff_soc: "cut" };
+    const groups = {};
+    for (const id of Object.keys(S)) {
+      const m = /^(time|number|switch)\.([a-z0-9_]*?)(charge_start_time|charge_end_time|discharge_start_time|discharge_end_time|grid_feed_in_time1_start|grid_feed_in_time1_end|grid_feed_in_time1_power|minimum_soc|battery_charge_cap|grid_charging_battery|battery_discharge_time_control|grid_feed_in_function|grid_feed_in_discharging_cutoff_soc)$/.exec(id);
+      if (m) (groups[m[2]] = groups[m[2]] || {})[KEYS[m[3]]] = S[id].state;
+    }
+    const best = Object.values(groups).sort((a, b) => Object.keys(b).length - Object.keys(a).length)[0];
+    if (!best || Object.keys(best).length < 3) return null;
+    const mins = v => { const m = /^(\d{1,2}):(\d{2})/.exec(v || ""); return m ? +m[1] * 60 + +m[2] : null; };
+    const num = v => { const n = parseFloat(v); return isFinite(n) ? n : null; };
+    const win = (a, b, on) => mins(best[a]) != null && mins(best[b]) != null ? { from: mins(best[a]), to: mins(best[b]), on: on == null ? true : on === "on" } : null;
+    return { charge: win("cs", "ce", best.gc), discharge: win("ds", "de", best.dc), feedin: win("fs", "fe", best.ff), feedW: num(best.fp), min: num(best.min), cap: num(best.cap), cut: num(best.cut) };
+  }
+
+  /** The next 48 hours on one time axis: the retailer's rate periods, the battery's own schedule, what AmpX plans,
+   *  and the planned battery level. It draws in once, then a cursor can be played or dragged across the two days.
+   *  Motion is transform, opacity and stroke only, runs once, and is off when the person asks for less motion. */
+  _schedCard() {
+    const p = this._data.plan, rows = (p && p.rows) || [];
+    if (rows.length < 4) return "";
+    const N = rows.length, SL = 1800000, t0 = Date.parse(rows[0].t), t1 = t0 + N * SL;
+    const W = 900, L = 70, R = 10, plotW = W - L - R, X = ms => L + ((ms - t0) / (t1 - t0)) * plotW;
+    const yc0 = 118, yc1 = 238, ys = v => yc1 - (Math.max(0, Math.min(100, v)) / 100) * (yc1 - yc0);
+    const sched = this._neoSchedule(), hm = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+    const first = !this._schedSeen; this._schedSeen = true;
+    const runs = key => { const out = []; rows.forEach((r, i) => { const k = key(r), last = out[out.length - 1]; if (last && last.k === k) last.n++; else out.push({ k, i, n: 1, r }); }); return out; };
+    const seg = (a, b, y, h, fill, o, extra = "") => `<rect class="sg" style="--i:${extra}" x="${a.toFixed(1)}" y="${y}" width="${Math.max(b - a, 1).toFixed(1)}" height="${h}" rx="4" fill="${fill}" opacity="${o}"/>`;
+    // lane 1: the retailer's rate periods
+    let k = 0, lane1 = "";
+    for (const g of runs(r => r.period)) {
+      const a = X(t0 + g.i * SL), b = X(t0 + (g.i + g.n) * SL), avg = rows.slice(g.i, g.i + g.n).reduce((s, r) => s + r.rate, 0) / g.n;
+      lane1 += seg(a + 1, b - 1, 10, 30, C[g.k] || "#888", .85, k++);
+      if (b - a > 74) lane1 += `<text x="${((a + b) / 2).toFixed(1)}" y="29" text-anchor="middle" class="sl">${esc(String(g.k).replace("_", " "))} ${avg.toFixed(0)}c</text>`;
+    }
+    // lane 2: the battery's own windows, repeated each day they fall in
+    let lane2 = "";
+    const d0 = new Date(t0), day0 = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate()).getTime();
+    const wins = [["charge", C.grid, 48], ["feedin", C.off_peak, 58], ["discharge", C.batt, 68]];
+    if (sched) for (const [name, col, y] of wins) {
+      const w = sched[name]; if (!w) continue;
+      for (let day = -1; day <= 3; day++) {
+        const a = day0 + day * 86400000 + w.from * 60000; let b = day0 + day * 86400000 + w.to * 60000; if (b <= a) b += 86400000;
+        if (b <= t0 || a >= t1) continue;
+        lane2 += seg(X(Math.max(a, t0)), X(Math.min(b, t1)), y, 8, col, w.on ? .9 : .22, k++);
+      }
+    }
+    // lane 3: what AmpX plans to do with the battery
+    let lane3 = "";
+    for (const g of runs(r => r.action)) if (g.k === "top-up" || g.k === "export") lane3 += seg(X(t0 + g.i * SL), X(t0 + (g.i + g.n) * SL), 88, 14, g.k === "top-up" ? C.grid : C.off_peak, .8, k++);
+    // the planned battery level
+    const pts = rows.map((r, i) => [X(t0 + (i + 0.5) * SL), ys(r.soc)]), line = pts.map((q, i) => (i ? "L" : "M") + q[0].toFixed(1) + " " + q[1].toFixed(1)).join("");
+    const area = line + `L${pts[N - 1][0].toFixed(1)} ${yc1}L${pts[0][0].toFixed(1)} ${yc1}Z`;
+    const hline = (v, label, col) => v == null ? "" : `<line x1="${L}" x2="${W - R}" y1="${ys(v)}" y2="${ys(v)}" stroke="${col}" stroke-dasharray="5 4" opacity=".75"/><text x="${W - R - 2}" y="${ys(v) - 3}" text-anchor="end" class="sl">${label} ${Math.round(v)}%</text>`;
+    let grid = "", ticks = "";
+    for (const v of [0, 50, 100]) grid += `<line x1="${L}" x2="${W - R}" y1="${ys(v)}" y2="${ys(v)}" stroke="currentColor" opacity=".1"/><text x="${L - 6}" y="${ys(v) + 3}" text-anchor="end" class="ax">${v}%</text>`;
+    for (let t = Math.ceil(t0 / 21600000) * 21600000; t < t1; t += 21600000) {
+      const dt = new Date(t), mid = dt.getHours() === 0;
+      ticks += `<line x1="${X(t).toFixed(1)}" x2="${X(t).toFixed(1)}" y1="6" y2="${yc1}" stroke="currentColor" opacity="${mid ? .22 : .07}"/><text x="${X(t).toFixed(1)}" y="${yc1 + 16}" text-anchor="middle" class="ax">${mid ? dt.toLocaleDateString([], { weekday: "short" }) : dt.getHours() + ":00"}</text>`;
+    }
+    const now = Date.now(), nowX = X(Math.min(Math.max(now, t0), t1));
+    const lbl = (y, t) => `<text x="${L - 8}" y="${y}" text-anchor="end" class="sl">${t}</text>`;
+    const intro = first ? " intro" : "", cur = this._schedP == null ? (nowX - L) / plotW : this._schedP;
+    const nm = sched ? [sched.charge && `charge ${hm(sched.charge.from)}–${hm(sched.charge.to)}${sched.charge.on ? "" : " (off)"}`, sched.feedin && `feed-in ${hm(sched.feedin.from)}–${hm(sched.feedin.to)}${sched.feedW ? " at " + (sched.feedW >= 1000 ? (sched.feedW / 1000).toFixed(1) + " kW" : Math.round(sched.feedW) + " W") : ""}${sched.feedin.on ? "" : " (off)"}`, sched.discharge && `discharge ${hm(sched.discharge.from)}–${hm(sched.discharge.to)}${sched.discharge.on ? "" : " (off)"}`].filter(Boolean).join(" · ") : "";
+    return `<div class="card wide sch${intro}" id="sch" data-n="${N}" data-t0="${t0}" data-w="${plotW}" data-l="${L}">
+      <div class="chead"><h2>${esc(this._name("plan"))} plan and battery schedule <span class="muted">next 48 h</span></h2>
+        <button class="mini" id="sch-play" aria-pressed="false" aria-label="Play through the next 48 hours">▶ Play</button></div>
+      <div class="schread" id="sch-read" aria-live="off"></div>
+      <div class="chart" style="height:${yc1 + 24}px"><svg viewBox="0 0 ${W} ${yc1 + 24}" preserveAspectRatio="none" role="img" aria-label="Rate periods, battery schedule and planned battery level for the next 48 hours">
+        ${ticks}${lbl(29, "Rates")}${lbl(66, "Battery")}${lbl(99, "AmpX")}${lbl(yc0 + 8, "Level")}${grid}
+        <g class="lanes">${lane1}${lane2}${lane3}</g>
+        <path class="area" d="${area}" fill="${C.batt}" opacity=".13"/>
+        ${hline(sched && sched.min, "battery min", C.peak)}${hline(sched && sched.cap, "charge cap", C.grid)}
+        <path class="socl" pathLength="1" d="${line}" fill="none" stroke="${C.batt}" stroke-width="2.6" stroke-linejoin="round"/>
+        <line class="nowl" x1="${nowX.toFixed(1)}" x2="${nowX.toFixed(1)}" y1="4" y2="${yc1}" stroke="currentColor" stroke-width="1.5" opacity=".55"/>
+        <g id="sch-cur" style="transform:translateX(${(cur * plotW).toFixed(1)}px)"><line x1="${L}" x2="${L}" y1="4" y2="${yc1}" stroke="${C.home}" stroke-width="2"/><circle id="sch-dot" cx="${L}" cy="${ys(rows[Math.min(N - 1, Math.floor(cur * N))].soc)}" r="4.5" fill="${C.home}"/></g>
+      </svg></div>
+      <input type="range" id="sch-scrub" min="0" max="1000" value="${Math.round(cur * 1000)}" aria-label="Move through the next 48 hours" style="width:100%;margin-top:6px">
+      <div class="lg"><span><b style="color:${C.grid}">■</b> grid charge</span><span><b style="color:${C.off_peak}">■</b> feed-in / export</span><span><b style="color:${C.batt}">■</b> discharge allowed</span><span><b style="color:${C.batt}">━</b> planned battery %</span>${nm ? `<span class="muted">NeoESS: ${esc(nm)}${sched.min != null ? " · min " + Math.round(sched.min) + "%" : ""}${sched.cap != null ? " · cap " + Math.round(sched.cap) + "%" : ""}</span>` : ""}</div></div>`;
+  }
+  _wireSched() {
+    const root = this._root, box = root.querySelector("#sch"); if (!box) return;
+    const rows = ((this._data.plan || {}).rows) || [], N = rows.length, plotW = +box.dataset.w;
+    const cur = root.querySelector("#sch-cur"), dot = root.querySelector("#sch-dot"), read = root.querySelector("#sch-read"), scrub = root.querySelector("#sch-scrub"), btn = root.querySelector("#sch-play");
+    const yc0 = 118, yc1 = 238, ys = v => yc1 - (Math.max(0, Math.min(100, v)) / 100) * (yc1 - yc0);
+    const show = p => {
+      this._schedP = p;
+      const r = rows[Math.min(N - 1, Math.max(0, Math.floor(p * N)))];
+      cur.style.transform = `translateX(${(p * plotW).toFixed(1)}px)`;
+      dot.setAttribute("cy", ys(r.soc));
+      const kw = v => (v * 2).toFixed(1);
+      read.textContent = `${new Date(r.t).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" })} · ${String(r.period).replace("_", " ")} ${r.rate.toFixed(0)}c, sells ${r.fit.toFixed(0)}c · ${r.action} · battery ${Math.round(r.soc)}% · house ${kw(r.load)} kW · solar ${kw(r.pv)} kW · grid ${kw(r.grid)} kW`;
+      scrub.value = Math.round(p * 1000);
+    };
+    cancelAnimationFrame(this._schedRaf); this._schedRaf = 0;
+    show(this._schedP == null ? (Date.now() - Date.parse(rows[0].t)) / (N * 1800000) : this._schedP);
+    const stop = () => { cancelAnimationFrame(this._schedRaf); this._schedRaf = 0; btn.textContent = "▶ Play"; btn.setAttribute("aria-pressed", "false"); cur.style.transition = ""; };
+    scrub.oninput = () => { if (this._schedRaf) stop(); show(scrub.value / 1000); };
+    btn.onclick = () => {
+      if (this._schedRaf) return stop();
+      const reduce = globalThis.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+      let p = this._schedP == null || this._schedP > .985 ? 0 : this._schedP, last = 0;
+      if (reduce) { // no sweep: step a slot at a time
+        this._schedRaf = 1; btn.textContent = "❚❚ Pause"; btn.setAttribute("aria-pressed", "true");
+        const id = setInterval(() => { p += 1 / N; if (p >= 1 || !this._schedRaf) { clearInterval(id); stop(); return; } show(p); }, 400);
+        return;
+      }
+      btn.textContent = "❚❚ Pause"; btn.setAttribute("aria-pressed", "true");
+      const tick = ts => {
+        if (!box.isConnected || document.hidden) return stop();
+        if (last) p += (ts - last) / 16000; last = ts;
+        if (p >= 1) { show(1); return stop(); }
+        show(p); this._schedRaf = requestAnimationFrame(tick);
+      };
+      this._schedRaf = requestAnimationFrame(tick);
+    };
+  }
   _wirePlan() {
+    this._wireSched();
     if (this._face()) return;
     this._root.querySelectorAll("[data-optplan]").forEach(i => i.onchange = () => this._saveOpts({ autopilot_planner: i.checked }, "#plan-msg"));
     this._root.querySelectorAll("[data-optmpc]").forEach(i => i.onchange = () => this._saveOpts({ mpc_enabled: i.checked }, "#plan-msg"));
@@ -2445,6 +2568,13 @@ button.pill{min-height:0;font:650 12.5px/1 var(--ff);padding:5px 12px}
 .budl{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:var(--muted);margin-top:6px}.budl i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
 .planhead{font-size:15px;font-weight:600;margin:-2px 0 12px}
 details.more.slots{box-shadow:none;border:0;background:var(--surface2);border-radius:16px;margin-top:12px}details.more.slots>summary{padding:12px 14px}
+.sch .sl{font-size:11px;fill:currentColor;opacity:.75}.sch .sg{transform-box:fill-box;transform-origin:left center}.schread{font-size:12.5px;color:var(--muted);min-height:18px;margin:2px 0 6px}
+.sch #sch-cur{will-change:transform}
+.sch.intro .sg{animation:schx .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i) * 40ms)}
+.sch.intro .socl{stroke-dasharray:1;stroke-dashoffset:1;animation:schd 1.1s .3s cubic-bezier(.2,.8,.2,1) forwards}
+.sch.intro .area{animation:schf .8s .6s ease-out both}.sch.intro .nowl{animation:schf .5s .9s ease-out both}
+@keyframes schx{from{transform:scaleX(0)}}@keyframes schd{to{stroke-dashoffset:0}}@keyframes schf{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){.sch.intro .sg,.sch.intro .socl,.sch.intro .area,.sch.intro .nowl{animation:none;stroke-dashoffset:0}}
 .tblwrap{overflow:auto;max-height:360px;padding:0 10px 10px}.ptbl{width:100%;border-collapse:collapse;font-size:12.5px}
 .ptbl th{position:sticky;top:0;background:var(--surface2);text-align:left;color:var(--muted);font-weight:600;padding:6px}.ptbl td{padding:5px 6px;border-top:1px solid var(--line)}.ptbl tr.act td{font-weight:600}
 /* ---- v0.18: organisation ---- */

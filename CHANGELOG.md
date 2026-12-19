@@ -1,5 +1,13 @@
 # AmpX — changelog
 
+## 0.78.0
+
+- New: Energy > Plan has a 48-hour schedule card. One time axis shows the retailer's rate periods (off-peak, shoulder, peak with the average rate), the NeoESS battery's own windows (grid charge, feed-in with its power, discharge allowed), what AmpX plans (top-up, export) and the planned battery level.
+- New: the card reads the NeoESS schedule entities by name (charge, discharge and feed-in times, feed-in power, minimum charge, charge cap) and draws the minimum and cap as lines. A window whose switch is off is drawn faint.
+- New: Play sweeps a cursor through the 48 hours and reads out the rate, action, battery level and flows for each half hour. The slider moves the cursor by hand.
+- Motion: the card draws in once. Only transform, opacity and stroke move. Play stops when the tab is hidden or you leave the page, and with reduced motion it steps a slot at a time instead of sweeping.
+- Setup: the InfluxDB mirror is set to the Home Assistant InfluxDB add-on. Enter the add-on login as `user:password` in the AmpX InfluxDB "API token" field.
+
 ## 0.77.8
 
 - New: a Solver row in the Engine readiness card (Energy > Plan) showing the HiGHS version and solve time, or "not installed".
