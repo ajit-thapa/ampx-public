@@ -1,5 +1,10 @@
 # AmpX — changelog
 
+## 0.74.2
+
+- Grid and battery particle paths no longer flicker when power hovers around zero: a path turns round only once power clearly passes the other way (0.1 kW).
+- Tests for the flow card's power reading: W and kW sensors, inverted battery, and the home figure with and without the car.
+
 ## 0.74.1
 
 - 30% more particles everywhere: the flow along every path, the controller rings, and the sparks and core of each orb. Still scaled by live power over capacity.

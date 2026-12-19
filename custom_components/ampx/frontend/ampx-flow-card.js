@@ -167,7 +167,7 @@
         const W = narrow ? 420 : 760, H = narrow ? 660 : 620, R = narrow ? 41 : 60, mx = W / 2, my = narrow ? 332 : 310, gx = narrow ? 56 : 96, ty = narrow ? 86 : 92, hc = narrow ? 24 : 33;
         cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.aspectRatio = `${W}/${H}`;
         ns.L = { W, H, R, hc, bus: [mx, my], pv: [mx, ty], grid: [gx, my], batt: [mx, H - ty], home: [W - gx, my], ev: [W - gx, ty] };
-        ns.pp = [[], [], [], [], []]; ns.acc = [0, 0, 0, 0, 0]; ns.pd = [0, 0, 0, 0, 0];
+        ns.pp = [[], [], [], [], []]; ns.acc = [0, 0, 0, 0, 0]; ns.pd = [0, 0, 0, 0, 0]; ns.hd = [1, 1, 1, 1, 1];
         ns.hp = Array.from({ length: 34 }, () => ({ a: Math.random() * 6.2832, r: Math.random(), w: (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random()), sz: 0.8 + Math.random() * 1.2 }));
         ns.np = [0, 1, 2, 3, 4].map(() => ({
           rim: Array.from({ length: narrow ? 34 : 49 }, () => ({ a: Math.random() * 6.2832, r: Math.random(), w: 0.6 + Math.random() * 0.8, sz: 0.8 + Math.random() * 1.3 })),
@@ -200,10 +200,12 @@
       // pipes: from, to, power, direction (1 = from to to) and colour. All meet at the bus, car hangs off the home.
       const seg = (A, B, ra, rb) => { const dx = B[0] - A[0], dy = B[1] - A[1], l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l; return [[A[0] + ux * ra, A[1] + uy * ra], [B[0] - ux * rb, B[1] - uy * rb]]; };
       const gap = 8;
+      // a pipe turns round only once power clearly passes the other way, so noise around zero cannot keep resetting it
+      const sticky = (i, kw, want) => { if (Math.abs(kw) >= 0.1) ns.hd[i] = want; return ns.hd[i]; };
       const P = [
         { s: seg(pos.pv, bus, R + gap, hOut), kw: Math.abs(cur.pv), cap: CAP.pv, dir: 1, col: K.sun },
-        { s: seg(pos.grid, bus, R + gap, hOut), kw: Math.abs(cur.grid), cap: CAP.grid, dir: cur.grid >= 0 ? 1 : -1, col: gcol },
-        { s: seg(pos.batt, bus, R + gap, hOut), kw: Math.abs(cur.batt), cap: CAP.batt, dir: cur.batt <= 0 ? 1 : -1, col: K.bat },
+        { s: seg(pos.grid, bus, R + gap, hOut), kw: Math.abs(cur.grid), cap: CAP.grid, dir: sticky(1, cur.grid, cur.grid >= 0 ? 1 : -1), col: gcol },
+        { s: seg(pos.batt, bus, R + gap, hOut), kw: Math.abs(cur.batt), cap: CAP.batt, dir: sticky(2, cur.batt, cur.batt <= 0 ? 1 : -1), col: K.bat },
         { s: seg(bus, pos.home, hOut, R + gap), kw: cur.hv, cap: CAP.home, dir: 1, col: K.home },
         { s: seg(pos.home, pos.ev, R + gap, R + gap), kw: Math.abs(cur.ev), cap: CAP.ev, dir: 1, col: K.car },
       ];

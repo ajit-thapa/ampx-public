@@ -62,3 +62,18 @@ test("the orbs are the default picture; shell and classic stay available", async
   await wait(1100);
   assert.equal(a.shadowRoot.querySelector(".socv").textContent.startsWith("63"), true, "gauges update without a rebuild");
 });
+
+test("power readings: W and kW sensors, inverted battery, home with and without the car", async () => {
+  const dom = new JSDOM("<!doctype html><body></body>", { runScripts: "outside-only", pretendToBeVisual: true });
+  const w = dom.window;
+  w.eval(fs.readFileSync(path.join(FRONT, "ampx-flow-card.js"), "utf8"));
+  const mk = (cfg, states) => { const el = w.document.createElement("ampx-flow-card"); w.document.body.append(el); el.setConfig({ pv: "sensor.pv", grid: "sensor.grid", battery: "sensor.b", load: "sensor.l", ev_power: "sensor.ev", style: "classic", ...cfg }); el.hass = { states, themes: { darkMode: false }, callWS: async () => ({}) }; return el; };
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} vs ${b}`);
+  const base = { "sensor.pv": S(0), "sensor.grid": S(0), "sensor.l": S(2), "sensor.ev": S(0) };
+  near(mk({}, { ...base, "sensor.b": S(8000, "W") })._flows().batt, 8);
+  near(mk({}, { ...base, "sensor.b": S(8, "kW") })._flows().batt, 8);
+  near(mk({ battery_invert: true }, { ...base, "sensor.b": S(8) })._flows().batt, -8);
+  assert.equal(mk({}, { ...base, "sensor.b": S(5, "kWh") })._flows().batt, 0, "an energy counter is not power");
+  near(mk({}, { ...base, "sensor.b": S(0), "sensor.ev": S(1.5) })._flows().home, 0.5);
+  near(mk({ load: "sensor.house_load_excl_ev" }, { ...base, "sensor.b": S(0), "sensor.ev": S(1.5), "sensor.house_load_excl_ev": S(2) })._flows().home, 2);
+});
