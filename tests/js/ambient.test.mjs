@@ -74,3 +74,9 @@ test("top bar has one menu, no repeated title, and its items work", async () => 
   el.closeAmbient();
   el.remove(); w.close();
 });
+
+test("page titles under the tabs are visually hidden, kept for screen readers", async () => {
+  const src = fs.readFileSync(path.join(FRONT, "ampx-home.js"), "utf8");
+  for (const id of ["energy .ax-ehead", "weather>", "car>", "bins>"]) assert.ok(src.includes(`#${id}`) || src.includes(`#${id.replace(">", "")}>.page-title`), id);
+  assert.match(src, /clip:rect\(0 0 0 0\)/);
+});

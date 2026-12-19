@@ -1,5 +1,9 @@
 # AmpX — changelog
 
+## 0.77.2
+
+- Energy, Weather, Bins, Car and the other pages no longer repeat their name as a big title under the tabs. The heading stays for screen readers.
+
 ## 0.77.1
 
 - One clean top bar: the repeated "Home" title is gone (the tab already names the page) and the four icons are now one menu button with Dark/Light theme, Ambient screen, Widgets and Settings. Widgets and Settings show for admins only.

@@ -374,6 +374,8 @@ button.tile:active,.tile:has(> .room-hit:active){transform:scale(.982)}
 .activity time{color:var(--muted);font-size:11px;white-space:nowrap}
 .inner{animation:rise .3s ease both}
 .page-title{font-size:clamp(31px,5vw,51px);font-weight:400;letter-spacing:-.075em;line-height:1.05;margin:12px 0 10px}
+/* the tab above already names the page: keep the heading for screen readers only */
+#rooms>.page-title,#climate>.page-title,#heating>.page-title,#weather>.page-title,#security>.page-title,#car>.page-title,#bins>.page-title,#f1>.page-title,#energy .ax-ehead .page-title{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:0}
 .intro{color:var(--muted);margin-bottom:17px}
 .room-banner{position:relative;isolation:isolate;overflow:hidden;border-radius:26px;background:var(--concave);box-shadow:var(--sunken);min-height:136px;padding:20px 200px 20px 24px;margin:12px 0 16px}
 .room-banner .page-title{margin:6px 0 8px}
