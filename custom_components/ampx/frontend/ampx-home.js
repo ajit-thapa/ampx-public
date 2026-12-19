@@ -979,7 +979,8 @@ class AmpxHome extends HTMLElement {
     window.addEventListener('resize',this.onResize);
     this.fromHash(true);
     this.tick();
-    this.clockTimer = setInterval(() => { this.tick(); if (this.ui.page === 'f1') this.queue(); }, 10000);
+    this.watchIdle();
+    this.clockTimer = setInterval(() => { this.tick(); if (this.ui.page === 'f1') this.queue(); this.ambientTick(); }, 10000);
     this.queue();
   }
 
@@ -987,6 +988,8 @@ class AmpxHome extends HTMLElement {
     this.unsubscribeForecast();
     window.removeEventListener('resize',this.onResize);
     clearInterval(this.clockTimer);
+    this.closeAmbient();
+    this.unwatchIdle();
     clearTimeout(this.eventTimer);
     clearTimeout(this.toastTimer);
     window.removeEventListener('popstate',this.onPop);
@@ -1081,6 +1084,8 @@ class AmpxHome extends HTMLElement {
     return {
       hoenx:{title:'Home energy',fields:[e('pv_forecast','PV forecast today','sensor','solar.today',fc),e('pv_today','PV produced today','sensor','day.pv',pvDay),e('ess_soc','Home battery SoC','sensor','battery.soc',bsoc),e('ev_soc','EV SoC','sensor','ev.soc',evsoc),e('used_today','House used today','sensor','day.load',load),t('title','Tile name',null,'')],
         rows:['PV forecast','Produced','Battery','EV','Used','Cost']},
+      display:{title:'Ambient screen',fields:[n('idle_min','Start after idle (0 = only by hand)',10,'min'),n('dim_from','Night dim from',22,'h'),n('dim_to','Night dim until',6,'h'),n('dim_level','Night brightness',30,'%')],
+        rows:['Flow','Bins','Car','Weather']},
       weather:{title:'Weather',fields:[e('weather','Weather entity','weather','weather',{})],rows:['High / low','Rain next 12h','UV · wind','Moon']},
       today:{title:'Solar · today',fields:[e('used','House used today','sensor','day.load',load),e('pv','PV produced today','sensor','day.pv',pvDay),e('fc','PV forecast today','sensor','solar.today',fc),
         e('chg','Battery charged today','sensor','day.charge',{dc:'energy',unit:KWH,re:/batt.*charg(?!.*dis)/i,also:TODAY}),e('dis','Battery discharged today','sensor','day.discharge',{dc:'energy',unit:KWH,re:/batt.*discharg/i,also:TODAY}),
@@ -2298,7 +2303,7 @@ class AmpxHome extends HTMLElement {
     this.shadowRoot.innerHTML = `<style>${AURA_CSS}</style><main class="aura">
       <header class="top"><button class="theme ax-hamenu" data-act="ha-menu" aria-label="Home Assistant menu" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><div class="brand"><span class="brand-mark" aria-hidden="true"></span><span id="brand">Home</span></div>
         <nav class="nav" aria-label="${T('Dashboard views')}"><button data-go="home">${T('Home')}</button><button data-go="energy">${T('Energy')}</button><button data-go="weather" hidden>${T('Weather')}</button><button data-go="bins" hidden>${T('Bins')}</button><button data-go="car" hidden>Car</button><button data-go="rooms">${T('Rooms')}</button><button data-go="climate">${T('Climate')}</button><button data-go="heating" hidden>${T('Heating')}</button><button data-go="security">${T('Security')}</button><button data-go="f1" hidden>F1</button></nav>
-        <div class="top-right"><span class="connection" id="connection"></span><button class="theme ax-settings" data-act="builder" aria-label="Widgets">${icon('rooms')}</button><button class="theme ax-settings" data-act="hub" aria-label="Settings">${icon('settings')}</button><button class="theme" data-act="theme"></button></div>
+        <div class="top-right"><span class="connection" id="connection"></span><button class="theme ax-settings" data-act="ambient" aria-label="Ambient screen">${icon('moon')}</button><button class="theme ax-settings" data-act="builder" aria-label="Widgets">${icon('rooms')}</button><button class="theme ax-settings" data-act="hub" aria-label="Settings">${icon('settings')}</button><button class="theme" data-act="theme"></button></div>
       </header>
       <section id="home"><div class="stage" aria-label="${T('Home status')}"><div class="stage-copy"><span class="date"></span><time class="clock" aria-label="${T('Current time')}"></time><h1 class="headline">${T('Home')}</h1><p id="summary" aria-live="polite"></p></div>
         <div class="orb-zone"><div class="orbit-halo" aria-hidden="true"></div><svg class="orbit" viewBox="0 0 360 360" aria-hidden="true" fill="none" stroke="currentColor" stroke-width=".65">
@@ -2374,6 +2379,78 @@ class AmpxHome extends HTMLElement {
     this.signatures[selector] = value;
     container.innerHTML = value;
     if (key) [...container.querySelectorAll('[data-id]')].find(el => el.dataset.id === key && el.dataset.act === focus.dataset.act && el.dataset.step === focus.dataset.step)?.focus({preventScroll:true});
+  }
+
+  /* ---- Ambient screen: an Echo Show style night-stand view. One shared profile (tile "display") governs
+   * every screen: idle time, night dimming and which parts show. ---- */
+  watchIdle() {
+    this._idleAt = Date.now();
+    this._idleReset ||= () => { this._idleAt = Date.now(); };
+    for (const ev of ['pointerdown', 'keydown', 'touchstart', 'wheel']) window.addEventListener(ev, this._idleReset, {passive: true});
+    if (/[?&#]ambient\b/.test(location.href)) setTimeout(() => this.openAmbient(), 800);   // kiosk: Hearth?ambient opens it at once
+  }
+  unwatchIdle() { for (const ev of ['pointerdown', 'keydown', 'touchstart', 'wheel']) window.removeEventListener(ev, this._idleReset || (() => {})); }
+  ambientCfg() {
+    const c = ((this.uiPrefs || {}).display) || {}, num = (k, d) => (c[k] === undefined || c[k] === '' || !Number.isFinite(Number(c[k]))) ? d : Number(c[k]);
+    return {idle: num('idle_min', 10), from: num('dim_from', 22), to: num('dim_to', 6), level: Math.min(100, Math.max(5, num('dim_level', 30))), hide: c.hide || []};
+  }
+  ambientNight(cfg) { const h = this.hour(); return cfg.from > cfg.to ? (h >= cfg.from || h < cfg.to) : (h >= cfg.from && h < cfg.to); }
+  ambientTick() {
+    this.loadUiPrefs();
+    if (this._amb) { this.drawAmbient(); return; }
+    const cfg = this.ambientCfg();
+    if (cfg.idle > 0 && window.innerWidth >= 700 && !document.hidden && this._hass && Date.now() - (this._idleAt || 0) > cfg.idle * 60000) this.openAmbient();
+  }
+  openAmbient() {
+    if (this._amb || !this.root) return;
+    const el = document.createElement('div');
+    el.className = 'ax-amb';
+    el.innerHTML = `<style>
+.ax-amb{position:fixed;inset:0;z-index:50;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:4vmin;padding:5vmin;background:var(--base);color:var(--ink);font-family:'Inter Tight',system-ui,sans-serif;transition:filter 1.2s,opacity .4s;cursor:pointer;overflow:hidden}
+.ax-amb .amb-l{display:flex;flex-direction:column;justify-content:center;gap:2vmin;min-width:0}
+.ax-amb .amb-time{font-size:min(22vw,30vh);font-weight:300;line-height:.9;letter-spacing:-.04em}
+.ax-amb .amb-date{font-size:max(2.4vmin,16px);color:var(--muted)}
+.ax-amb .amb-chips{display:flex;flex-wrap:wrap;gap:1.4vmin;margin-top:1vmin}
+.ax-amb .amb-chip{display:flex;align-items:center;gap:1vmin;padding:1.2vmin 2vmin;border-radius:99px;background:var(--convex);box-shadow:var(--raised-xs);font-size:max(2.2vmin,14px);white-space:nowrap}
+.ax-amb .amb-chip svg{width:2.6vmin;height:2.6vmin;min-width:16px;min-height:16px}
+.ax-amb .amb-chip .bin-dot svg{width:2.4vmin;height:2.4vmin}
+.ax-amb .amb-r{display:flex;align-items:center;justify-content:center;min-width:0}
+.ax-amb .amb-r ampx-flow-card{width:100%}
+@media(max-width:900px),(max-aspect-ratio:1/1){.ax-amb{grid-template-columns:1fr;grid-template-rows:auto 1fr}.ax-amb .amb-time{font-size:min(28vw,18vh)}}
+@media(prefers-reduced-motion:reduce){.ax-amb{transition:none}}
+</style><div class="amb-l"><div class="amb-time"></div><div class="amb-date"></div><div class="amb-chips"></div></div><div class="amb-r"></div>`;
+    el.addEventListener('click', ev => { ev.stopPropagation(); this.closeAmbient(); });
+    this.root.appendChild(el);
+    this._amb = el;
+    this._ambCfgSig = '';
+    this.drawAmbient();
+  }
+  closeAmbient() {
+    if (!this._amb) return;
+    this._amb.remove(); this._amb = null; this._idleAt = Date.now();
+  }
+  drawAmbient() {
+    const el = this._amb; if (!el) return;
+    const cfg = this.ambientCfg(), now = new Date(), tz = this._hass?.config?.time_zone;
+    el.style.filter = this.ambientNight(cfg) ? `brightness(${cfg.level}%)` : '';
+    el.querySelector('.amb-time').textContent = new Intl.DateTimeFormat(loc(), {hour: '2-digit', minute: '2-digit', hour12: false, timeZone: tz}).format(now);
+    el.querySelector('.amb-date').textContent = new Intl.DateTimeFormat(loc(), {weekday: 'long', day: 'numeric', month: 'long', timeZone: tz}).format(now);
+    const chips = [], on = r => !cfg.hide.includes(r);
+    if (on('Weather')) { const w = this.weatherRow(); if (w) chips.push(`${icon('weather')}${escapeHTML(this.stateText(w))}`); }
+    if (on('Bins')) { const b = this.tabVisible('bins') ? this.binCollections()[0] : null; if (b && b.n <= 2) chips.push(`${this.binDots(b.bins)}${T(b.n === 0 ? 'Today' : b.n === 1 ? 'Tomorrow' : 'In 2 days')} · ${escapeHTML(this.binWhat(b.bins))}`); }
+    if (on('Car')) { const id = this.profileAt('ev.soc'), st = id && this._hass?.states?.[id]; if (st && Number.isFinite(Number(st.state))) chips.push(`${icon('bolt')}${escapeHTML(String(this.ampx()?.profile?.names?.ev || 'Car'))} ${Math.round(Number(st.state))}%`); }
+    const box = el.querySelector('.amb-chips'), html = chips.map(c => `<span class="amb-chip">${c}</span>`).join('');
+    if (box.__html !== html) { box.innerHTML = html; box.__html = html; }
+    const right = el.querySelector('.amb-r');
+    if (on('Flow') && this.ampx() && customElements.get('ampx-flow-card')) {
+      let card = right.querySelector('ampx-flow-card');
+      if (!card) { card = document.createElement('ampx-flow-card'); right.appendChild(card); }
+      const saved = {...(((this.uiPrefs || {}).flow) || {})}; delete saved.hide;
+      ['grid_invert', 'battery_invert'].forEach(k => { if (k in saved) saved[k] = !!Number(saved[k]); });
+      const conf = {...saved, embedded: true, side: false}, sig = JSON.stringify(conf);
+      if (this._ambCfgSig !== sig) { card.setConfig(conf); this._ambCfgSig = sig; }
+      card.hass = this._hass;
+    } else right.innerHTML = '';
   }
 
   tick() {
@@ -3782,6 +3859,7 @@ class AmpxHome extends HTMLElement {
     if (act && act.startsWith('gd-')) { void this.guardAct(act, button); return; }
     if (act === 'evt-start' || act === 'evt-stop') { void this.evTimer(act === 'evt-start' ? 'start' : 'stop'); return; }
     if (act === 'setup') { this.openSetup(); return; }
+    if (act === 'ambient') { this.openAmbient(); return; }
     if (act === 'flow-reset') { void this.resetFlowOverrides(); return; }
     if (act === 'setup-check') { void this.setupCheck(); return; }
     if (act === 'setup-pick') { void this.setupPick(button.dataset.k, button.dataset.id); return; }

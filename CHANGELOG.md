@@ -1,5 +1,10 @@
 # AmpX — changelog
 
+## 0.77.0
+
+- Hearth ambient screen (Echo Show style): a big clock and date, live energy flow, weather, bin day and the car's charge. Open it with the moon button in the top bar, open the panel with `#ambient` or `?ambient` in the address for a wall tablet or TV, or let it start after idle time (screens 700 px or wider).
+- One shared setting for every screen: Settings > Ambient screen sets the idle time, the night dim hours and brightness, and which parts show. The phone, wall tablet and TV all follow it. Tap anywhere to wake.
+
 ## 0.76.1
 
 - The home panel and its AI assistant are now called Hearth (was named after the project it grew from). The MIT credit to the original project stays in the source.
