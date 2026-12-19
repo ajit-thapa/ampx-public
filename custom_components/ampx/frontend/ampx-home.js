@@ -455,6 +455,9 @@ button.tile:active,.tile:has(> .room-hit:active){transform:scale(.982)}
 .modes .preset small{display:block;color:var(--muted);font-size:11px;font-weight:400}
 .big-value{font-size:clamp(26px,3.2vw,36px);font-weight:520;letter-spacing:-.03em;line-height:1.05}
 
+.ax-menuwrap{position:relative}.ax-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:30;min-width:210px;padding:8px;border-radius:18px;background:var(--base);border:1px solid var(--edge);box-shadow:var(--raised);display:grid;gap:2px}
+.ax-menu[hidden],.ax-menu button[hidden]{display:none}.ax-adm{display:contents}.ax-menu button{display:flex;align-items:center;gap:12px;padding:11px 12px;border:0;border-radius:12px;background:none;color:var(--ink);font:inherit;font-size:14.5px;cursor:pointer;text-align:left}
+.ax-menu button:hover,.ax-menu button:focus-visible{background:var(--low)}.ax-menu svg{width:18px;height:18px;color:var(--symbol);flex:none}
 /* ---------- top bar: scrolls when there are many tabs; the theme button stays visible ---------- */
 .top{min-width:0}
 .brand,.top-right{flex:none}
@@ -2301,9 +2304,10 @@ class AmpxHome extends HTMLElement {
 
   mount() {
     this.shadowRoot.innerHTML = `<style>${AURA_CSS}</style><main class="aura">
-      <header class="top"><button class="theme ax-hamenu" data-act="ha-menu" aria-label="Home Assistant menu" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><div class="brand"><span class="brand-mark" aria-hidden="true"></span><span id="brand">Home</span></div>
+      <header class="top"><button class="theme ax-hamenu" data-act="ha-menu" aria-label="Home Assistant menu" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><div class="brand" aria-label="Hearth"><span class="brand-mark" aria-hidden="true"></span><span id="brand" hidden></span></div>
         <nav class="nav" aria-label="${T('Dashboard views')}"><button data-go="home">${T('Home')}</button><button data-go="energy">${T('Energy')}</button><button data-go="weather" hidden>${T('Weather')}</button><button data-go="bins" hidden>${T('Bins')}</button><button data-go="car" hidden>Car</button><button data-go="rooms">${T('Rooms')}</button><button data-go="climate">${T('Climate')}</button><button data-go="heating" hidden>${T('Heating')}</button><button data-go="security">${T('Security')}</button><button data-go="f1" hidden>F1</button></nav>
-        <div class="top-right"><span class="connection" id="connection"></span><button class="theme ax-settings" data-act="ambient" aria-label="Ambient screen">${icon('moon')}</button><button class="theme ax-settings" data-act="builder" aria-label="Widgets">${icon('rooms')}</button><button class="theme ax-settings" data-act="hub" aria-label="Settings">${icon('settings')}</button><button class="theme" data-act="theme"></button></div>
+        <div class="top-right"><span class="connection" id="connection"></span><div class="ax-menuwrap"><button class="theme" data-act="menu" aria-label="Menu" aria-haspopup="true" aria-expanded="false">${icon('settings')}</button>
+          <div class="ax-menu" role="menu" hidden><button role="menuitem" data-act="theme"><span class="mi"></span><span class="ml"></span></button><button role="menuitem" data-act="ambient">${icon('moon')}<span class="ml">${T('Ambient screen')}</span></button><span class="ax-adm"><button role="menuitem" data-act="builder">${icon('rooms')}<span class="ml">${T('Widgets')}</span></button><button role="menuitem" data-act="hub">${icon('settings')}<span class="ml">${T('Settings')}</span></button></span></div></div></div>
       </header>
       <section id="home"><div class="stage" aria-label="${T('Home status')}"><div class="stage-copy"><span class="date"></span><time class="clock" aria-label="${T('Current time')}"></time><h1 class="headline">${T('Home')}</h1><p id="summary" aria-live="polite"></p></div>
         <div class="orb-zone"><div class="orbit-halo" aria-hidden="true"></div><svg class="orbit" viewBox="0 0 360 360" aria-hidden="true" fill="none" stroke="currentColor" stroke-width=".65">
@@ -2383,6 +2387,17 @@ class AmpxHome extends HTMLElement {
 
   /* ---- Ambient screen: an Echo Show style night-stand view. One shared profile (tile "display") governs
    * every screen: idle time, night dimming and which parts show. ---- */
+  // The one top-bar menu: theme, ambient screen, widgets and settings (the last two for admins).
+  toggleMenu(open) {
+    const menu = this.$('.ax-menu'), btn = this.$('[data-act=menu]'); if (!menu) return;
+    const want = open === undefined ? menu.hidden : open;
+    menu.hidden = !want; btn?.setAttribute('aria-expanded', String(want));
+    const adm = this._hass?.user?.is_admin !== false; menu.querySelectorAll('.ax-adm button').forEach(b => { b.hidden = !adm; });
+    if (want) {
+      this._menuOff ||= ev => { if (!ev.composedPath().some(n => n.classList?.contains('ax-menuwrap'))) this.toggleMenu(false); };
+      setTimeout(() => document.addEventListener('pointerdown', this._menuOff), 0);
+    } else document.removeEventListener('pointerdown', this._menuOff || (() => {}));
+  }
   watchIdle() {
     this._idleAt = Date.now();
     this._idleReset ||= () => { this._idleAt = Date.now(); };
@@ -2977,8 +2992,8 @@ class AmpxHome extends HTMLElement {
     const online = Boolean(this._hass && this._hass.connected !== false);
     this.$('#connection').toggleAttribute('data-offline',!online);
     this.setHTML('#connection',`<span class="led"></span>${T(this.config?.demo ? 'Demo data' : online ? 'Connected to HA' : 'Offline')}`);
-    this.setHTML('[data-act=theme]',icon(this.theme === 'dark' ? 'sun' : 'moon'));
-    this.$('[data-act=theme]').setAttribute('aria-label',T(this.theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'));
+    this.setHTML('[data-act=theme] .mi',icon(this.theme === 'dark' ? 'sun' : 'moon'));
+    this.setHTML('[data-act=theme] .ml',T(this.theme === 'dark' ? 'Light theme' : 'Dark theme'));
     const tab = page === 'room' ? 'rooms' : page;
     this.shadowRoot.querySelectorAll('.nav [data-go]').forEach(button=>button.dataset.go === tab ? button.setAttribute('aria-current','page') : button.removeAttribute('aria-current'));
     for (const section of ['home','rooms','room','climate','heating','weather','energy','security','bins','car','f1','settings']) this.$(`#${section}`).hidden = section !== page;
@@ -3859,6 +3874,8 @@ class AmpxHome extends HTMLElement {
     if (act && act.startsWith('gd-')) { void this.guardAct(act, button); return; }
     if (act === 'evt-start' || act === 'evt-stop') { void this.evTimer(act === 'evt-start' ? 'start' : 'stop'); return; }
     if (act === 'setup') { this.openSetup(); return; }
+    if (act === 'menu') { this.toggleMenu(); return; }
+    if (act && act !== 'menu' && ['ambient','builder','hub','theme'].includes(act) && button.closest('.ax-menu')) this.toggleMenu(false);
     if (act === 'ambient') { this.openAmbient(); return; }
     if (act === 'flow-reset') { void this.resetFlowOverrides(); return; }
     if (act === 'setup-check') { void this.setupCheck(); return; }

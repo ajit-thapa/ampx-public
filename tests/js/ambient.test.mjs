@@ -57,3 +57,20 @@ test("ambient settings come from the one shared profile: night dim and idle star
   assert.match(el.shadowRoot.querySelector(".amb-chips").textContent, /sunny/i);
   el.remove(); w.close();
 });
+
+test("top bar has one menu, no repeated title, and its items work", async () => {
+  const { w, el } = await boot();
+  const root = el.shadowRoot;
+  assert.equal(root.querySelectorAll(".top-right > .theme, .top-right button.theme").length, 1, "one button in the top bar");
+  assert.equal(root.querySelector("#brand").hidden, true, "no second Home title");
+  const menu = root.querySelector(".ax-menu");
+  assert.equal(menu.hidden, true);
+  root.querySelector("[data-act=menu]").click();
+  assert.equal(menu.hidden, false);
+  assert.deepEqual([...menu.querySelectorAll("button")].map((b) => b.dataset.act), ["theme", "ambient", "builder", "hub"]);
+  root.querySelector(".ax-menu [data-act=ambient]").click();
+  assert.equal(menu.hidden, true, "menu closes on a choice");
+  assert.ok(root.querySelector(".ax-amb"), "ambient opened from the menu");
+  el.closeAmbient();
+  el.remove(); w.close();
+});

@@ -1,5 +1,9 @@
 # AmpX — changelog
 
+## 0.77.1
+
+- One clean top bar: the repeated "Home" title is gone (the tab already names the page) and the four icons are now one menu button with Dark/Light theme, Ambient screen, Widgets and Settings. Widgets and Settings show for admins only.
+
 ## 0.77.0
 
 - Hearth ambient screen (Echo Show style): a big clock and date, live energy flow, weather, bin day and the car's charge. Open it with the moon button in the top bar, open the panel with `#ambient` or `?ambient` in the address for a wall tablet or TV, or let it start after idle time (screens 700 px or wider).
