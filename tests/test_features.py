@@ -126,6 +126,27 @@ async def test_security_check(hass: HomeAssistant):
     assert len(out["issues"]) == 2
 
 
+async def test_security_check_flags_an_unlocked_car(hass: HomeAssistant):
+    brain = await _setup(hass)
+    hass.states.async_set("binary_sensor.sl7_locked", "off", {"device_class": "lock", "friendly_name": "SL7 Locked"})
+    assert brain.security.check()["ok"], "locked car is fine"
+    hass.states.async_set("binary_sensor.sl7_locked", "on", {"device_class": "lock", "friendly_name": "SL7 Locked"})
+    result = brain.security.check()
+    assert result["issues"] == ["SL7 is unlocked"]
+    assert "SL7 is unlocked" in brain.briefing.build(sections=["security"])
+
+
+@freeze_time("2026-11-10 02:00:00")
+async def test_night_watch_alerts_when_the_car_is_left_unlocked(hass: HomeAssistant):
+    pushes = async_mock_service(hass, "notify", "send_message")
+    hass.states.async_set("notify.mobile_app_phone", "unknown")
+    hass.states.async_set("binary_sensor.sl7_locked", "off", {"device_class": "lock", "friendly_name": "SL7 Locked"})
+    await _setup(hass, night_start="00:00:00", night_end="23:59:59", quiet_start="00:00:00", quiet_end="00:00:00")
+    hass.states.async_set("binary_sensor.sl7_locked", "on", {"device_class": "lock", "friendly_name": "SL7 Locked"})
+    await hass.async_block_till_done()
+    assert len(pushes) == 1 and "SL7 is unlocked" in pushes[0].data["message"]
+
+
 # A fixed night instant, so the night window and the alert don't depend on the wall clock
 # (the test flaked near local midnight when real "now" fell in the window's dead second).
 @freeze_time("2026-11-10 02:00:00")

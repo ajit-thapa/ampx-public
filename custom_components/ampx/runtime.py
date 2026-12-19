@@ -26,7 +26,7 @@ from homeassistant.helpers.event import (
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from . import advisor, ladder
+from . import advisor, ladder, sensor_check
 from . import alerts as alerts_mod
 from . import orb as orb_mod
 from .autopilot import Autopilot
@@ -1017,6 +1017,12 @@ class AmpX:
             if st and st.state not in ("unavailable", "unknown") and not st.state.lower().startswith("normal") and held(eid):
                 name = o.get(CONF_NAME_BATTERY) or "The battery"
                 out.append(f"{name} is in {st.state} mode, not following its own schedule")
+        # two sensors that look like the same thing but disagree for a while: say which, with the numbers
+        states = list(self.hass.states.async_all("sensor"))
+        names = {st.entity_id: st.attributes.get("friendly_name", st.entity_id) for st in states}
+        for item in sensor_check.disagreements(states, o, skip=tuple(ignore)):
+            if held(f"rival:{item[2]}:{item[3]}"):
+                out.append(sensor_check.describe(item, names))
         for gone in set(self._watch_since) - watching:
             del self._watch_since[gone]
         return out

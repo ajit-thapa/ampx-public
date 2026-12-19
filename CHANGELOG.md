@@ -1,5 +1,10 @@
 # AmpX — changelog
 
+## 0.75.0
+
+- Daily summary and night watch now include a car or lock exposed as a "lock" binary sensor (for example the BYD SL7): an unlocked car is named in the security section of the briefing, and at night AmpX alerts when it becomes unlocked.
+- Setup self-check: if the battery, grid or solar sensor AmpX reads disagrees with another sensor that looks like the same thing (for example a cloud and a local battery sensor), AmpX raises a house-health item naming both with their kW and where to change it. The car's own battery is never counted as a rival.
+
 ## 0.74.2
 
 - Grid and battery particle paths no longer flicker when power hovers around zero: a path turns round only once power clearly passes the other way (0.1 kW).

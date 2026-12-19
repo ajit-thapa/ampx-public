@@ -17,12 +17,23 @@ from .feature import Feature
 from .gate import in_quiet_hours, parse_time
 
 OPENING_CLASSES = {"door", "window", "garage_door", "opening"}
+# A binary sensor of class "lock" is on when UNLOCKED (a car, a smart lock that is not a lock entity)
+LOCK_CLASS = "lock"
 COVER_CLASSES = {"garage", "gate", "door"}
 COOLDOWN = timedelta(minutes=5)
 
 
 def friendly(state) -> str:
     return state.attributes.get("friendly_name", state.entity_id)
+
+
+def lock_name(state) -> str:
+    """\"SL7 Locked\" as the sensor is called reads as \"SL7\" in a sentence about it being unlocked."""
+    name = friendly(state)
+    for tail in (" locked", " lock", " door lock"):
+        if name.lower().endswith(tail) and len(name) > len(tail):
+            return name[: -len(tail)]
+    return name
 
 
 class Security(Feature):
@@ -36,7 +47,7 @@ class Security(Feature):
         return [
             s.entity_id
             for s in self.hass.states.async_all("binary_sensor")
-            if s.attributes.get("device_class") in OPENING_CLASSES
+            if s.attributes.get("device_class") in OPENING_CLASSES | {LOCK_CLASS}
         ]
 
     def is_night(self, now: datetime | None = None) -> bool:
@@ -84,7 +95,10 @@ class Security(Feature):
             return
         self._last[new.entity_id] = now
         self.brain.record("alerts")
-        text = f"Warning. {friendly(new)} opened at {now.strftime('%-I:%M %p')}."
+        if new.attributes.get("device_class") == LOCK_CLASS:
+            text = f"Warning. {lock_name(new)} is unlocked as of {now.strftime('%-I:%M %p')}."
+        else:
+            text = f"Warning. {friendly(new)} opened at {now.strftime('%-I:%M %p')}."
         self.brain.log("night_watch", text)
         await self.brain.speaker.say(text, urgent=True, push=True)
 
@@ -92,8 +106,12 @@ class Security(Feature):
         """Read-only sweep of everything that should normally be shut or locked."""
         issues: list[str] = []
         for s in self.hass.states.async_all("binary_sensor"):
-            if s.attributes.get("device_class") in OPENING_CLASSES and s.state == "on":
+            if s.state != "on":
+                continue
+            if s.attributes.get("device_class") in OPENING_CLASSES:
                 issues.append(f"{friendly(s)} is open")
+            elif s.attributes.get("device_class") == LOCK_CLASS:
+                issues.append(f"{lock_name(s)} is unlocked")
         for s in self.hass.states.async_all("cover"):
             if s.attributes.get("device_class") in COVER_CLASSES and s.state in ("open", "opening"):
                 issues.append(f"{friendly(s)} is open")
