@@ -131,17 +131,27 @@
       ns.bg = null; ns.pp = null; ns.narrow = null; ns.cur = ns.cur || null;
       ns.parts = parts; ns.use = n;
       // colours come from the card, so the picture follows the theme (and the Hearth palette when embedded)
-      const cs = typeof getComputedStyle === "function" ? getComputedStyle(cv) : null, tok = (k, d) => (cs && cs.getPropertyValue(k).trim()) || d;
-      const dk = this._dark();
-      ns.dark = dk; ns.ink = tok("--tx", dk ? "#ECEEF2" : "#1E2229"); ns.mu = tok("--mu", dk ? "#99A0AD" : "#6B7280");
+      this._nColors(ns);
       this._reduce = !!(typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
       this._nRun();
+    }
+    /* Text and glow colours follow the card's palette. Read again every second, because Hearth can switch
+     * Dark/Light without any data change, and the canvas would keep the old ink (white on white). */
+    _nColors(ns) {
+      const cs = typeof getComputedStyle === "function" && this._cv ? getComputedStyle(this._cv) : null, tok = (k, d) => (cs && cs.getPropertyValue(k).trim()) || d;
+      let dk = this._dark();
+      if (this._cfg.embedded && cs) { // inside Hearth the panel's own theme decides, not Home Assistant's
+        const m = /^#([0-9a-f]{6})/i.exec(tok("--tx", "")) ; // light ink = dark surface
+        if (m) { const n = parseInt(m[1], 16); dk = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) > 140; }
+      }
+      ns.dark = dk; ns.ink = tok("--tx", dk ? "#ECEEF2" : "#1E2229"); ns.mu = tok("--mu", dk ? "#99A0AD" : "#6B7280");
+      ns.colAt = typeof performance !== "undefined" ? performance.now() : 0;
     }
     _nRun() {
       if (!this._ctx || this._raf) return;
       if (this._reduce) { this._nFrame(performance.now(), true); return; } // one still frame
       if (this._off) return;
-      const tick = ts => { this._raf = requestAnimationFrame(tick); this._nFrame(ts); };
+      const tick = ts => { this._raf = requestAnimationFrame(tick); if (this._ns && ts - (this._ns.colAt || 0) > 1000) this._nColors(this._ns); this._nFrame(ts); };
       this._raf = requestAnimationFrame(tick);
     }
     _nStop() { if (this._raf) { cancelAnimationFrame(this._raf); this._raf = 0; } if (this._ns) this._ns.last = 0; }

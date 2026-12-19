@@ -1,5 +1,9 @@
 # AmpX — changelog
 
+## 0.77.6
+
+- Fixed: the energy flow's text could turn white on a white card (or dark on dark) after switching Dark/Light. The flow now re-reads the panel's colours every second, and inside Hearth it follows Hearth's theme instead of Home Assistant's.
+
 ## 0.77.5
 
 - The name Aura domu and Domu is gone from the panel, code, docs and changelog. The panel is Hearth everywhere.
