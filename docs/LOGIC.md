@@ -46,6 +46,7 @@ Register a new feature in `runtime.features` and in `__init__`. Current features
 - `tariff.py` — plan periods (peak/shoulder/off-peak, FiT), current rate, windows, seasons
 - `energy.py` — the energy snapshot: PV (corrected), battery, grid, load, budget, runtime; summary string
 - `planner.py` — 48h half-hourly plan rows (self-use / export / top-up), cost vs baseline, savings
+- `optimizer_lp.py` — exact HiGHS schedule, shadow only (not used for dispatch); `probe()` installs and checks the solver
 - `optimizer.py` — built-in optimiser (option `mpc_enabled`, off by default). Dynamic programming over stored energy finds the cheapest charge and discharge path for the tariff, load and solar forecast, then turns it into the same top-up / floor / start plan the rules use, so the autopilot dispatches it through the same guards. It is checked against the rules plans on the same forecast and never picks a dearer one. Pure Python, no solver to install. If it raises, the rules plan is used.
 - `autopilot.py` + `autopilot_rules.py` — decisions (export/top-up windows); respects observe-only and whether AmpX (vs the inverter) is the engine
 - `solar.py` (pure) + `solar_feature.py` — self-tuning solar forecast: median(actual/forecast) scale factor, blend of Solcast + Helios, accuracy (MAPE); seeded from recorder history via `ampx/solar_seed`

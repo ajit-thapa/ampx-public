@@ -7,7 +7,7 @@ from typing import Any
 
 from homeassistant.helpers.event import async_track_time_change
 
-from . import backtest, optimizer, readiness
+from . import backtest, optimizer, optimizer_lp, readiness
 from . import tariff as tariff_mod
 from .feature import Feature
 
@@ -18,6 +18,7 @@ class Readiness(Feature):
     def __init__(self, brain) -> None:
         super().__init__(brain)
         self.backtest: dict[str, Any] | None = None
+        self.solver: dict[str, Any] | None = None  # HiGHS install check, see optimizer_lp.probe
 
     def load(self, data) -> None:
         self.backtest = (data or {}).get("backtest")
@@ -27,6 +28,10 @@ class Readiness(Feature):
 
     async def start(self) -> None:
         self._unsubs.append(async_track_time_change(self.hass, self._nightly, hour=3, minute=30, second=0))
+        self.hass.async_create_background_task(self._check_solver(), "ampx solver check")
+
+    async def _check_solver(self) -> None:
+        self.solver = await optimizer_lp.probe(self.hass)
 
     async def _nightly(self, _now=None) -> None:
         energy = self.brain.energy
@@ -60,4 +65,4 @@ class Readiness(Feature):
             mpc_beats_rules_pct=bt.get("mpc_beats_rules_pct"),
             soc_min_violations=bt.get("soc_min_violations"),
         )
-        return {**res, "state": readiness.state(res), "backtest": self.backtest}
+        return {**res, "state": readiness.state(res), "solver": self.solver, "backtest": self.backtest}

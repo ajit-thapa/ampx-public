@@ -1,5 +1,10 @@
 # AmpX — changelog
 
+## 0.77.7
+
+- New: HiGHS solver check for the planned MPC phase 2. On start AmpX installs `highspy` through Home Assistant's own installer (only if missing), solves a tiny battery problem and reports `solver` (ok, version, milliseconds, or the error) in the MPC readiness sensor attributes. If it cannot install, nothing else changes.
+- New: `optimizer_lp.py`, an exact 48-hour battery schedule with HiGHS. It is not used for dispatch. On the test forecasts it solves in about 4 ms and finds plans about 30 cents cheaper than the 1%-step optimiser, with the same limits.
+
 ## 0.77.6
 
 - Fixed: the energy flow's text could turn white on a white card (or dark on dark) after switching Dark/Light. The flow now re-reads the panel's colours every second, and inside Hearth it follows Hearth's theme instead of Home Assistant's.

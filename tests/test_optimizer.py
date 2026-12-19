@@ -108,3 +108,63 @@ def test_schedule_is_fast_enough_for_the_event_loop(steps):
     t = time.perf_counter()
     optimizer.schedule(slots, load, pv, 50.0, BatterySpec(), steps=steps)
     assert time.perf_counter() - t < 2.0
+
+
+def _lp_args(args):
+    now, tariff, soc, spec, shape, left, tomorrow = args
+    slots, load, pv = optimizer._inputs(now, tariff, shape, left, tomorrow)
+    return slots, load, pv, soc, spec
+
+
+def test_lp_solver_matches_or_beats_the_dp_on_the_same_forecast():
+    pytest.importorskip("highspy")
+    from custom_components.ampx import optimizer_lp
+
+    assert optimizer_lp.available()
+    for args in _cases(15, seed=11):
+        a = _lp_args(args)
+        dp, lp = optimizer.schedule(*a), optimizer_lp.schedule(*a)
+        # continuous power can only do as well or better than 1% steps; the DP is within a few cents
+        assert lp["cost"] <= dp["cost"] + 0.5
+        # re-score the LP's own battery path with the DP's slot cost: the solver must not be exploiting its model
+        slots, load, pv, _soc, spec = a
+        again = sum(optimizer._slot_cost(load[i] - pv[i], ac, slots[i][1], slots[i][2], slots[i][3], spec)[0]
+                    for i, ac in enumerate(lp["ac"])) - lp["end_value_c"]
+        again -= optimizer.HOUSE_RULE_PENALTY_C * lp["house_grid"] * spec.house_rule  # reported cost leaves the penalty out
+        assert again == pytest.approx(lp["cost"], abs=0.5)
+        assert min(lp["levels"]) >= min(args[3].reserve_pct, args[2]) - 0.01
+        assert max(lp["levels"]) <= 100.01
+
+
+def test_lp_solver_is_fast():
+    pytest.importorskip("highspy")
+    import time
+
+    from custom_components.ampx import optimizer_lp
+
+    a = _lp_args(next(iter(_cases(1))))
+    t = time.perf_counter()
+    optimizer_lp.schedule(*a)
+    assert time.perf_counter() - t < 0.5
+
+
+async def test_solver_probe_reports_ok_and_never_raises(monkeypatch):
+    pytest.importorskip("highspy")
+    from custom_components.ampx import optimizer_lp
+
+    out = await optimizer_lp.probe(_Hass())
+    assert out["ok"] and out["version"] and out["ms"] < 500
+
+    monkeypatch.setattr(optimizer_lp, "available", lambda: False)
+
+    class Boom(_Hass):
+        pass
+
+    # no solver and no way to install it: a plain "not ok" answer, AmpX carries on
+    out = await optimizer_lp.probe(Boom())
+    assert out["ok"] is False and "error" in out
+
+
+class _Hass:
+    async def async_add_executor_job(self, fn, *a):
+        return fn(*a)
