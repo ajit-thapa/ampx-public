@@ -40,7 +40,8 @@ CONF_GW_PROMPT = "gateway_prompt"
 CONF_GW_STREAM = "gateway_stream"
 CONF_GW_TEMPERATURE = "gateway_temperature"
 CONF_GW_STRUCTURED = "gateway_structured"
-GATEWAY_KEYS = (CONF_GW_URL, CONF_GW_KEY, CONF_GW_VERIFY, CONF_GW_TIMEOUT, CONF_GW_MODEL, CONF_GW_TASK_MODEL,
+CONF_GW_PROVIDER = "gateway_provider"  # preset that filled the URL: custom | openrouter | openai | ...
+GATEWAY_KEYS = (CONF_GW_PROVIDER, CONF_GW_URL, CONF_GW_KEY, CONF_GW_VERIFY, CONF_GW_TIMEOUT, CONF_GW_MODEL, CONF_GW_TASK_MODEL,
                 CONF_GW_LLM_API, CONF_GW_PROMPT, CONF_GW_STREAM, CONF_GW_TEMPERATURE, CONF_GW_STRUCTURED)
 CONF_AS_STYLE = "assistant_style"  # brief | normal | detailed
 CONF_MUTE_PUSH = "mute_push"  # notification categories that are not pushed to the phone
@@ -283,6 +284,7 @@ DEFAULTS: dict[str, object] = {
     CONF_GW_STREAM: True,
     CONF_GW_TEMPERATURE: None,
     CONF_GW_STRUCTURED: "auto",
+    CONF_GW_PROVIDER: "custom",
     CONF_AS_STYLE: "brief",
     CONF_AS_NOTES: "",
     CONF_MUTE_PUSH: [],

@@ -1,5 +1,12 @@
 # AmpX — changelog
 
+## 0.76.0
+
+- AI assistant setup: pick your AI provider (OpenRouter, OpenAI, Google, Groq, Mistral, DeepSeek, NVIDIA, Ollama, LM Studio or Other) and AmpX fills in the address. The API key box says where to get a key.
+- AI auto-link: if you choose no agent and have none in AmpX's own AI settings, AmpX uses an AI conversation or AI task already installed in Home Assistant. Choosing an agent always wins.
+- The panel warns when the energy flow tile shows a different sensor than your AmpX setup (for example a saved override), with a "Use my setup" button to reset it.
+- "Check my setup" in Home setup: shows what AmpX reads for solar, grid and battery with live kW, and swaps to another fitting sensor in one tap.
+
 ## 0.75.0
 
 - Daily summary and night watch now include a car or lock exposed as a "lock" binary sensor (for example the BYD SL7): an unlocked car is named in the security section of the briefing, and at night AmpX alerts when it becomes unlocked.

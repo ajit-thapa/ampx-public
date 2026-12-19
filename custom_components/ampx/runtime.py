@@ -26,7 +26,7 @@ from homeassistant.helpers.event import (
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from . import advisor, ladder, sensor_check
+from . import advisor, ai_providers, ladder, sensor_check
 from . import alerts as alerts_mod
 from . import orb as orb_mod
 from .autopilot import Autopilot
@@ -356,7 +356,7 @@ class AmpX:
             return c["data"]
         ctx = self._orb_context(vibe)
         data = None
-        if (self.gateway or self.opts.get(CONF_AGENT) or self.gateway_agent) and self.ai_allowed():
+        if (self.gateway or self.agent_id()) and self.ai_allowed():
             try:
                 text = ""
                 if self.gateway:
@@ -399,7 +399,7 @@ class AmpX:
                     r = await self.gateway.async_chat({"model": self.opts.get(CONF_GW_MODEL) or "auto", "temperature": 0.7, "max_tokens": 160,
                                                        "messages": [{"role": "system", "content": orb_mod.BINS_SYSTEM}, {"role": "user", "content": ctx}]})
                     text = ((r.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
-                elif self.opts.get(CONF_AGENT) or self.gateway_agent:
+                elif self.agent_id():
                     text = await self.ask_agent(orb_mod.BINS_SYSTEM + "\n\n" + ctx)
             except Exception as err:
                 _LOGGER.debug("Bin note failed: %s", err)
@@ -417,10 +417,17 @@ class AmpX:
                   + "\n\nAnswer briefly and practically, with times and numbers where useful.\nQuestion: " + question.strip()[:500])
         return await self.ask_agent(prompt) or "I could not get an answer just now."
 
+    def agent_id(self) -> str | None:
+        """The chosen agent, else AmpX's own gateway agent, else an AI agent already installed in Home Assistant."""
+        return self.opts.get(CONF_AGENT) or self.gateway_agent or ai_providers.auto_agent(self.hass)
+
+    def task_id(self) -> str | None:
+        return self.opts.get(CONF_AI_TASK) or self.gateway_task or ai_providers.auto_task(self.hass)
+
     async def ask_agent(self, prompt: str) -> str:
         data: dict[str, Any] = {"text": prompt}
-        # The chosen agent wins; otherwise AmpX's own gateway agent; otherwise HA's default.
-        if agent := self.opts.get(CONF_AGENT) or self.gateway_agent:
+        # The chosen agent wins; otherwise AmpX's own gateway agent; otherwise one already installed; otherwise HA's default.
+        if agent := self.agent_id():
             data["agent_id"] = agent
         result = await self.hass.services.async_call(
             "conversation", "process", data, blocking=True, return_response=True
@@ -432,7 +439,7 @@ class AmpX:
 
     async def look(self, camera: str, question: str | None) -> str:
         """Describe what a camera sees using the configured AI Task entity."""
-        task = self.opts.get(CONF_AI_TASK) or self.gateway_task
+        task = self.task_id()
         if not task:
             raise HomeAssistantError("No AI Task entity configured")
         if not self.ai_allowed():

@@ -1176,7 +1176,28 @@ class AmpxHome extends HTMLElement {
       const val = !id ? '<em class="ax-unset">not set</em>' : !st ? '<em class="ax-bad">missing</em>' : escapeHTML(`${st.state}${st.attributes.unit_of_measurement ? ' ' + st.attributes.unit_of_measurement : ''}`);
       return `<div class="ax-pick"><span>${escapeHTML(T(label))}</span><b>${val}</b></div>`; }).join('');
     return `<p class="ax-note">${T('Each sensor is picked once, in the AmpX setup, and every screen and feature uses it.')}</p>
-      <div class="ax-picks">${rows}</div><button class="mini" data-act="setup">${icon('settings')}${T('Change in AmpX setup')}</button>`;
+      <div class="ax-picks">${rows}</div>${this.setupCheckHtml()}<button class="mini" data-act="setup-check">${T('Check my setup')}</button>
+      <button class="mini" data-act="setup">${icon('settings')}${T('Change in AmpX setup')}</button>`;
+  }
+  // Live check: what AmpX reads for solar, grid and battery, with other fitting sensors one tap away.
+  setupCheckHtml() {
+    const c = this._setupCheck;
+    if (!c) return '';
+    if (c.error) return `<p class="ax-note">${escapeHTML(c.error)}</p>`;
+    const kwTxt = v => `${Math.abs(v).toFixed(1)} kW`;
+    return c.roles.map(r => `<div class="ax-check"><b>${escapeHTML(T(r.label))}</b>${r.options.map(o => o.chosen
+      ? `<div class="ax-pick"><span>${escapeHTML(o.name)}</span><b>${kwTxt(o.kw)} ✓</b></div>`
+      : `<div class="ax-pick"><span>${escapeHTML(o.name)}</span><button class="mini" data-act="setup-pick" data-k="${escapeHTML(r.key)}" data-id="${escapeHTML(o.id)}">${kwTxt(o.kw)} · ${T('Use this')}</button></div>`).join('')}</div>`).join('');
+  }
+  async setupCheck() {
+    try { this._setupCheck = await this._hass.callWS({type: 'ampx/setup_check'}); }
+    catch (e) { this._setupCheck = {error: e?.message || 'Could not check'}; }
+    this.invalidate?.(); this.render?.();
+  }
+  async setupPick(k, id) {
+    try { await this._hass.callWS({type: 'ampx/setup_pick', key: k, entity_id: id}); this._ampxAt = 0; }
+    catch (e) { this._setupCheck = {error: e?.message || 'Could not save'}; this.render?.(); return; }
+    setTimeout(() => this.setupCheck(), 4000);   // AmpX reloads on save
   }
   openHub(focus) {
     const groups = this.allGroups(), ids = Object.keys(groups);
@@ -1346,6 +1367,29 @@ class AmpxHome extends HTMLElement {
     if (['solar.power','grid','battery.power','battery.soc'].filter(k => this.profileAt(k)).length >= 2) return '';
     return `<section class="block ax-setup"><p class="note-line">${T('Pick your solar, grid and battery sensors so AmpX can show your home.')}</p>
       <button class="mini" data-act="setup">${icon('settings')}${T('Open AmpX setup')}</button></section>`;
+  }
+  // A saved tile setting that points somewhere other than the one setup quietly wins. Say so, with a way back.
+  overrides() {
+    const f = (this.uiPrefs || {}).flow || {}, st = this.ampx()?.studio || {}, pr = this.ampx()?.profile || {};
+    const setup = {pv: st.pv, grid: st.grid, battery: st.battery, load: pr.load, soc: st.soc, ev_power: st.ev};
+    const label = {pv: 'Solar power', grid: 'Grid power', battery: 'Battery power', load: 'House power', soc: 'Home battery level', ev_power: 'EV charger power'};
+    return Object.keys(setup).filter(k => f[k] && setup[k] && f[k] !== setup[k]).map(k => ({k, label: label[k], used: f[k], setup: setup[k]}));
+  }
+  overrideNotice() {
+    const list = this.overrides();
+    if (!list.length) return '';
+    const S = this._hass?.states || {}, nm = id => escapeHTML(S[id]?.attributes?.friendly_name || id);
+    const live = id => { const s = S[id]; return s ? ` (${escapeHTML(s.state)}${s.attributes.unit_of_measurement ? ' ' + escapeHTML(s.attributes.unit_of_measurement) : ''})` : ''; };
+    return `<section class="block ax-setup">${list.map(o => `<p class="note-line">${T('The energy flow shows')} <b>${nm(o.used)}</b>${live(o.used)} ${T('for')} ${T(o.label)} ${T('instead of your setup')}: <b>${nm(o.setup)}</b>${live(o.setup)}.</p>`).join('')}
+      <button class="mini" data-act="flow-reset">${T('Use my setup')}</button></section>`;
+  }
+  async resetFlowOverrides() {
+    const f = {...((this.uiPrefs || {}).flow || {})};
+    for (const o of this.overrides()) { delete f[o.k]; if (o.k === 'battery') delete f.battery_invert; if (o.k === 'grid') delete f.grid_invert; }
+    try {
+      const r = await this._hass.callWS({type: 'ampx/ui_set', tile: 'flow', settings: Object.keys(f).length ? f : null});
+      this.uiPrefs = r.ui || {}; this.invalidate?.(); this.render?.();
+    } catch (e) { /* admin only: the setup page still works */ }
   }
   // The home's setup lives in one place: the integration's Configure page in Home Assistant.
   openSetup() {
@@ -2133,7 +2177,7 @@ class AmpxHome extends HTMLElement {
     const moreBlock = more ? `<details class="ax-more"><summary>${T('Forecast & history')}</summary>${more}</details>` : '';
     // Order: anything that needs you, then today (solar, plan, bill), then the detail, folded.
     const fold = (title, body) => body ? `<details class="ax-more"><summary>${T(title)}</summary>${body}</details>` : '';
-    return this.setupCard() + this.ampxAlerts(d) + this.block('Solar','sun',today + this.ampxSolar(d)) + this.ampxPlan(d) + this.ampxBill(d)
+    return this.setupCard() + this.overrideNotice() + this.ampxAlerts(d) + this.block('Solar','sun',today + this.ampxSolar(d)) + this.ampxPlan(d) + this.ampxBill(d)
       + moreBlock + fold('Price rules and grid guard', this.ampxPriceRules() + this.ampxGuard()) + fold('What AmpX has learned', this.ampxNeeds() + this.ampxReadiness());
   }
   ampxAdvice(d) {
@@ -3738,6 +3782,9 @@ class AmpxHome extends HTMLElement {
     if (act && act.startsWith('gd-')) { void this.guardAct(act, button); return; }
     if (act === 'evt-start' || act === 'evt-stop') { void this.evTimer(act === 'evt-start' ? 'start' : 'stop'); return; }
     if (act === 'setup') { this.openSetup(); return; }
+    if (act === 'flow-reset') { void this.resetFlowOverrides(); return; }
+    if (act === 'setup-check') { void this.setupCheck(); return; }
+    if (act === 'setup-pick') { void this.setupPick(button.dataset.k, button.dataset.id); return; }
     if (act === 'ha-menu') { this.dispatchEvent(new Event('hass-toggle-menu', {bubbles: true, composed: true})); return; }
     if (button.dataset.eview) { this._eview = button.dataset.egroup ? (this._eview?.startsWith('devices/') ? this._eview : (this._lastDev || button.dataset.eview)) : button.dataset.eview; if (this._eview.startsWith('devices/')) this._lastDev = this._eview; try { localStorage.setItem('ampx-eview', this._eview); } catch (e) { /* private mode */ } this.energyView(); return; }
     if (act === 'hub') { this.openHub(); return; }

@@ -15,7 +15,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.util import dt as dt_util
 
-from .const import CONF_AGENT, DOMAIN
+from .const import DOMAIN
 from .memory import CATEGORIES
 from .runtime import AmpX
 
@@ -49,7 +49,7 @@ def async_register_services(hass: HomeAssistant) -> None:
     async def ask(call: ServiceCall) -> ServiceResponse:
         brain = _brain(hass)
         data = {"text": call.data["question"]}
-        agent = call.data.get("agent_id") or brain.opts.get(CONF_AGENT) or brain.gateway_agent
+        agent = call.data.get("agent_id") or brain.agent_id()
         if agent:
             data["agent_id"] = agent
         result = await hass.services.async_call(

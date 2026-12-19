@@ -15,7 +15,7 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
-from . import analysis
+from . import analysis, sensor_check
 
 
 def _frontend_version() -> str:
@@ -77,6 +77,9 @@ def _gateway(brain) -> dict[str, Any]:
         "task_model": o.get(CONF_GW_TASK_MODEL) or o.get(CONF_GW_MODEL) or "auto",
         "agent": brain.gateway_agent or "",
         "task": brain.gateway_task or "",
+        "provider": o.get(CONF_GW_PROVIDER) or "custom",
+        "linked_agent": brain.agent_id() or "",   # what the assistant really talks to: chosen, AmpX's own, or one found in HA
+        "linked_task": brain.task_id() or "",
     }
 
 
@@ -114,6 +117,8 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_cancel)
     websocket_api.async_register_command(hass, ws_action)
     websocket_api.async_register_command(hass, ws_set_options)
+    websocket_api.async_register_command(hass, ws_setup_check)
+    websocket_api.async_register_command(hass, ws_setup_pick)
     websocket_api.async_register_command(hass, ws_plans_save)
     websocket_api.async_register_command(hass, ws_upload)
 
@@ -554,6 +559,36 @@ async def ws_action(hass: HomeAssistant, connection, msg) -> None:
         connection.send_error(msg["id"], "failed", str(err))
         return
     connection.send_result(msg["id"], {"result": result})
+
+
+@websocket_api.websocket_command({vol.Required("type"): "ampx/setup_check"})
+@websocket_api.async_response
+async def ws_setup_check(hass: HomeAssistant, connection, msg) -> None:
+    """What AmpX reads for solar, grid and battery right now, with the other sensors that fit each."""
+    brain = _brain(hass)
+    if brain is None:
+        connection.send_error(msg["id"], "not_loaded", "AmpX is not set up")
+        return
+    connection.send_result(msg["id"], {"roles": sensor_check.report(hass.states.async_all(), brain.opts)})
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "ampx/setup_pick", vol.Required("key"): str, vol.Required("entity_id"): str}
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_setup_pick(hass: HomeAssistant, connection, msg) -> None:
+    """Choose which sensor AmpX reads for solar, grid or battery power. Only sensors that fit the role."""
+    brain = _brain(hass)
+    if brain is None:
+        connection.send_error(msg["id"], "not_loaded", "AmpX is not set up")
+        return
+    if not sensor_check.pickable(hass.states.async_all(), brain.opts, msg["key"], msg["entity_id"]):
+        connection.send_error(msg["id"], "invalid", "that sensor does not fit this role")
+        return
+    entry = brain.entry
+    hass.config_entries.async_update_entry(entry, options={**entry.options, msg["key"]: msg["entity_id"]})  # reloads AmpX
+    connection.send_result(msg["id"], {"saved": {msg["key"]: msg["entity_id"]}})
 
 
 @websocket_api.websocket_command(

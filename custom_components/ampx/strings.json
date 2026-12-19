@@ -202,8 +202,9 @@
       },
       "gateway": {
         "title": "AI gateway",
-        "description": "Point AmpX at any OpenAI-compatible server: OmniRoute (http://host:20128/v1), LiteLLM (:4000), Ollama (:11434/v1), vLLM (:8000/v1), LM Studio (:1234/v1). AmpX then has its own Assistant and AI task, and uses them unless you pick another agent. Leave the URL empty to turn it off.",
+        "description": "Pick your AI provider and paste its key: AmpX fills in the address and finds the models. {key_help} AmpX then has its own Assistant and AI task, and uses them unless you pick another agent. With no provider here, AmpX uses an AI already installed in Home Assistant (OpenAI, Google, Anthropic, Ollama). Leave the address empty to turn this off.",
         "data": {
+          "gateway_provider": "AI provider",
           "gateway_url": "Base URL",
           "gateway_api_key": "API key",
           "gateway_verify_ssl": "Verify SSL certificate",
@@ -217,14 +218,15 @@
           "gateway_structured": "Structured output"
         },
         "data_description": {
-          "gateway_url": "The API root. A missing /v1 is found for you.",
-          "gateway_api_key": "Bearer key (OmniRoute: Dashboard → Endpoints). Empty for servers without auth.",
+          "gateway_url": "The API root. Filled in by the provider; a missing /v1 is found for you. For Ollama or LM Studio, use the machine they run on.",
+          "gateway_api_key": "Your key from the provider (OmniRoute: Dashboard → Endpoints). Stored in AmpX's options and never shown on screen. Empty for servers without auth.",
           "gateway_model": "A listed model, or type any id or combo (OmniRoute: auto, auto/fast, a combo name).",
           "gateway_task_model": "Used for camera looks and structured data. Empty uses the assistant model; pick a vision model for cameras.",
           "gateway_llm_api": "Assist controls the home; AmpX adds its memory, energy and safety tools.",
           "gateway_prompt": "Extra instructions. Can be a template.",
           "gateway_stream": "Turn off for servers that do not stream.",
-          "gateway_structured": "How to ask for JSON. Auto tries strict schema, then JSON mode, then the prompt."
+          "gateway_structured": "How to ask for JSON. Auto tries strict schema, then JSON mode, then the prompt.",
+          "gateway_provider": "Choosing one fills in the address. Pick Other to type your own."
         }
       },
       "studio": {
@@ -774,6 +776,20 @@
         "solar": "Solar only: spare solar, stops when there isn't enough",
         "prefer_solar": "Prefer solar: spare solar, never below the minimum",
         "ready_by": "Ready by: cheapest hours before the ready-by hour"
+      }
+    },
+    "gateway_provider": {
+      "options": {
+        "custom": "Other (OmniRoute, LiteLLM, vLLM, your own server)",
+        "openrouter": "OpenRouter (free models available)",
+        "openai": "OpenAI",
+        "google": "Google Gemini",
+        "groq": "Groq",
+        "mistral": "Mistral",
+        "deepseek": "DeepSeek",
+        "nvidia": "NVIDIA",
+        "ollama": "Ollama (on your network)",
+        "lmstudio": "LM Studio (on your network)"
       }
     }
   },

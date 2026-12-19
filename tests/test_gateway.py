@@ -171,7 +171,8 @@ async def test_overview_shows_gateway_without_key(hass, gateway, hass_ws_client)
     ws = await hass_ws_client(hass)
     await ws.send_json({"id": 1, "type": "ampx/overview"})
     gw = (await ws.receive_json())["result"]["gateway"]
-    assert gw == {"configured": True, "url": BASE, "model": "auto", "task_model": "auto", "agent": "conversation.ampx_assistant", "task": "ai_task.ampx_ai_task"}
+    assert gw == {"configured": True, "url": BASE, "model": "auto", "task_model": "auto", "agent": "conversation.ampx_assistant", "task": "ai_task.ampx_ai_task",
+                  "provider": "custom", "linked_agent": "conversation.ampx_assistant", "linked_task": "ai_task.ampx_ai_task"}
     assert "sk-test" not in json.dumps(gw)
 
 

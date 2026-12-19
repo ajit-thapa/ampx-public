@@ -465,7 +465,10 @@ def gateway_schema(hass, current: dict[str, Any], models: list[str]) -> vol.Sche
     else:
         picks = models
     model_sel = sel.SelectSelector(sel.SelectSelectorConfig(options=picks, custom_value=True, mode=sel.SelectSelectorMode.DROPDOWN))
+    from .ai_providers import OPTIONS
+
     fields = {
+        CONF_GW_PROVIDER: sel.SelectSelector(sel.SelectSelectorConfig(options=OPTIONS, translation_key="gateway_provider", mode=sel.SelectSelectorMode.DROPDOWN)),
         CONF_GW_URL: sel.TextSelector(sel.TextSelectorConfig(type=sel.TextSelectorType.URL)),
         CONF_GW_KEY: sel.TextSelector(sel.TextSelectorConfig(type=sel.TextSelectorType.PASSWORD)),
         CONF_GW_VERIFY: sel.BooleanSelector(),
@@ -661,17 +664,23 @@ class AmpXOptionsFlow(OptionsFlow):
 
     async def async_step_gateway(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """AI gateway: probed before saving, so a wrong URL or key never lands in the options."""
+        from .ai_providers import fill_provider, key_help, provider_for
+
         current = self._current()
         errors: dict[str, str] = {}
         detail, models = "", []
         if user_input is not None:
+            user_input = fill_provider(current, user_input)  # a picked provider fills in its API root
             data, errors, detail, models = await probe_gateway(self.hass, current, user_input)
             if data is not None:
                 return self.async_create_entry(data={**current, **data})
             current = {**current, **user_input}
+        provider = current.get(CONF_GW_PROVIDER)
+        if provider in (None, "custom"):
+            provider = provider_for(current.get(CONF_GW_URL))
         return self.async_show_form(
             step_id="gateway", data_schema=gateway_schema(self.hass, current, models), errors=errors,
-            description_placeholders={"error": detail},
+            description_placeholders={"error": detail, "key_help": key_help(provider)},
         )
 
     async def async_step_briefing(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:

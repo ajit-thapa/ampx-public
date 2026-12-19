@@ -63,3 +63,36 @@ def describe(item: tuple[str, str, str, float, float], names: dict[str, str]) ->
     _key, label, chosen, rival, a, b = item
     return (f"{label}: AmpX reads {names.get(chosen, chosen)} at {abs(a):.1f} kW but {names.get(rival, rival)} says "
             f"{abs(b):.1f} kW. If the picture is wrong, choose the right one in Settings > AmpX > Configure > Energy Studio")
+
+
+def _ent(s: Any) -> Ent:
+    return Ent(s.entity_id, str(s.attributes.get("friendly_name") or ""), str(s.attributes.get("device_class") or ""),
+               str(s.attributes.get("unit_of_measurement") or ""))
+
+
+def candidates(states: list[Any], opts: dict[str, Any], key: str, limit: int = 4) -> list[dict[str, Any]]:
+    """The chosen sensor first, then the other sensors that fit the same role, each with its live kW."""
+    rule, chosen, ev_name = RULES[key], opts.get(key), str(opts.get("ev_name") or "").strip().lower()
+    rows = []
+    for s in states:
+        if s.domain != "sensor":
+            continue
+        ent = _ent(s)
+        if s.entity_id != chosen and (not _ok(ent, rule) or (ev_name and ev_name in ent.text) or re.search(CAR, ent.text)):
+            continue
+        value = kw(s)
+        if value is None:
+            continue
+        rows.append({"id": s.entity_id, "name": ent.name or s.entity_id, "kw": round(value, 2), "chosen": s.entity_id == chosen})
+    rows.sort(key=lambda r: (not r["chosen"], len(r["id"]), r["id"]))
+    return rows[:limit]
+
+
+def report(states: list[Any], opts: dict[str, Any]) -> list[dict[str, Any]]:
+    """One row per checked role: what AmpX reads now, and the sensors that could be swapped in."""
+    return [{"key": key, "label": label, "options": candidates(states, opts, key)} for key, label in CHECKED]
+
+
+def pickable(states: list[Any], opts: dict[str, Any], key: str, entity_id: str) -> bool:
+    """A sensor may be chosen for a role only if it is one of that role's candidates."""
+    return key in dict(CHECKED) and any(r["id"] == entity_id for r in candidates(states, opts, key, limit=50))
