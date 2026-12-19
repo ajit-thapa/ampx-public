@@ -168,7 +168,7 @@ RULES: dict[str, Rule] = {
     CONF_STORM_WARNING: Rule(("binary_sensor",), match=r"storm|severe.?weather|thunder|lightning|weather.?warning"),
 }
 
-# Dashboard (Aura) fields, stored in brain.ui as "tile.key".
+# Dashboard (Hearth) fields, stored in brain.ui as "tile.key".
 DASH_RULES: dict[str, Rule] = {
     "car.odometer": Rule(("sensor",), match=r"odometer|mileage|" + w("odo")),
     "car.range": Rule(("sensor",), match=r"range|endurance", avoid=r"wifi|signal|orange", classes=("distance",)),

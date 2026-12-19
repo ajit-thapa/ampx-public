@@ -1,5 +1,12 @@
 # AmpX — changelog
 
+## 0.77.5
+
+- The name Aura domu and Domu is gone from the panel, code, docs and changelog. The panel is Hearth everywhere.
+- The AmpX energy flow no longer hooks into the separate Aura domu card; it only runs inside Hearth.
+- Dismissed alert reminders are forgotten once, because the saved snooze list moved to a new name.
+- Kept on purpose: the MIT licence notice at the top of `ampx-home.js`, which the licence requires.
+
 ## 0.77.4
 
 - Fixed: on current Home Assistant versions the assistant was offered no tools at all, so it could not read or control anything. AmpX now reads tool settings the way Home Assistant does. Structured AI tasks are fixed the same way.
@@ -94,7 +101,7 @@
 
 ## 0.69.1
 
-- The energy flow now follows the theme. It sits on the card's own surface and takes its text colour from it, in light, dark and inside Aura domu. Light themes get deeper colours and ordinary blending.
+- The energy flow now follows the theme. It sits on the card's own surface and takes its text colour from it, in light, dark and inside Hearth. Light themes get deeper colours and ordinary blending.
 - Less clutter: two filaments per source with fewer, shorter comets, about a third fewer ring particles, no backdrop dots, no bloom in light themes, and no small status lines on the picture (the gauges already say charging or not). Grid shows IMPORT or EXPORT beside its name.
 - Bigger numbers on a smaller ring, and the picture is capped at 480 px wide so it no longer sprawls on a wide panel.
 
@@ -197,8 +204,8 @@
 
 ## 0.62.0
 
-- One menu: the sidebar screen is the Aura domu panel only. The AmpX top bar with Home, Energy Studio and Analysis tabs is gone.
-- Energy page has four views: Today, Live, Charts and Battery and car. Live, Charts and Battery and car are Energy Studio in the Aura look; Analysis is under Charts.
+- One menu: the sidebar screen is the Hearth panel only. The AmpX top bar with Home, Energy Studio and Analysis tabs is gone.
+- Energy page has four views: Today, Live, Charts and Battery and car. Live, Charts and Battery and car are Energy Studio in the Hearth look; Analysis is under Charts.
 - On a phone, a menu button opens the Home Assistant sidebar.
 - Setup pages ask about 27 folded settings instead of 91. The rest use good defaults or are worked out; values you set before are kept.
 - Battery and grid sign flips are learnt from the sensors, so there is nothing to tick.
@@ -252,7 +259,7 @@
 
 ## 0.58.0
 
-- One AmpX screen: the AmpX sidebar item now opens Home (the Aura domu panel), Energy Studio and Analysis as tabs. Nothing has to be added to a dashboard by hand. The dashboard cards still work.
+- One AmpX screen: the AmpX sidebar item now opens Home (the Hearth panel), Energy Studio and Analysis as tabs. Nothing has to be added to a dashboard by hand. The dashboard cards still work.
 - First-install setup finds your entities: battery level and power, solar, grid, EV, charger, daily energy counters, solar forecast, live prices, inverter mode, export limit, speakers, phone notifications, motion sensors, weather, doorbell camera, car odometer and internet sensors. It leaves out phones, door sensors and other look-alikes.
 - Setup shows what it found, then lets you start with it or check every settings page with it filled in: your home, voice and rules, AI gateway, briefings, house and cameras, autopilot, live price rules, Energy Studio sources, energy and EV, tariff type, tariff rates and the three dashboard pages. Every page can be skipped.
 - A live price sensor (Amber and similar) starts you on the live price plan.
@@ -361,7 +368,7 @@
 - SL7: bigger car image; SoC shown as a broken-circle gauge, colour by level (red <20, amber <50, else green), % in the middle, real/est range below
 
 ## 0.49.9
-- Aura forced to metric / Australian units: wind always km/h (converts m/s and mph), temperature always °C — race-weather wind no longer shown in m/s
+- Hearth forced to metric / Australian units: wind always km/h (converts m/s and mph), temperature always °C — race-weather wind no longer shown in m/s
 
 ## 0.49.8
 - Reverted the power flow to the original star layout (home centre, animated links) — the dot-cloud and the redesign are out
@@ -371,7 +378,7 @@
 - Clearer node icons (grid shows a plug) and consistent fonts
 - Stat row below: self-sufficiency, self-consumption, saved/h, grid cost/h
 - Self-sufficiency = (house − grid import) ÷ house; self-consumption = (solar − export) ÷ solar, from today's counters
-- Same card drives both the AmpX card and the Aura Domu panel
+- Same card drives both the AmpX card and the Hearth panel
 
 ## 0.49.5
 - First-run setup card: shows until the core power/battery sensors are set, with a checklist and a button into the right settings
@@ -402,13 +409,13 @@
 - Solar forecast self-tuning: AmpX learns how far each day's forecast sat from actual production and corrects what it plans with
 - Pick the forecast source: Solcast, Helios, or a blend of both (Settings → Solar forecast)
 - New "Solar forecast accuracy" card on the Energy tab: forecast vs actual, the correction applied, and average error
-- Disabled unused/offline entities (Starlink sleep times, dead AmpX assistant/AI-task); Domu voice now uses the free OpenRouter agent
+- Disabled unused/offline entities (Starlink sleep times, dead AmpX assistant/AI-task); Hearth voice now uses the free OpenRouter agent
 
 ## 0.47.1
-- Domu's waste note moved into the empty slot of the bins schedule
+- Hearth's waste note moved into the empty slot of the bins schedule
 
 ## 0.47.0
-- Bins tab: a short note from Domu about waste (landfill, recycling, cutting waste), new topic each day
+- Bins tab: a short note from Hearth about waste (landfill, recycling, cutting waste), new topic each day
 - Written by the AI when one is set up, otherwise from a built-in rotation; hide it under Settings → Bins
 
 ## 0.46.2
@@ -416,13 +423,13 @@
 - Both OpenRouter agents (chat and AI task) set to a free model
 
 ## 0.46.1
-- AI falls back gateway → conversation agent → rules, so a dead gateway no longer stops Domu
+- AI falls back gateway → conversation agent → rules, so a dead gateway no longer stops Hearth
 - Gateway URL and model editable in the settings hub (the API key stays on the integration page)
 
 ## 0.46.0
-- Aura type larger (14 → 15.5 px base, bigger small print)
+- Hearth type larger (14 → 15.5 px base, bigger small print)
 - Per-widget gears removed; settings live in one place
-- Integration options gained Aura categories: energy alerts, car tab, dashboard tiles
+- Integration options gained Hearth categories: energy alerts, car tab, dashboard tiles
 
 ## 0.45.1
 - One house style across every screen, taken from the weather page: lighter numerals, convex cards
@@ -444,7 +451,7 @@
 - EV power read from the charger when the studio EV is a placeholder
 
 ## 0.43.0
-- Domu: the orb reads the home with AI (rules when no AI), with insight and suggested actions
+- Hearth: the orb reads the home with AI (rules when no AI), with insight and suggested actions
 - Tap the orb to ask the home a question
 - Pop-up panels fixed in dark mode
 

@@ -30,7 +30,7 @@ const ENERGY_VIEWS = [['today','Today'],['energy/plan','Plan'],['energy/history'
 // one menu of five; Battery, Car and Charger sit one level down under Devices
 const ENERGY_MENU = [['today','Today'],['energy/plan','Plan'],['energy/history','History'],['energy/analysis','Analysis'],['devices/battery','Devices','devices']];
 const ENERGY_DEVICES = ENERGY_VIEWS.filter(x => x[0].startsWith('devices/'));
-const AURA_CSS = `
+const HEARTH_CSS = `
 .ax-mini{width:100%;height:44px;display:block;margin:6px 0 2px}
 .card-body small svg{width:14px;height:14px;vertical-align:-2px;display:inline}
 .ax-mrows{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:var(--muted);position:relative;z-index:1}.ax-mrows b{color:var(--ink);font-weight:500}
@@ -65,7 +65,7 @@ const AURA_CSS = `
 .ax-row.active .ax-ri{background:var(--axc);color:#fff}.ax-row .ax-advice-line{margin-top:6px}
 .ax-tile .tile-art{top:8px;bottom:auto;right:44px;width:118px;height:70px;opacity:.55;mask-image:linear-gradient(200deg,#000 30%,transparent 95%)}.ax-tile .label .tile-icon,.ax-tile .label svg{color:var(--symbol)}.ax-price{--axc:#E9A23B}.ax-battery{--axc:#3FA77A}.ax-car{--axc:#9B6BD6}.ax-tile .tile-art{color:var(--axc)}.ax-tile .label svg{color:var(--axc)}.ax-tile.ax-tile.active .tile-art{color:var(--axc);opacity:.9}
 .ax-binchip{gap:4px}.ax-bin{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:7px;background:var(--b);color:#fff;margin-left:2px}.ax-bin svg{width:14px;height:14px;stroke:#fff}
-.ax-domu{max-width:560px;display:flex;flex-direction:column;gap:12px}.ax-domu header{display:flex;align-items:center;gap:8px}.ax-domu header b{flex:1;display:flex;align-items:center;gap:10px;font-size:17px}.ax-domu header button{border:0;background:var(--convex);box-shadow:var(--raised-xs);border-radius:10px;width:32px;height:32px;color:inherit;cursor:pointer;display:grid;place-items:center;font-size:18px}.ax-domu header button svg{width:16px;height:16px}
+.ax-mind{max-width:560px;display:flex;flex-direction:column;gap:12px}.ax-mind header{display:flex;align-items:center;gap:8px}.ax-mind header b{flex:1;display:flex;align-items:center;gap:10px;font-size:17px}.ax-mind header button{border:0;background:var(--convex);box-shadow:var(--raised-xs);border-radius:10px;width:32px;height:32px;color:inherit;cursor:pointer;display:grid;place-items:center;font-size:18px}.ax-mind header button svg{width:16px;height:16px}
 .dm-orb{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,var(--m) 60%,color-mix(in srgb,var(--m) 60%,#000));box-shadow:0 0 14px var(--m);animation:dm-breathe 3.2s ease-in-out infinite}@keyframes dm-breathe{50%{transform:scale(1.12);box-shadow:0 0 22px var(--m)}}@media(prefers-reduced-motion:reduce){.dm-orb,.dm-typing i{animation:none}}
 .dm-src{font-size:10.5px;padding:3px 8px;border-radius:99px;background:color-mix(in srgb,var(--m) 15%,transparent);color:var(--m);font-weight:600;letter-spacing:.04em}
 .dm-hero{display:flex;gap:14px;align-items:center;padding:14px;border-radius:18px;background:linear-gradient(135deg,color-mix(in srgb,var(--m) 16%,transparent),transparent 70%),var(--concave);box-shadow:var(--sunken-sm)}.dm-hero h3{margin:0;font-size:18px;font-weight:600;letter-spacing:-.02em}.dm-hero p{margin:4px 0 0;font-size:13px;line-height:1.45}
@@ -95,7 +95,7 @@ const AURA_CSS = `
 .ax-f span,.ax-r,.ax-wi,.ax-hub-nav button{font-size:13.5px}
 .ax-al b{font-size:15px}
 .cv-card h3{font-size:16px}
-/* --- Aura house style: one scale for icons, cards and numbers, taken from the weather screen --- */
+/* --- Hearth house style: one scale for icons, cards and numbers, taken from the weather screen --- */
 svg.ic{width:var(--ic,16px);height:var(--ic,16px);flex:none}
 .ax-gear,.ax-settings{color:var(--symbol)}
 .ax-gear{width:32px;height:32px;border-radius:11px;opacity:.5;transition:opacity .15s,background .15s}
@@ -172,7 +172,7 @@ button svg{flex:none}
 [hidden]{display:none!important}
 
 /* ---------- material: one palette, one light ---------- */
-.aura{
+.hearth{
   --base:#e8ebef;--high:#f6f8fa;--low:#e2e6eb;--edge:#ffffffb2;--glint:#ffffffba;--lift:#ffffffd9;--drop:#21314935;--inset:#26384e24;--tint:#f5cdb7;
   --ink:#20252a;--muted:#59636b;--symbol:#8e989b;--accent:#9d4935;--hot:#e68768;--wash:#fbe6dc;--aqua:#4f8a78;--good:#2f7f55;--warn:#a2670f;--bad:#b33c35;
   --convex:linear-gradient(145deg,var(--high),var(--low));--concave:linear-gradient(145deg,var(--low),var(--high));
@@ -182,7 +182,7 @@ button svg{flex:none}
   --sunken:inset 6px 7px 14px var(--inset),inset -5px -5px 12px var(--lift);
   --sunken-sm:inset 3px 4px 8px var(--inset),inset -3px -3px 7px var(--lift);
   color-scheme:light;min-height:100vh;background:var(--base);color:var(--ink);padding:0 max(20px,calc((100% - 1192px)/2)) 48px;transition:background .4s,color .4s}
-.aura[data-theme=dark]{color-scheme:dark;
+.hearth[data-theme=dark]{color-scheme:dark;
   --base:#15181e;--high:#242932;--low:#191d24;--edge:#ffffff13;--glint:#ffffff1c;--lift:#ffffff0c;--drop:#0009;--inset:#0008;--tint:#7d4638;
   --ink:#eef0f2;--muted:#a8b1b5;--symbol:#7b878d;--accent:#f6ab8e;--hot:#f29a7c;--wash:#412e2c;--aqua:#a1c6b8;--good:#6fcf9b;--warn:#e9b45a;--bad:#ff9a90}
 .tile,.entity,.quiet,.theme,.state-chip,.preset,.round,.mini,.toggle,.activity button,.arrow,.label svg,.entity-icon{background:var(--convex);border:1px solid var(--edge)}
@@ -216,13 +216,13 @@ button svg{flex:none}
 
 /* ---------- scene ---------- */
 .stage{--signal:#a43e2c;--signal-glow:#f9bb952d;--orb-hue:30;--orb-tempo:6s;position:relative;isolation:isolate;display:grid;grid-template-columns:.87fr 1.13fr;min-height:379px;border-radius:33px;overflow:hidden;background:var(--concave);box-shadow:inset 8px 10px 23px var(--inset),inset -8px -9px 22px var(--lift)}
-.aura[data-theme=dark] .stage{--signal:#ffd0b8;--signal-glow:#f9bb9526}
+.hearth[data-theme=dark] .stage{--signal:#ffd0b8;--signal-glow:#f9bb9526}
 .stage[data-kind=laundry]{--signal:#227a63;--signal-glow:#7acdb73d}
 .stage[data-kind=energy]{--signal:#925915;--signal-glow:#e7aa5343}
 .stage[data-kind=alert]{--signal:#b33c35;--signal-glow:#ee6a6040}
-.aura[data-theme=dark] .stage[data-kind=laundry]{--signal:#b7efdc}
-.aura[data-theme=dark] .stage[data-kind=energy]{--signal:#fadcaa}
-.aura[data-theme=dark] .stage[data-kind=alert]{--signal:#ffb1a9}
+.hearth[data-theme=dark] .stage[data-kind=laundry]{--signal:#b7efdc}
+.hearth[data-theme=dark] .stage[data-kind=energy]{--signal:#fadcaa}
+.hearth[data-theme=dark] .stage[data-kind=alert]{--signal:#ffb1a9}
 .stage::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 75% 53%,var(--signal-glow),transparent 54%)}
 .stage-copy{position:relative;z-index:2;padding:34px 0 68px 41px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-width:0}
 .stage-copy.is-event{animation:rise .45s ease both}
@@ -259,7 +259,7 @@ button svg{flex:none}
   background:radial-gradient(ellipse at 32% 21%,#fffffff5,transparent 30%),radial-gradient(ellipse at 71% 78%,hsl(var(--orb-hue) 80% 72% / .5),transparent 40%),radial-gradient(circle at 35% 28%,hsl(var(--orb-hue) 47% 96%),hsl(var(--orb-hue) 23% 85%) 46%,hsl(var(--orb-hue) 22% 63%) 90%);
   box-shadow:inset -13px -16px 30px #4b566348,inset 8px 11px 20px #fff9,inset 0 0 0 1px #fff8,0 23px 34px -22px var(--drop);
   transform:translate(var(--orb-x),var(--orb-y)) scale(var(--orb-size));transition:transform .9s cubic-bezier(.19,1,.22,1),filter .5s,background 1.2s;animation:float var(--orb-tempo) ease-in-out infinite}
-.aura[data-theme=dark] .orb{background:radial-gradient(ellipse at 34% 23%,#f7f8ffe8,transparent 28%),radial-gradient(ellipse at 73% 78%,hsl(var(--orb-hue) 75% 70% / .5),transparent 41%),radial-gradient(circle at 35% 29%,hsl(var(--orb-hue) 29% 83%),hsl(var(--orb-hue) 18% 49%) 54%,hsl(var(--orb-hue) 19% 28%) 88%);box-shadow:inset -13px -15px 30px #070c17a8,inset 9px 10px 15px #fff4,0 28px 38px -21px #000}
+.hearth[data-theme=dark] .orb{background:radial-gradient(ellipse at 34% 23%,#f7f8ffe8,transparent 28%),radial-gradient(ellipse at 73% 78%,hsl(var(--orb-hue) 75% 70% / .5),transparent 41%),radial-gradient(circle at 35% 29%,hsl(var(--orb-hue) 29% 83%),hsl(var(--orb-hue) 18% 49%) 54%,hsl(var(--orb-hue) 19% 28%) 88%);box-shadow:inset -13px -15px 30px #070c17a8,inset 9px 10px 15px #fff4,0 28px 38px -21px #000}
 .orb::before,.orb::after{content:'';position:absolute;border-radius:50%;pointer-events:none;border:1px solid transparent}
 .orb::before{inset:6% 10% 16% 6%;border-top-color:#fff9;border-left-color:#fff4;transform:rotate(-14deg)}
 .orb::after{inset:8% 4% 2% 20%;border-bottom-color:#ffead777;border-right-color:#e8e5d850;transform:rotate(15deg)}
@@ -547,14 +547,14 @@ button.tile:active,.tile:has(> .room-hit:active){transform:scale(.982)}
 .f1-art img{display:block;width:100%;max-width:640px;height:auto;user-select:none;mix-blend-mode:multiply;
   -webkit-mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent),linear-gradient(transparent,#000 16%,#000 84%,transparent);-webkit-mask-composite:source-in;
   mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent),linear-gradient(transparent,#000 16%,#000 84%,transparent);mask-composite:intersect}
-.aura[data-theme=dark] .f1-art img{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(1.05);mix-blend-mode:screen}
+.hearth[data-theme=dark] .f1-art img{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(1.05);mix-blend-mode:screen}
 .f1-scene{width:100%;height:auto;display:block;color:var(--symbol);overflow:visible}
 .f1-scene .car-body{fill:var(--high);stroke:var(--ink);stroke-width:1.4}
 .f1-scene .livery{stroke:var(--hot);stroke-width:3}
 .f1-scene .helmet{fill:var(--hot);stroke:none}
 .f1-scene .wheel{transform-box:fill-box;transform-origin:center;animation:orbit .45s linear infinite}
 .f1-scene .tyre{fill:var(--ink);stroke:none}
-.aura[data-theme=dark] .f1-scene .tyre{fill:#0b0d11;stroke:var(--symbol)}
+.hearth[data-theme=dark] .f1-scene .tyre{fill:#0b0d11;stroke:var(--symbol)}
 .f1-scene .streak{stroke:var(--symbol);opacity:0;animation:streak 1.1s linear infinite;animation-delay:var(--dl,0s)}
 .f1-scene .kerb{stroke:var(--bad);stroke-width:5;stroke-dasharray:14 14;animation:kerb .5s linear infinite}
 .f1-scene .kerb-w{stroke:var(--high);stroke-width:5;stroke-dasharray:14 14;stroke-dashoffset:14;animation:kerb .5s linear infinite}
@@ -608,7 +608,7 @@ button.tile:active,.tile:has(> .room-hit:active){transform:scale(.982)}
 .std-row .pt{text-align:right;font-weight:550;font-variant-numeric:tabular-nums}
 .track-about{display:grid;grid-template-columns:minmax(140px,220px) 1fr;gap:18px;align-items:center;width:100%}
 .track-about img{width:100%;height:auto;filter:brightness(0) saturate(0) opacity(.75)}
-.aura[data-theme=dark] .track-about img{filter:none;opacity:.85}
+.hearth[data-theme=dark] .track-about img{filter:none;opacity:.85}
 .facts{display:grid;gap:9px}
 .facts div small{display:block;color:var(--muted);font-size:11px}
 .facts div b{font-weight:550}
@@ -724,7 +724,7 @@ button.tile:active,.tile:has(> .room-hit:active){transform:scale(.982)}
 @media(max-width:480px){.cards{grid-template-columns:1fr}.nav{overflow-x:auto;scrollbar-width:none}.nav button{flex:none!important}}
 @media(max-width:730px){.rooms{grid-template-columns:repeat(2,minmax(0,1fr))}.activity{grid-template-columns:1fr}.stage{min-height:300px}.orb-zone{min-height:298px}.stage-copy{padding-left:24px}.stage-foot{left:24px}.clock{font-size:clamp(54px,12vw,78px)}}
 @media(max-width:480px){
-  .aura{padding-inline:13px}.top{flex-wrap:wrap;gap:0;padding:10px 0 6px;min-height:0;margin-bottom:12px}.top-right{order:1}.nav{order:2;width:100%;margin-top:8px}.nav button{flex:1;padding-inline:8px}
+  .hearth{padding-inline:13px}.top{flex-wrap:wrap;gap:0;padding:10px 0 6px;min-height:0;margin-bottom:12px}.top-right{order:1}.nav{order:2;width:100%;margin-top:8px}.nav button{flex:1;padding-inline:8px}
   .stage{border-radius:22px;grid-template-columns:1fr 112px;min-height:0}.orb-zone{min-height:132px;margin-right:4px}.stage-copy{padding:14px 0 14px 15px}.clock{font-size:44px;margin:2px 0 1px}.stage-foot{display:none!important}.orbit{opacity:.45}.date{font-size:9px;gap:5px;letter-spacing:.07em}.date::before{width:10px}
   .stage-copy:not(.is-event) .headline{font-size:20px}.headline{font-size:clamp(22px,6vw,30px)}#summary{gap:5px;margin-top:9px}.state-chip{padding:3px 7px;font-size:10px}.state-chip svg{width:11px;height:11px}
   .stage-foot{left:14px;right:11px;min-height:36px;font-size:10px}.stage-foot button{min-height:27px;font-size:10px;padding:4px 9px}.weather svg{width:12px;height:12px}
@@ -803,7 +803,7 @@ const toggleDomains = new Set(['light','switch','fan','input_boolean']);
 let number = new Intl.NumberFormat(EN_LOC,{maximumFractionDigits:1});
 const collator = new Intl.Collator(undefined,{numeric:true,sensitivity:'base'});
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch]);
-const AURA_NEWS = [['0.48','Solar forecast self-tuning (Solcast/Helios/blend) and a forecast-vs-actual accuracy card.'],['0.47','Bins: a daily note from Hearth on landfill, recycling and cutting waste.'],['0.46','One settings hub for AmpX and Aura, larger type, no per-widget gears; free-only OpenRouter models and AI fallback.'],['0.45','Settings hub with search; one house style across every screen.'],['0.44','Plan timeline, bill vs last month, 7/30-day history, phone layout, backups, big-load and gateway alerts, phone-approved EV charging.'],['0.43','Hearth: AI read of the home on the orb, ask-your-home chat.'],['0.42','Widget builder, energy-flow settings, energy alerts.']];
+const HEARTH_NEWS = [['0.48','Solar forecast self-tuning (Solcast/Helios/blend) and a forecast-vs-actual accuracy card.'],['0.47','Bins: a daily note from Hearth on landfill, recycling and cutting waste.'],['0.46','One settings hub for AmpX and Hearth, larger type, no per-widget gears; free-only OpenRouter models and AI fallback.'],['0.45','Settings hub with search; one house style across every screen.'],['0.44','Plan timeline, bill vs last month, 7/30-day history, phone layout, backups, big-load and gateway alerts, phone-approved EV charging.'],['0.43','Hearth: AI read of the home on the orb, ask-your-home chat.'],['0.42','Widget builder, energy-flow settings, energy alerts.']];
 const icon = key => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="${glyphs[key] || glyphs.device}"/></svg>`;
 function drawing(key,room=false) {
   const design = room && roomArt[key];
@@ -968,11 +968,11 @@ class AmpxHome extends HTMLElement {
   applyLang() {}  // English only
 
   connectedCallback() {
-    if (this.config?.load_font !== false && !document.querySelector('[data-aura-font]')) {
+    if (this.config?.load_font !== false && !document.querySelector('[data-hearth-font]')) {
       // bundled with AmpX (variable weight, no Google Fonts request; works offline and in the app)
       const base = (document.querySelector('script[src*="ampx-home.js"]')?.src || '/ampx_static/ampx-home.js').replace(/ampx-home\.js.*$/,'');
       const st = document.createElement('style');
-      st.dataset.auraFont = '';
+      st.dataset.hearthFont = '';
       st.textContent = `@font-face{font-family:'Inter Tight';font-style:normal;font-weight:100 900;font-display:swap;src:url(${base}fonts/inter-tight-latin-wght-normal.woff2) format('woff2-variations'),url(${base}fonts/inter-tight-latin-wght-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:'Inter Tight';font-style:normal;font-weight:100 900;font-display:swap;src:url(${base}fonts/inter-tight-latin-ext-wght-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}`;
       document.head.append(st);
@@ -1703,7 +1703,7 @@ class AmpxHome extends HTMLElement {
       <polyline points="${line}" fill="none" stroke="#1FA67A" stroke-width="1.8" stroke-linejoin="round"/>${ticks}</svg></div>`;
     return this.block('History','calendar',body,tog);
   }
-  /* ---- Domu: the orb's AI mind (AmpX ampx/orb, ampx/orb_ask) ---- */
+  /* ---- The orb's AI mind (AmpX ampx/orb, ampx/orb_ask) ---- */
   vibeBrief(vb) { return vb ? {score: vb.score, label: vb.label, parts: vb.parts.map(p => `${p.k} ${Math.round(p.v * 100)} (${p.t})`)} : undefined; }
   loadOrb(vb, force = false) {
     if (!this._hass || !this.ampx() || this._orbBusy) return;
@@ -1711,48 +1711,48 @@ class AmpxHome extends HTMLElement {
     this._orbBusy = true;
     return this._hass.callWS({type:'ampx/orb', vibe:this.vibeBrief(vb), force})
       .then(d => { this._orb = d; }).catch(() => {})
-      .finally(() => { this._orbBusy = false; this._orbAt = Date.now(); this.invalidate?.(); this.queue?.(); if (this._domu) this.drawDomu(); });
+      .finally(() => { this._orbBusy = false; this._orbAt = Date.now(); this.invalidate?.(); this.queue?.(); if (this._mind) this.drawMind(); });
   }
-  openDomu() {
-    this._domu?.remove();
-    const sheet = document.createElement('div'); sheet.className = 'ax-sheet ax-domu-sheet';
-    this._domu = sheet; this._domuChat = this._domuChat || [];
+  openMind() {
+    this._mind?.remove();
+    const sheet = document.createElement('div'); sheet.className = 'ax-sheet ax-mind-sheet';
+    this._mind = sheet; this._mindChat = this._mindChat || [];
     sheet.addEventListener('click', ev => {
       const t = ev.target;
-      if (t === sheet || t.closest('[data-x]')) { sheet.remove(); this._domu = null; return; }
-      if (t.closest('[data-refresh]')) { this._orbAt = 0; this.loadOrb(this.vibe(), true); this.drawDomu(true); return; }
-      const q = t.closest('[data-q]'); if (q) this.askDomu(q.dataset.q);
+      if (t === sheet || t.closest('[data-x]')) { sheet.remove(); this._mind = null; return; }
+      if (t.closest('[data-refresh]')) { this._orbAt = 0; this.loadOrb(this.vibe(), true); this.drawMind(true); return; }
+      const q = t.closest('[data-q]'); if (q) this.askMind(q.dataset.q);
     });
-    sheet.addEventListener('submit', ev => { ev.preventDefault(); const i = sheet.querySelector('.dm-ask input'); const v = i.value.trim(); if (v) { i.value = ''; this.askDomu(v); } });
+    sheet.addEventListener('submit', ev => { ev.preventDefault(); const i = sheet.querySelector('.dm-ask input'); const v = i.value.trim(); if (v) { i.value = ''; this.askMind(v); } });
     this.root.appendChild(sheet);
-    this.drawDomu();
+    this.drawMind();
   }
-  drawDomu(loading = false) {
-    const sheet = this._domu; if (!sheet) return;
+  drawMind(loading = false) {
+    const sheet = this._mind; if (!sheet) return;
     const o = this._orb, vb = this.vibe(), ev = this.tcfg('charge').name || 'EV', bat = this.tcfg('neoess').name || 'battery';
     const moodCol = {thriving:'#1FA67A', happy:'#3FA77A', calm:'#6C8EBF', tired:'#E9A23B', worried:'#E26D5A'}[o?.mood || vb?.persona] || '#6C8EBF';
     const parts = vb ? vb.parts.map(p => `<div class="dm-p"><span>${escapeHTML(p.k)}</span><div class="dm-pb"><i style="width:${Math.round(p.v * 100)}%"></i></div><em>${escapeHTML(p.t)}</em></div>`).join('') : '';
-    const chat = (this._domuChat || []).map(m => `<div class="dm-msg ${m.who}">${escapeHTML(m.text)}</div>`).join('');
+    const chat = (this._mindChat || []).map(m => `<div class="dm-msg ${m.who}">${escapeHTML(m.text)}</div>`).join('');
     const prompts = [`When should I charge ${ev}?`, `Will the ${bat} last tonight?`, 'What is using power now?', 'How can I cut my bill this week?'];
     const keep = sheet.querySelector('.dm-ask input')?.value || '';
-    sheet.innerHTML = `<div class="ax-panel ax-domu" role="dialog" aria-label="Hearth" style="--m:${moodCol}">
+    sheet.innerHTML = `<div class="ax-panel ax-mind" role="dialog" aria-label="Hearth" style="--m:${moodCol}">
       <header><b><span class="dm-orb"></span>Hearth</b><span class="dm-src">${o ? (o.source === 'ai' ? 'AI' : 'rules') : ''}</span><button data-refresh aria-label="Refresh">${icon('arrow')}</button><button data-x aria-label="Close">×</button></header>
       <div class="dm-hero">${vb ? `<div class="dm-score" style="--s:${vb.score}"><b>${vb.score}</b><span>${escapeHTML(vb.label)}</span></div>` : ''}<div><h3>${escapeHTML(o?.headline || (loading || this._orbBusy ? 'Thinking…' : vb?.label || 'All calm'))}</h3><p>${escapeHTML(o?.insight || '')}</p></div></div>
       ${o?.actions?.length ? `<div class="dm-acts">${o.actions.map(a => `<div class="dm-act">${icon('spark')}<div><b>${escapeHTML(a.label)}</b>${a.why ? `<span>${escapeHTML(a.why)}</span>` : ''}</div></div>`).join('')}</div>` : ''}
       ${parts ? `<details class="dm-parts"><summary>What shapes the mood</summary>${parts}</details>` : ''}
-      <div class="dm-chat">${chat}${this._domuBusy ? '<div class="dm-msg ai dm-typing"><i></i><i></i><i></i></div>' : ''}</div>
-      ${(this._domuChat || []).length ? '' : `<div class="dm-chips">${prompts.map(p => `<button data-q="${escapeHTML(p)}">${escapeHTML(p)}</button>`).join('')}</div>`}
+      <div class="dm-chat">${chat}${this._mindBusy ? '<div class="dm-msg ai dm-typing"><i></i><i></i><i></i></div>' : ''}</div>
+      ${(this._mindChat || []).length ? '' : `<div class="dm-chips">${prompts.map(p => `<button data-q="${escapeHTML(p)}">${escapeHTML(p)}</button>`).join('')}</div>`}
       <form class="dm-ask"><input placeholder="Ask your home…" maxlength="500" value="${escapeHTML(keep)}" aria-label="Ask your home"><button type="submit" aria-label="Send">${icon('arrow')}</button></form>
       <p class="ax-note">Answers come from your AmpX assistant with live home data; it can also act (lights, charging) if you ask.</p></div>`;
     const c = sheet.querySelector('.dm-chat'); if (c) c.scrollTop = c.scrollHeight;
   }
-  async askDomu(q) {
-    if (this._domuBusy) return;
-    this._domuChat = [...(this._domuChat || []), {who:'me', text:q}].slice(-12);
-    this._domuBusy = true; this.drawDomu();
-    try { const r = await this._hass.callWS({type:'ampx/orb_ask', question:q, vibe:this.vibeBrief(this.vibe())}); this._domuChat.push({who:'ai', text:r.answer}); }
-    catch (e) { this._domuChat.push({who:'ai', text:e?.message || 'No answer right now.'}); }
-    this._domuBusy = false; this.drawDomu();
+  async askMind(q) {
+    if (this._mindBusy) return;
+    this._mindChat = [...(this._mindChat || []), {who:'me', text:q}].slice(-12);
+    this._mindBusy = true; this.drawMind();
+    try { const r = await this._hass.callWS({type:'ampx/orb_ask', question:q, vibe:this.vibeBrief(this.vibe())}); this._mindChat.push({who:'ai', text:r.answer}); }
+    catch (e) { this._mindChat.push({who:'ai', text:e?.message || 'No answer right now.'}); }
+    this._mindBusy = false; this.drawMind();
   }
   /* ---- Widget builder: hide / reorder any section on Home, Energy and the car tab, plus custom entity widgets ---- */
   layoutItems(page) {
@@ -1836,7 +1836,7 @@ class AmpxHome extends HTMLElement {
         <footer>${editing ? '<button data-cancel class="quiet">Cancel</button>' : '<button data-resetpg class="quiet">Reset page</button>'}<span class="ax-msg"></span><button data-add>${editing ? 'Save widget' : 'Add widget'}</button></footer>
         <p class="ax-note">Saved in AmpX — applies on every screen. 📱 = also show on phones. Entity settings for each section are under its own gear.</p>
         <h4>Backup</h4><div class="ax-bk"><button data-backup>Back up now</button><button data-restore class="quiet">Restore latest</button></div>
-        <details class="ax-new"><summary>AmpX ${escapeHTML(this.version())} · what's new</summary><ul>${AURA_NEWS.map(n => `<li><b>${escapeHTML(n[0])}</b> ${escapeHTML(n[1])}</li>`).join('')}</ul></details></div>`;
+        <details class="ax-new"><summary>AmpX ${escapeHTML(this.version())} · what's new</summary><ul>${HEARTH_NEWS.map(n => `<li><b>${escapeHTML(n[0])}</b> ${escapeHTML(n[1])}</li>`).join('')}</ul></details></div>`;
     };
     const msg = t => { const m = sheet.querySelector('.ax-msg'); if (m) m.textContent = t; };
     const commitLayout = async mutate => {
@@ -2261,7 +2261,7 @@ class AmpxHome extends HTMLElement {
     return `<div class="ax-solar-card"><div class="ax-solar-top"><div><span class="ax-live-k">${T('Now')}</span><b class="ax-live-v">${format(Math.round(live * 100) / 100,'kW')}</b></div><span class="ax-verdict">${escapeHTML(verdict)}</span></div>${chart}<div class="ax-stats">${stats}</div></div>`;
   }
   ampxAlerts(d,compact = false) {
-    let snoozed = {}; try { snoozed = JSON.parse(localStorage.getItem('aura-alert-snooze') || '{}'); } catch (e) { snoozed = {}; }
+    let snoozed = {}; try { snoozed = JSON.parse(localStorage.getItem('hearth-alert-snooze') || '{}'); } catch (e) { snoozed = {}; }
     const now = Date.now(), list = (d.alerts || []).filter(a => !(snoozed[a.id] > now));
     if (!list.length) return '';
     const glyph = id => id === 'soc_ev' ? 'car' : id === 'soc_devices' ? 'sensor' : id === 'ai_gateway' ? 'wifi' : id === 'big_load' ? 'fire' : id.startsWith('grid') ? 'power' : 'bolt';
@@ -2305,7 +2305,7 @@ class AmpxHome extends HTMLElement {
   }
 
   mount() {
-    this.shadowRoot.innerHTML = `<style>${AURA_CSS}</style><main class="aura">
+    this.shadowRoot.innerHTML = `<style>${HEARTH_CSS}</style><main class="hearth">
       <header class="top"><button class="theme ax-hamenu" data-act="ha-menu" aria-label="Home Assistant menu" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><div class="brand" aria-label="Hearth"><span class="brand-mark" aria-hidden="true"></span><span id="brand" hidden></span></div>
         <nav class="nav" aria-label="${T('Dashboard views')}"><button data-go="home">${T('Home')}</button><button data-go="energy">${T('Energy')}</button><button data-go="weather" hidden>${T('Weather')}</button><button data-go="bins" hidden>${T('Bins')}</button><button data-go="car" hidden>Car</button><button data-go="rooms">${T('Rooms')}</button><button data-go="climate">${T('Climate')}</button><button data-go="heating" hidden>${T('Heating')}</button><button data-go="security">${T('Security')}</button><button data-go="f1" hidden>F1</button></nav>
         <div class="top-right"><span class="connection" id="connection"></span><div class="ax-menuwrap"><button class="theme" data-act="menu" aria-label="Menu" aria-haspopup="true" aria-expanded="false">${icon('settings')}</button>
@@ -3888,7 +3888,7 @@ class AmpxHome extends HTMLElement {
     if (act === 'reload') { this._reloaded = true; try { location.reload(true); } catch (e) { location.reload(); } return; }
     if (act === 'builder') { this.openBuilder(); return; }
     if (act === 'hist') { this._histDays = Number(button.dataset.step) || 7; this.render(); return; }
-    if (act === 'snooze') { try { const m = JSON.parse(localStorage.getItem('aura-alert-snooze') || '{}'); m[button.dataset.id] = Date.now() + 4 * 3600e3; localStorage.setItem('aura-alert-snooze', JSON.stringify(m)); } catch (e) { /* storage blocked: hide until reload */ this._snoozeMem = {...(this._snoozeMem || {}), [button.dataset.id]: 1}; button.closest('.ax-al')?.remove(); } this.invalidate?.(); this.render(); return; }
+    if (act === 'snooze') { try { const m = JSON.parse(localStorage.getItem('hearth-alert-snooze') || '{}'); m[button.dataset.id] = Date.now() + 4 * 3600e3; localStorage.setItem('hearth-alert-snooze', JSON.stringify(m)); } catch (e) { /* storage blocked: hide until reload */ this._snoozeMem = {...(this._snoozeMem || {}), [button.dataset.id]: 1}; button.closest('.ax-al')?.remove(); } this.invalidate?.(); this.render(); return; }
     if (act === 'theme' || act === 'theme-mode') {
       this.themeMode = act === 'theme' ? (this.theme === 'dark' ? 'light' : 'dark') : button.dataset.mode;
       try { localStorage.setItem('ampx-home:theme',this.themeMode); } catch {}
@@ -3901,9 +3901,9 @@ class AmpxHome extends HTMLElement {
     if (act === 'tab-toggle') this.toggleTab(button.dataset.tab);
     if (act === 'orb') {
       if (this.ui.event) { this.showEvent(null); return; }
-      // the orb opens Domu: its AI read of the home, the vibe parts and an ask box (a fresh event still wins)
+      // the orb opens its AI mind: its AI read of the home, the vibe parts and an ask box (a fresh event still wins)
       const fresh0 = this.events[0] && Date.now() - (this.events[0].at || this.events[0].time || 0) < 15 * 60000;
-      if (!fresh0 && this.ampx()) { this.openDomu(); return; }
+      if (!fresh0 && this.ampx()) { this.openMind(); return; }
       const vb = this.vibe(), fresh = this.events[0] && Date.now() - (this.events[0].at || this.events[0].time || 0) < 15 * 60000 ? this.events[0] : null;
       if (fresh || !vb) { this.showEvent(fresh || this.events[0] || {title:T('Home status'),text:this.snapshot.brief,kind:'status'}); return; }
       const parts = vb.parts.map(p => `${p.k} ${Math.round(p.v * 100)}`).join(' · ');

@@ -9,7 +9,7 @@
  *   theme: auto | light | dark
  *   style: neural | classic        # neural is the particle ring; classic is the plain diagram
  *
- * Built to sit next to the aura-domu card: soft surfaces, Inter Tight, no frame of its own.
+ * Soft surfaces, Inter Tight, no frame of its own, so it sits cleanly inside the Hearth panel.
  */
 (() => {
   if (customElements.get("ampx-flow-card")) return;
@@ -130,7 +130,7 @@
       const ns = this._ns || (this._ns = { cur: null, last: 0, burst: [0, 0, 0, 0], prev: new Map(), cost: 0, frames: 0 });
       ns.bg = null; ns.pp = null; ns.narrow = null; ns.cur = ns.cur || null;
       ns.parts = parts; ns.use = n;
-      // colours come from the card, so the picture follows the theme (and aura-domu's palette when embedded)
+      // colours come from the card, so the picture follows the theme (and the Hearth palette when embedded)
       const cs = typeof getComputedStyle === "function" ? getComputedStyle(cv) : null, tok = (k, d) => (cs && cs.getPropertyValue(k).trim()) || d;
       const dk = this._dark();
       ns.dark = dk; ns.ink = tok("--tx", dk ? "#ECEEF2" : "#1E2229"); ns.mu = tok("--mu", dk ? "#99A0AD" : "#6B7280");
@@ -615,7 +615,7 @@ ha-card{--bg:#E9ECF1;--surf:#EEF1F5;--hi:#FFFFFF;--lo:#C9CED8;--tx:#1E2229;--mu:
   background:var(--bg);color:var(--tx);border:none;border-radius:28px;padding:20px 22px 18px;
   box-shadow:9px 9px 22px var(--lo),-9px -9px 22px var(--hi);font-family:"Inter Tight","Inter",system-ui,sans-serif;overflow:hidden}
 ha-card.dark{--bg:#1C1F26;--surf:#20242C;--hi:#262B34;--lo:#121419;--tx:#ECEEF2;--mu:#99A0AD;--track:#2C313B}
-/* inside aura-domu: its own palette and light reach us as inherited custom properties */
+/* inside Hearth: its own palette and light reach us as inherited custom properties */
 ha-card.emb{--bg:transparent;--surf:var(--high,#EEF1F5);--hi:var(--lift,#fff);--lo:var(--drop,#C9CED8);--tx:var(--ink,#1E2229);--mu:var(--muted,#6B7280);--track:var(--low,#D6DAE2);
   background:var(--convex,#E9ECF1);border:1px solid var(--edge,transparent);box-shadow:var(--raised,none);border-radius:26px;padding:12px 18px 16px}
 .hd{display:flex;justify-content:space-between;align-items:center;font-size:17px;font-weight:600;letter-spacing:-.01em;margin-bottom:4px}
@@ -680,14 +680,14 @@ ha-card{container-type:inline-size}
 
   customElements.define("ampx-flow-card", AmpxFlowCard);
 
-  /* aura-domu bridge: put the flow at the top of aura's Energy tab.
-   * aura draws #energy-body with setHTML on each refresh; the flow lives in its own slot just above it,
-   * so aura never overwrites it. Turn off with `energy_page: {flow: false}`; entity overrides go in
+  /* Hearth bridge: put the flow at the top of the Energy tab.
+   * home draws #energy-body with setHTML on each refresh; the flow lives in its own slot just above it,
+   * so home never overwrites it. Turn off with `energy_page: {flow: false}`; entity overrides go in
    * `energy_page.flow: {...}` with the same keys as the card. */
-  const mountInAura = aura => {
-    const flow = (aura.config && (aura.config.energy_page || aura.config.energy) || {}).flow;
-    const root = aura.shadowRoot, body = root && root.querySelector("#energy-body");
-    if (flow === false || !body || !aura._hass) return;
+  const mountInHome = home => {
+    const flow = (home.config && (home.config.energy_page || home.config.energy) || {}).flow;
+    const root = home.shadowRoot, body = root && root.querySelector("#energy-body");
+    if (flow === false || !body || !home._hass) return;
     let slot = root.querySelector("#ampx-flow-slot");
     if (!slot) {
       slot = document.createElement("section");
@@ -700,32 +700,32 @@ ha-card{container-type:inline-size}
       body.parentNode.insertBefore(slot, body);
     }
     /* per-house overrides from the gear (AmpX ui prefs, tile "flow") win over the card config and AmpX defaults */
-    const evkw = typeof aura.tcfg === "function" ? (aura.tcfg("charge") || {}).ev_kw : null;
-    const saved = Object.assign({}, (aura.uiPrefs || {}).flow || {});
+    const evkw = typeof home.tcfg === "function" ? (home.tcfg("charge") || {}).ev_kw : null;
+    const saved = Object.assign({}, (home.uiPrefs || {}).flow || {});
     delete saved.hide;
     ["grid_invert", "battery_invert"].forEach(k => { if (k in saved) saved[k] = !!Number(saved[k]); });
-    const cfg = { ...(evkw ? { ev_power: evkw } : {}), ...(flow && typeof flow === "object" ? flow : {}), ...saved, embedded: true, ...(aura.localName === "ampx-home" ? { side: false, slot: true } : {}) };
+    const cfg = { ...(evkw ? { ev_power: evkw } : {}), ...(flow && typeof flow === "object" ? flow : {}), ...saved, embedded: true, ...(home.localName === "ampx-home" ? { side: false, slot: true } : {}) };
     const sig = JSON.stringify(cfg), card = slot.querySelector("ampx-flow-card");
     if (slot.__cfg !== sig) { card.setConfig(cfg); slot.__cfg = sig; }
-    slot.hidden = !!aura._eview && aura._eview !== "today"; // Today only; other Energy views have their own content
-    card.hass = aura._hass;
-    if (typeof aura.placeNow === "function") aura.placeNow();
+    slot.hidden = !!home._eview && home._eview !== "today"; // Today only; other Energy views have their own content
+    card.hass = home._hass;
+    if (typeof home.placeNow === "function") home.placeNow();
   };
-  /* Home screen: one energy chip in front of aura's own chips (leaf = solar or self-powered,
+  /* Home screen: one energy chip in front of home's own chips (leaf = solar or self-powered,
    * battery = running on the battery, plug = importing; amber in the cheap window, orange otherwise).
    * Turn off with `energy_page: {status: false}`. */
-  const statusChip = aura => {
-    const ep = aura.config && (aura.config.energy_page || aura.config.energy) || {};
-    const summary = aura.shadowRoot && aura.shadowRoot.querySelector("#summary");
-    if (ep.status === false || !summary || !aura._hass) return;
+  const statusChip = home => {
+    const ep = home.config && (home.config.energy_page || home.config.energy) || {};
+    const summary = home.shadowRoot && home.shadowRoot.querySelector("#summary");
+    if (ep.status === false || !summary || !home._hass) return;
     const old = summary.querySelector(".ampx-eco");
     if (!summary.querySelector(".state-chip:not(.ampx-eco)")) { if (old) old.remove(); return; } // an event text is showing
-    if (!aura.__ampxProbe) {
-      aura.__ampxProbe = document.createElement("ampx-flow-card");
-      aura.__ampxProbe.setConfig({ ...(ep.flow && typeof ep.flow === "object" ? ep.flow : {}), embedded: true });
+    if (!home.__ampxProbe) {
+      home.__ampxProbe = document.createElement("ampx-flow-card");
+      home.__ampxProbe.setConfig({ ...(ep.flow && typeof ep.flow === "object" ? ep.flow : {}), embedded: true });
     }
-    const probe = aura.__ampxProbe;
-    probe.hass = aura._hass;
+    const probe = home.__ampxProbe;
+    probe.hass = home._hass;
     if (!probe._map) return; // AmpX mapping still loading
     const st = probe.status(), chip = old || document.createElement("span");
     chip.className = "state-chip ampx-eco";
@@ -740,16 +740,16 @@ ha-card{container-type:inline-size}
     if (typeof original !== "function") return;
     proto[name] = function (...args) {
       const out = original.apply(this, args);
-      try { after(this); } catch (err) { console.warn(`AmpX in aura-domu (${name}):`, err); }
+      try { after(this); } catch (err) { console.warn(`AmpX in Hearth (${name}):`, err); }
       return out;
     };
   };
-  for (const tag of ["aura-domu", "ampx-home"]) // the original card and AmpX's own version of it
+  for (const tag of ["ampx-home"])
     customElements.whenDefined(tag).then(() => {
       const proto = customElements.get(tag).prototype;
       if (proto.__ampxFlow) return;
       proto.__ampxFlow = true;
-      wrap(proto, "renderEnergy", mountInAura);
+      wrap(proto, "renderEnergy", mountInHome);
       wrap(proto, "renderStage", statusChip);
     });
   window.customCards = window.customCards || [];

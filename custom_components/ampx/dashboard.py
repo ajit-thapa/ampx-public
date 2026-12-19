@@ -1,4 +1,4 @@
-"""Dashboard (Aura) tile settings as plain fields.
+"""Dashboard (Hearth) tile settings as plain fields.
 
 Tile settings live in ``brain.ui`` as {tile: {key: value}}. Here they are flat ``tile.key``
 fields, so the setup wizard can hand what it found to the panel. Sensors the home's setup

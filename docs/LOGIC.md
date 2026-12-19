@@ -75,7 +75,7 @@ Register a new feature in `runtime.features` and in `__init__`. Current features
 - `feature.py` — base class; `gate.py` — rate/permission gates; `ladder.py` — decision ladder keys
 - `journal.py` + `timeline.py` — decision/event logs; `memory.py` — persisted store; `backup.py` — JSON backups; `migrate.py` — schema migrations
 - `analysis.py` (pure) — shared numeric helpers
-- `dashboard.py` — Aura tile settings (flatten/unflatten) exposed as integration options
+- `dashboard.py` — Hearth tile settings (flatten/unflatten) exposed as integration options
 - `safety.py` — safety checks
 
 ---

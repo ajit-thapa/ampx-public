@@ -50,7 +50,7 @@ Top nav is a scrollable pill row; tabs are shown/hidden by `tabVisible()` (a tab
 | **Home** | `home` | HoEnX summary, live power, price/mode, alerts, **How AmpX decides** (who is in charge, last decision and reason, next move, rule ladder), rooms strip, orb AI, first-run **setup card** (until core sensors set) |
 | **Energy** | `energy` | Energy flow card (star layout), solar block, plan card (with **Approve**), **Your house's needs** (directly under the energy flow; use by outdoor temperature with a now-marker, 5/15/25/35 °C scenarios and a data table; shows "N of 14 days collected" until enough history), **Engine readiness** (read-only: telemetry days, load error, backtest weeks, MPC vs rules, SoC floor), bill, and a collapsible **Forecast & history** (folded on phones). Appliance **spike** line ("looks like the kettle just turned on") |
 | **Weather** | `weather` | Hero (condition, °C, wind km/h), hourly + daily forecast, wind/compass, humidity |
-| **Bins** | `bins` | Collection schedule per bin; Domu waste note (landfill/recycle tip) in the empty slot |
+| **Bins** | `bins` | Collection schedule per bin; Hearth waste note (landfill/recycle tip) in the empty slot |
 | **SL7 / Car** | `car` | EV hero: large car image + **broken-circle SoC gauge** (270° arc, colour by level, % centre, real/est range), SoC ladder, ready-by line; KPI tiles (distance, charging spend, saved vs petrol, $/100km) with sparklines; cost/100km bars, efficiency gauge, daily driving chart |
 | **Rooms** | `rooms` | Per-room entity tiles; room detail view with banner + chips |
 | **Climate** | `climate` | Thermostats / climate entities |
