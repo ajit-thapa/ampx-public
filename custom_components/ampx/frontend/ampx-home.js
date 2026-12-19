@@ -1617,7 +1617,7 @@ class AmpxHome extends HTMLElement {
         .finally(() => { this._readyBusy = false; this._readyAt = Date.now(); this.invalidate?.(); this.queue?.(); });
     }
     const r = this._ready; if (!r) return '';
-    const blocked = k => (r.blockers || []).includes(k), ok = k => !blocked(k);
+    const blocked = k => (r.blockers || []).includes(k) || (k === 'solver' && !(r.solver && r.solver.ok)), ok = k => !blocked(k);
     const row = (label, k, pct, text) => `<div style="display:grid;grid-template-columns:104px 1fr 150px;gap:8px;align-items:center;font-size:13px;margin:6px 0"><span>${label}</span><div class="ax-soc"><i style="--p:${Math.max(0, Math.min(100, pct))}%"></i></div><span style="text-align:right;white-space:nowrap">${text} <b style="color:${ok(k) ? '#1FA67A' : 'var(--muted)'}">${ok(k) ? '✓' : ''}</b></span></div>`;
     const pc = v => v == null ? '—' : `${Math.round(v * 100)}%`;
     const label = {not_ready:'Not ready', ready:'Ready', soaking:'Soaking', promoted:'Promoted'}[r.state] || r.state;
@@ -1627,6 +1627,7 @@ class AmpxHome extends HTMLElement {
       ${row('Backtest','backtest_weeks',(r.backtest_weeks || 0) / r.need_weeks * 100,`${r.backtest_weeks || 0} / ${r.need_weeks} wk`)}
       ${row('MPC vs rules','mpc_beats_rules_pct',r.mpc_beats_rules_pct == null ? 0 : r.mpc_beats_rules_pct / r.need_delta * 100,r.mpc_beats_rules_pct == null ? 'not running yet' : `${pc(r.mpc_beats_rules_pct)} (≥ ${pc(r.need_delta)})`)}
       ${row('SoC floor','soc_min_violations',r.soc_min_violations == null ? 0 : r.soc_min_violations === 0 ? 100 : 0,r.soc_min_violations == null ? '—' : `${r.soc_min_violations} breaches`)}
+      ${row('Solver','solver',r.solver && r.solver.ok ? 100 : 0,r.solver == null ? 'checking…' : r.solver.ok ? `HiGHS ${escapeHTML(String(r.solver.version))} · ${r.solver.ms} ms` : 'not installed')}
       <p class="ax-note">${r.ready ? 'All green. A 7-day observe-only soak comes before MPC takes over.' : 'MPC stays advice-only until every line is green, then soaks 7 days before it can take over.'}${r.backtest && r.backtest.rules_vs_self_use_pct != null ? ` Today's rules beat plain self-use by ${pc(r.backtest.rules_vs_self_use_pct)} over ${r.backtest.days} replayed days.` : ''}</p></div>`;
     return this.block('Engine readiness','power',body);
   }

@@ -1,5 +1,9 @@
 # AmpX — changelog
 
+## 0.77.8
+
+- New: a Solver row in the Engine readiness card (Energy > Plan) showing the HiGHS version and solve time, or "not installed".
+
 ## 0.77.7
 
 - New: HiGHS solver check for the planned MPC phase 2. On start AmpX installs `highspy` through Home Assistant's own installer (only if missing), solves a tiny battery problem and reports `solver` (ok, version, milliseconds, or the error) in the MPC readiness sensor attributes. If it cannot install, nothing else changes.
