@@ -1,5 +1,9 @@
 # AmpX — changelog
 
+## 0.78.2
+
+- Fix: the HiGHS solver status was hidden inside the folded "What AmpX has learned" block on Energy > Today. It now also shows on the Energy > Plan schedule card, for example "Solver: HiGHS 1.16.1 · 11 ms".
+
 ## 0.78.1
 
 - New: Hearth house health now warns when the battery is under a set level in the two hours before peak rates (default 50%, set in the guard settings, 0 turns it off).

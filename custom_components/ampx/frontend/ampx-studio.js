@@ -1816,6 +1816,7 @@ class AmpXStudio extends HTMLElement {
     const nm = sched ? [sched.charge && `charge ${hm(sched.charge.from)}–${hm(sched.charge.to)}${sched.charge.on ? "" : " (off)"}`, sched.feedin && `feed-in ${hm(sched.feedin.from)}–${hm(sched.feedin.to)}${sched.feedW ? " at " + (sched.feedW >= 1000 ? (sched.feedW / 1000).toFixed(1) + " kW" : Math.round(sched.feedW) + " W") : ""}${sched.feedin.on ? "" : " (off)"}`, sched.discharge && `discharge ${hm(sched.discharge.from)}–${hm(sched.discharge.to)}${sched.discharge.on ? "" : " (off)"}`].filter(Boolean).join(" · ") : "";
     return `<div class="card wide sch${intro}" id="sch" data-n="${N}" data-t0="${t0}" data-w="${plotW}" data-l="${L}">
       <div class="chead"><h2>${esc(this._name("plan"))} plan and battery schedule <span class="muted">next 48 h</span></h2>
+        <span class="muted" id="sch-solver">${this._solverText()}</span>
         <button class="mini" id="sch-play" aria-pressed="false" aria-label="Play through the next 48 hours">▶ Play</button></div>
       <div class="schread" id="sch-read" aria-live="off"></div>
       <div class="chart" style="height:${yc1 + 24}px"><svg viewBox="0 0 ${W} ${yc1 + 24}" preserveAspectRatio="none" role="img" aria-label="Rate periods, battery schedule and planned battery level for the next 48 hours">
@@ -1829,6 +1830,12 @@ class AmpXStudio extends HTMLElement {
       </svg></div>
       <input type="range" id="sch-scrub" min="0" max="1000" value="${Math.round(cur * 1000)}" aria-label="Move through the next 48 hours" style="width:100%;margin-top:6px">
       <div class="lg"><span><b style="color:${C.grid}">■</b> grid charge</span><span><b style="color:${C.off_peak}">■</b> feed-in / export</span><span><b style="color:${C.batt}">■</b> discharge allowed</span><span><b style="color:${C.batt}">━</b> planned battery %</span>${nm ? `<span class="muted">NeoESS: ${esc(nm)}${sched.min != null ? " · min " + Math.round(sched.min) + "%" : ""}${sched.cap != null ? " · cap " + Math.round(sched.cap) + "%" : ""}</span>` : ""}</div></div>`;
+  }
+  /** The exact-schedule solver (HiGHS) AmpX can use for the planned MPC phase; read from the readiness sensor. */
+  _solverText() {
+    const st = this._hass && this._hass.states["sensor.ampx_mpc_readiness"], v = st && st.attributes && st.attributes.solver;
+    if (!v) return "Solver: checking…";
+    return v.ok ? `Solver: HiGHS ${esc(String(v.version))} · ${Number(v.ms).toFixed(0)} ms` : "Solver: not installed";
   }
   _wireSched() {
     const root = this._root, box = root.querySelector("#sch"); if (!box) return;
