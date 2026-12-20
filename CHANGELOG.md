@@ -1,5 +1,9 @@
 # AmpX — changelog
 
+## 0.78.3
+
+- Change: energy flow uses neon colours — yellow solar, cyan home, mint battery, violet car, hot-pink import, green export.
+
 ## 0.78.2
 
 - Fix: the HiGHS solver status was hidden inside the folded "What AmpX has learned" block on Energy > Today. It now also shows on the Energy > Plan schedule card, for example "Solver: HiGHS 1.16.1 · 11 ms".
