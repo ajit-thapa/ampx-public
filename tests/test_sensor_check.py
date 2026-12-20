@@ -11,13 +11,13 @@ def st(eid, state, unit="W", name=None):
                            attributes={"unit_of_measurement": unit, "friendly_name": name or eid})
 
 
-def test_cloud_and_local_battery_sensor_that_disagree_are_named():
+def test_cloud_and_second_battery_sensor_that_disagree_are_named():
     states = [st("sensor.neoess_battery_power", -7999, name="NeoESS Battery Power"),
-              st("sensor.neovolt_local_battery_power", -3924, name="Neovolt Local Battery Power")]
+              st("sensor.inverter_battery_power", -3924, name="Inverter Battery Power")]
     found = sensor_check.disagreements(states, {CONF_ST_BATT: "sensor.neoess_battery_power"})
-    assert [(f[1], f[2], f[3]) for f in found] == [("Battery power", "sensor.neoess_battery_power", "sensor.neovolt_local_battery_power")]
+    assert [(f[1], f[2], f[3]) for f in found] == [("Battery power", "sensor.neoess_battery_power", "sensor.inverter_battery_power")]
     text = sensor_check.describe(found[0], {s.entity_id: s.attributes["friendly_name"] for s in states})
-    assert "8.0 kW" in text and "3.9 kW" in text and "Neovolt Local Battery Power" in text
+    assert "8.0 kW" in text and "3.9 kW" in text and "Inverter Battery Power" in text
 
 
 def test_sensors_that_agree_idle_or_differ_in_sign_only_are_left_alone():

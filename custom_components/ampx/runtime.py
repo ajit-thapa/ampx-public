@@ -26,7 +26,7 @@ from homeassistant.helpers.event import (
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from . import advisor, ai_providers, ladder, sensor_check
+from . import advisor, ai_providers, ladder, sensor_check, watch_rules
 from . import alerts as alerts_mod
 from . import orb as orb_mod
 from .autopilot import Autopilot
@@ -56,6 +56,8 @@ from .const import (
     CONF_MODE,
     CONF_NAME_BATTERY,
     CONF_OBSERVE,
+    CONF_PEAK_READY,
+    CONF_PEAK_START,
     CONF_PV_TODAY,
     CONF_PV_TOMORROW,
     CONF_QUIET_END,
@@ -81,6 +83,7 @@ from .const import (
 )
 from .consumption_feature import Consumption
 from .energy import EnergyBrain
+from .energy import hour as hour_of
 from .gate import SpeechGate, parse_time
 from .gateway import GatewayClient
 from .heating import Heating
@@ -1034,6 +1037,34 @@ class AmpX:
             del self._watch_since[gone]
         return out
 
+    def _clock_watch(self, ignore: set[str]) -> list[str]:
+        """Rules that depend on the time of day: battery before the peak, the car overnight, the internet link."""
+        o, out = self.opts, []
+        local = dt_util.now()
+        hour = local.hour + local.minute / 60
+
+        def number(eid: str | None) -> float | None:
+            st = self.hass.states.get(eid) if eid else None
+            try:
+                return float(st.state) if st is not None else None
+            except ValueError:
+                return None
+
+        soc = number(o.get(CONF_SOC)) if o.get(CONF_SOC) not in ignore else None
+        if (text := watch_rules.battery_before_peak(soc, hour, hour_of(o[CONF_PEAK_START]), float(o.get(CONF_PEAK_READY) or 0))):
+            out.append(text)
+        plug = self.hass.states.get(o.get(CONF_EV_PLUG) or "")
+        plugged = None if plug is None or plug.state in ("unavailable", "unknown") else plug.state == "on"
+        if (text := watch_rules.ev_not_plugged(plugged, hour, number(o.get(CONF_EV_SOC)), number(o.get(CONF_EV_TARGET)) or 80.0)):
+            out.append(text)
+        links = [
+            (s.entity_id, s.attributes.get("friendly_name", s.entity_id), s.state, s.attributes.get("device_class"))
+            for s in self.hass.states.async_all("binary_sensor") if s.entity_id not in ignore
+        ]
+        if (text := watch_rules.link_down(links)):
+            out.append(text)
+        return out
+
     async def run_health(self) -> list[str]:
         issues: list[str] = []
         ignore = set(self.opts.get(CONF_HEALTH_IGNORE) or [])
@@ -1072,6 +1103,7 @@ class AmpX:
                 issues.append(f"{', '.join(offline)} {'is' if len(offline) == 1 else 'are'} offline")
             else:
                 issues.append(f"{len(offline)} devices are offline: {', '.join(offline[:3])} and {len(offline) - 3} more")
+        issues += self._clock_watch(ignore)
         watch = self._energy_watch(now)
         issues += watch
         self._sync_repairs(watch)

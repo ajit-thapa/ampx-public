@@ -1,5 +1,13 @@
 # AmpX — changelog
 
+## 0.78.1
+
+- New: Hearth house health now warns when the battery is under a set level in the two hours before peak rates (default 50%, set in the guard settings, 0 turns it off).
+- New: house health warns when the car is short of its target, not plugged in and it is 21:00 or later.
+- New: house health warns when a connectivity sensor named like Starlink, internet, modem or router goes offline.
+- Fix: house health no longer reports a local Neovolt sensor as disagreeing with the NeoESS cloud sensor. Hearth watches the NeoESS online readings only; the local ones are for dispatch.
+- All three use the existing house health list, so they show in the panel and the briefing, and push to the phone when house health alerts are on.
+
 ## 0.78.0
 
 - New: Energy > Plan has a 48-hour schedule card. One time axis shows the retailer's rate periods (off-peak, shoulder, peak with the average rate), the NeoESS battery's own windows (grid charge, feed-in with its power, discharge allowed), what AmpX plans (top-up, export) and the planned battery level.

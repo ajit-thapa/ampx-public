@@ -252,6 +252,7 @@ CONF_EV_VOLTS = "ev_volts"
 CONF_EV_PHASES = "ev_phases"
 CONF_EV_MIN_A = "ev_min_amps"
 CONF_EV_MAX_A = "ev_max_amps"
+CONF_PEAK_READY = "peak_ready_soc"  # warn when the battery is under this % close to the peak; 0 = off
 CONF_IMPORT_LIMIT = "import_limit_kw"  # grid import cap in kW; 0 = off
 CONF_STORM_HOLD = "storm_hold"  # fill the battery when a storm is forecast
 CONF_STORM_TARGET = "storm_target"  # % to fill to
@@ -434,6 +435,7 @@ DEFAULTS: dict[str, object] = {
     CONF_EV_MIN_A: 6.0,
     CONF_EV_MAX_A: 32.0,
     CONF_IMPORT_LIMIT: 0.0,
+    CONF_PEAK_READY: 50.0,
     CONF_STORM_HOLD: True,
     CONF_STORM_TARGET: 100.0,
     CONF_STORM_WARNING: "",

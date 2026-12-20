@@ -115,6 +115,7 @@ SECTIONS: dict[str, dict[str, Any]] = {
         CONF_STORM_TARGET: _num(20, 100, 1, "%"),
         CONF_STORM_WARNING: _entity("binary_sensor"),
         CONF_IMPORT_LIMIT: _num(0, 100, 0.1, "kW"),
+        CONF_PEAK_READY: _num(0, 100, 1, "%"),
         CONF_EV_MODE: sel.SelectSelector(
             sel.SelectSelectorConfig(options=EV_MODES, mode=sel.SelectSelectorMode.LIST, translation_key="ev_mode")
         ),
@@ -364,7 +365,7 @@ FOLDS: dict[str, dict[str, tuple[str, ...]]] = {
     "house": {"more": (CONF_AI_PER_HOUR, CONF_NIGHT_START, CONF_NIGHT_END, CONF_LEARN, CONF_HEALTH_PUSH, CONF_HEALTH_IGNORE)},
     "autopilot": {"more": (CONF_AP_LLM, CONF_AP_PLANNER, CONF_MPC, CONF_CYCLE_COST, CONF_AP_NIGHT, CONF_AP_TIMEOUT)},
     "price_rules": {"more": (CONF_SPIKE_C, CONF_NEG_CHARGE, CONF_CURTAIL_NEG, CONF_RULES_CHARGE_TO, CONF_EXPORT_LIMIT)},
-    "guard": {"more": (CONF_OUTAGE_PAUSE, CONF_STORM_TARGET, CONF_STORM_WARNING, CONF_IMPORT_LIMIT, CONF_EV_VOLTS,
+    "guard": {"more": (CONF_OUTAGE_PAUSE, CONF_STORM_TARGET, CONF_STORM_WARNING, CONF_IMPORT_LIMIT, CONF_PEAK_READY, CONF_EV_VOLTS,
                        CONF_EV_PHASES, CONF_EV_MIN_A, CONF_EV_MAX_A)},
     "profile": {"more": (CONF_PHOTO_EV, CONF_PHOTO_BATTERY, CONF_PHOTO_BG, CONF_SUMMARY, CONF_BEST_TIME,
                          CONF_HOUSE_SENSORS, CONF_BILL_SENSORS, CONF_AUTOMATIONS)},

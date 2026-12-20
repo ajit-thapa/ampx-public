@@ -476,6 +476,7 @@ CONTROL_OPTIONS.update({
     CONF_EV_MIN_A: vol.All(vol.Coerce(float), vol.Range(min=1, max=32)),
     CONF_EV_MAX_A: vol.All(vol.Coerce(float), vol.Range(min=6, max=80)),
     CONF_IMPORT_LIMIT: vol.All(vol.Coerce(float), vol.Range(min=0, max=100)),
+    CONF_PEAK_READY: vol.All(vol.Coerce(float), vol.Range(min=0, max=100)),
     CONF_STORM_HOLD: bool,
     CONF_STORM_TARGET: vol.All(vol.Coerce(float), vol.Range(min=20, max=100)),
     CONF_STORM_WARNING: _GUARD_ENT,

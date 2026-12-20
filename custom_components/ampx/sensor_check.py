@@ -14,6 +14,9 @@ from .const import CONF_ST_BATT, CONF_ST_GRID, CONF_ST_PV
 from .discovery import CAR, RULES, Ent, _ok
 
 CHECKED = ((CONF_ST_BATT, "Battery power"), (CONF_ST_GRID, "Grid power"), (CONF_ST_PV, "Solar power"))
+# The local Neovolt readings are for dispatch only. AmpX watches the NeoESS cloud sensors, so house
+# health never reports a local sensor as disagreeing with the cloud one (it can still be picked by hand).
+LOCAL = re.compile(r"neovolt[_ ]local|\blocal\b", re.IGNORECASE)
 MIN_KW = 0.5      # below this either reading may just be idle noise
 GAP_KW = 1.0      # and they have to differ by at least this much...
 GAP_RATIO = 1.3   # ...and by this factor, so a 4% drift never counts
@@ -46,7 +49,7 @@ def disagreements(states: list[Any], opts: dict[str, Any], skip: tuple[str, ...]
                 continue
             ent = Ent(s.entity_id, str(s.attributes.get("friendly_name") or ""), str(s.attributes.get("device_class") or ""),
                       str(s.attributes.get("unit_of_measurement") or ""))
-            if not _ok(ent, rule) or (ev_name and ev_name in ent.text) or re.search(CAR, ent.text):
+            if not _ok(ent, rule) or (ev_name and ev_name in ent.text) or re.search(CAR, ent.text) or LOCAL.search(ent.text):
                 continue
             b = kw(s)
             if b is None or abs(b) < MIN_KW:

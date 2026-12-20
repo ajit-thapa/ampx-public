@@ -520,6 +520,7 @@
               "storm_target": "Storm hold fills the battery to",
               "storm_warning": "Severe weather warning (optional binary sensor)",
               "import_limit_kw": "Grid import limit (kW, 0 = off): the EV slows first, then the battery top-up",
+              "peak_ready_soc": "Warn if the battery is under this % in the two hours before peak rates (0 = off)",
               "ev_volts": "Charger voltage",
               "ev_phases": "Charger phases",
               "ev_min_amps": "Charger minimum current",
