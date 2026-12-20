@@ -29,7 +29,7 @@
 
   class AmpxFlowCard extends HTMLElement {
     setConfig(config) {
-      this._cfg = { title: "Energy flow", theme: "auto", style: "halo", ...(config || {}) };
+      this._cfg = { title: "Energy flow", theme: "auto", ...(config || {}) };
       if (!this.shadowRoot) this.attachShadow({ mode: "open" });
       this._sig = null;
     }
@@ -465,66 +465,6 @@
       if (off) this._nStop(); else if (this._cv) this._nRun();
     }
 
-    /* ---- Halo: a glowing ring per source, joined to the home by fine parallel lines with pulses of light -------
-     * Ring fill is the battery's charge, or how hard a source is working. Pulses run along the lines in the
-     * direction power moves; faster, brighter and more of them as kW rises, none at rest. Only transform and
-     * opacity animate (the glow breathes, the outer ring turns); the pulses are SVG motion, stopped when the card
-     * is hidden and under reduced motion. The picture is rebuilt only when the shape of the flow changes. */
-    _haloPaint(c) {
-      const { f, soc, txt, gridCol, bName, eName, homeKw, a, band, emb, dark, gauge, bStatus, eStatus, evSoc } = c;
-      const W = 600, H = 456, C = [300, 230], R = 70, RS = 36;
-      const P = { solar: [300, 78], grid: [84, 230], batt: [516, 230], car: [300, 382] };
-      const ph = period => `-${((Date.now() / 1000) % period).toFixed(2)}s`;
-      const hex = { solar: COL.solar, grid: gridCol, batt: COL.batt, car: COL.car, home: COL.home };
-      const pct = { solar: a(f.pv) * 100, grid: a(f.grid) * 100, batt: Math.max(0, Math.min(soc ?? 0, 100)), car: a(f.ev) * 100, home: a(homeKw) * 100 };
-      const kwOf = { solar: f.pv, grid: f.grid, batt: f.batt, car: f.ev, home: homeKw };
-      const grad = k => `<linearGradient id="hg-${k}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${hex[k]}"/><stop offset="1" stop-color="color-mix(in srgb, ${hex[k]} 55%, #fff)"/></linearGradient>`;
-      const link = (from, rFrom, to, rTo, kw, color, key) => {
-        const dx = to[0] - from[0], dy = to[1] - from[1], len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len, px = -uy, py = ux;
-        const on = Math.abs(kw) >= 0.05, b = band(kw), dur = [3.4, 2.8, 2.1, 1.6, 1.2][b], n = Math.abs(kw) >= 2 ? 4 : Math.abs(kw) >= 0.5 ? 3 : 2;
-        const pt = (u, o) => `${(from[0] + ux * u + px * o).toFixed(1)} ${(from[1] + uy * u + py * o).toFixed(1)}`;
-        const u0 = rFrom + 7, u1 = len - rTo - 7;
-        const hair = [-6, 0, 6].map(o => `<path d="M${pt(u0 + Math.abs(o), o)} L${pt(u1 - Math.abs(o), o)}" class="hl ${on ? "on" : ""} ${o === 0 ? "mid" : ""}" style="--lc:${color}"/>`).join("");
-        const d = `M${pt(u0, 0)} L${pt(u1, 0)}`;
-        const comet = (i, r, o) => {
-          const t = `dur="${dur}s" begin="-${(i * dur / n).toFixed(2)}s" repeatCount="indefinite"`;
-          return `<circle r="${r}" fill="${color}" opacity="0"><animateMotion ${t} path="${d}"/><animate attributeName="opacity" ${t} values="0;${o};${o};0" keyTimes="0;.16;.84;1"/></circle>`;
-        };
-        const dots = on ? Array.from({ length: n }, (_, i) => comet(i, 7, 0.16) + comet(i, 2.8 + Math.min(Math.abs(kw), 6) * 0.25, 0.95)).join("") : "";
-        return `<g data-link="${esc(key)}">${hair}${dots}</g>`;
-      };
-      const lines =
-        link(P.solar, RS, C, R, f.pv, COL.solar, "solar") +
-        (f.grid >= 0 ? link(P.grid, RS, C, R, f.grid, gridCol, "grid") : link(C, R, P.grid, RS, -f.grid, gridCol, "grid")) +
-        (f.batt <= 0 ? link(P.batt, RS, C, R, -f.batt, COL.batt, "battery") : link(C, R, P.batt, RS, f.batt, COL.batt, "battery")) +
-        link(C, R, P.car, RS, f.ev, COL.car, "car");
-      const ring = (key, [x, y], r, ic, label, labelAt) => {
-        const act = Math.min(Math.abs(kwOf[key]) / 6, 1), big = key === "home", bp = (6 - act * 3.2).toFixed(2);
-        const [v, sub] = txt[key], ly = labelAt === "above" ? y - r - 24 : y + r + 17;
-        const sw = big ? 9 : 7, iy = big ? y - 34 : y - 25, isz = big ? 24 : 18;
-        const arc = cls => `<circle cx="${x}" cy="${y}" r="${r}" pathLength="100" class="${cls}" data-ring="${key}" style="--p:${pct[key].toFixed(1)};stroke-width:${cls === "rgg" ? sw + 6 : sw}"/>`;
-        return `<g class="hn" style="--nc:${hex[key]};--bp:${bp}s;--bd:${ph(Number(bp))};--ga:${(0.2 + act * 0.35).toFixed(2)}">
-          <circle cx="${x}" cy="${y}" r="${r}" class="rt" style="stroke-width:${sw}"/>
-          ${arc("rgg")}${arc("rg")}
-          <svg x="${x - isz / 2}" y="${iy}" width="${isz}" height="${isz}" viewBox="0 0 24 24" class="ic"><path d="${ICON[ic]}"/></svg>
-          <text x="${x}" y="${y + (big ? 14 : 9)}" class="val ${big ? "big" : ""}" data-v="${key}">${esc(v)}</text>
-          ${big ? `<text x="${x}" y="${y + 31}" class="sub" data-s="${key}">${esc(sub)}</text>` : ""}
-          ${label ? `<text x="${x}" y="${ly}" class="lab">${esc(label)}</text>` : ""}
-          ${big ? "" : `<text x="${x}" y="${ly + 13}" class="sub" data-s="${key}">${esc(sub)}</text>`}</g>`;
-      };
-      const rotS = 90;
-      const scene = `<defs>${["solar", "grid", "batt", "car", "home"].map(grad).join("")}</defs>
-        <g class="orbit" style="--ob:${ph(rotS)}"><circle cx="${C[0]}" cy="${C[1]}" r="${R + 22}" class="hr"/><circle cx="${C[0]}" cy="${C[1]}" r="${R + 34}" class="hr dash"/></g>
-        ${lines}${ring("solar", P.solar, RS, "sun", "Solar", "above")}${ring("grid", P.grid, RS, "grid", "Grid", "below")}${ring("batt", P.batt, RS, "batt", bName, "below")}${ring("car", P.car, RS, "car", eName, "below")}${ring("home", C, R, "home", "", "below")}`;
-      const sideOn = this._cfg.side === true;
-      const side = sideOn ? `<div class="side">${gauge(bName, soc, this._opt("battery_kwh"), COL.batt, bStatus)}${gauge(eName, evSoc, this._opt("ev_kwh"), COL.car, eStatus)}</div>` : "";
-      this.shadowRoot.innerHTML = `<style>${CSS}</style>
-        <ha-card class="${emb ? "emb" : dark ? "dark" : "light"}">
-          ${this._cfg.title && !emb ? `<div class="hd"><span>${esc(this._cfg.title)}</span><span class="live"><i></i>Live</span></div>` : ""}
-          <div class="wrap${sideOn ? "" : (this._cfg.slot ? " slotted" : " solo")}"><svg class="fl hlo" viewBox="0 0 ${W} ${H}" role="img" aria-label="Live energy flow: solar ${esc(fmt(f.pv))}, grid ${esc(fmt(f.grid))}, battery ${soc !== null ? Math.round(soc) + "%" : esc(fmt(f.batt))}, home ${esc(fmt(homeKw))}">${scene}</svg>${side}</div>
-        </ha-card>`;
-    }
-
     _paint() {
       if (!this._hass || !this.shadowRoot) return;
       const f = this._flows(), soc = this._num(this._opt("soc")), evSoc = this._num(this._opt("ev_soc"));
@@ -549,7 +489,7 @@
       const eStatus = f.ev >= 0.05 ? `charging ${fmt(f.ev)}` : "not charging";
       const lvl = Math.max(0, Math.min(soc ?? 0, 100)) * 96 / 100; // liquid height in the battery disc (2 x r)
 
-      const halo = this._cfg.style === "halo", neural = this._cfg.style !== "classic" && !halo, orbs = neural && this._cfg.style !== "shell";
+      const neural = this._cfg.style !== "classic", orbs = neural && this._cfg.style !== "shell";
       this._nt = { f, soc, evSoc, pvToday, bName, eName };
       if (this._ns && this._reduce && this._ctx) this._nFrame(performance.now(), true);
       // The picture is built once and then only its numbers and the liquid level move, so nothing restarts.
@@ -565,10 +505,6 @@
           if (ts && ts.textContent !== sub) ts.textContent = sub;
         }
         if (neural && this._cv) this._cv.setAttribute("aria-label", `Live energy flow: solar ${fmt(f.pv)}, grid ${fmt(f.grid)}, battery ${soc !== null ? Math.round(soc) + "%" : fmt(f.batt)}, home ${fmt(f.home)}`);
-        if (halo) {
-          const rp = { solar: a(f.pv) * 100, grid: a(f.grid) * 100, batt: Math.max(0, Math.min(soc ?? 0, 100)), car: a(f.ev) * 100, home: a(homeKw) * 100 };
-          root.querySelectorAll("[data-ring]").forEach(el => { const v = rp[el.dataset.ring]; if (v !== undefined) el.style.setProperty("--p", v.toFixed(1)); });
-        }
         const bn = root.querySelector('[data-k="batt"]');
         if (bn) bn.style.setProperty("--lv", lvl.toFixed(1));
         root.querySelectorAll(".soc").forEach((el, i) => {
@@ -673,7 +609,6 @@
       };
       const side = this._cfg.side === false ? "" : `<div class="side">${gauge(bName, soc, this._opt("battery_kwh"), COL.batt, bStatus)}${gauge(eName, evSoc, this._opt("ev_kwh"), COL.car, eStatus)}</div>`;
       const emb = !!this._cfg.embedded;
-      if (halo) { this._haloPaint({ f, soc, txt, gridCol, bName, eName, homeKw, a, band, emb, dark, gauge, bStatus, eStatus, evSoc }); this._pause(); return; }
       root.innerHTML = `<style>${CSS}</style>
         <ha-card class="${emb ? "emb" : dark ? "dark" : "light"}">
           ${this._cfg.title && !emb ? `<div class="hd"><span>${esc(this._cfg.title)}</span><span class="live"><i></i>Live</span></div>` : ""}
@@ -726,22 +661,6 @@ ha-card.emb .fl{max-height:440px;margin:0 auto}
 @keyframes rpi{0%{transform:scale(1.5);opacity:0}45%{opacity:.5}100%{transform:scale(1);opacity:0}}
 .rays line{animation:tw 3.4s ease-in-out infinite}
 @keyframes tw{0%,100%{opacity:.75}50%{opacity:.3}}
-
-.fl.hlo{aspect-ratio:600/440;max-width:520px;margin:0 auto}
-.rt{fill:none;stroke:var(--track)}
-.rg,.rgg{fill:none;stroke-linecap:round;stroke-dasharray:calc(var(--p,0) * 1) 100;transform:rotate(-90deg);transform-box:fill-box;transform-origin:center;transition:stroke-dasharray .8s ease-out}
-.rg{stroke:var(--nc)}
-.rgg{stroke:var(--nc);filter:blur(7px);opacity:var(--ga,.3);animation:hgl var(--bp,5s) ease-in-out infinite;animation-delay:var(--bd,0s)}
-@keyframes hgl{0%,100%{opacity:calc(var(--ga,.3) * .55)}50%{opacity:var(--ga,.3)}}
-.hr{fill:none;stroke:color-mix(in srgb,var(--tx) 14%,transparent);stroke-width:1}
-.hr.dash{stroke-dasharray:2 7;stroke-linecap:round}
-.orbit{transform-box:fill-box;transform-origin:center;animation:orb 90s linear infinite;animation-delay:var(--ob,0s)}
-@keyframes orb{to{transform:rotate(360deg)}}
-.hl{fill:none;stroke:var(--track);stroke-width:1.4;stroke-linecap:round}
-.hl.mid{stroke-width:2}
-.hl.on{stroke:color-mix(in srgb,var(--lc) 55%,var(--track))}
-.val.big{font-size:22px}
-.hlo .val{font-size:14px}
 .paused *{animation-play-state:paused!important}
 .fd{filter:drop-shadow(0 0 3px var(--lc))}
 .fd{fill:none;stroke:var(--lc);stroke-width:3;stroke-linecap:round;stroke-dasharray:3 13;opacity:.55;animation:fdm var(--fp,1.2s) linear infinite}
@@ -767,7 +686,7 @@ ha-card{container-type:inline-size}
 .cell b{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,color-mix(in srgb,var(--sc) 75%,#000 0%),color-mix(in srgb,var(--sc) 55%,#fff));transition:width .8s}
 .cell i{position:absolute;top:3px;bottom:3px;width:1px;background:color-mix(in srgb,var(--tx) 14%,transparent)}
 @container (max-width:640px){.wrap{grid-template-columns:1fr}.side{flex-direction:row}.soc{flex:1;min-width:0;padding:12px}.socv{font-size:28px}.soch{flex-wrap:wrap}.socs{margin-left:0;width:100%;white-space:normal}}
-@media (prefers-reduced-motion:reduce){animateMotion{display:none}.rgg,.orbit{animation:none}.rg,.rgg{transition:none}.halo,.rip,.rays,.rays line,.wv,.wv2,.bub,.fd{animation:none}.bub{display:none}.rip{display:none}}`;
+@media (prefers-reduced-motion:reduce){animateMotion{display:none}.halo,.rip,.rays,.rays line,.wv,.wv2,.bub,.fd{animation:none}.bub{display:none}.rip{display:none}}`;
 
   customElements.define("ampx-flow-card", AmpxFlowCard);
 
