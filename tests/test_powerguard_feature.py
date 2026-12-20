@@ -1,7 +1,7 @@
 """Grid and storm guard inside Home Assistant: outage alert and pause, storm hold, battery hold,
 import limit and solar EV charging."""
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
@@ -32,9 +32,11 @@ def _record(hass: HomeAssistant) -> list:
 
 
 def _at(hour: int, minute: int = 0, second: int = 0) -> datetime:
-    """A Wednesday at the given local time (a business day, outside the summer peak at 11:00)."""
-    return dt_util.as_local(dt_util.now()).replace(year=2026, month=12, day=16, hour=hour, minute=minute,
-                                                   second=second, microsecond=0)
+    """The next Wednesday at the given local time (a business day). Always ahead of the real clock, which the
+    set-up poll stamps into the state gates, so a fixed past date cannot break the dwell timers."""
+    today = dt_util.as_local(dt_util.now())
+    ahead = (2 - today.weekday()) % 7 or 7
+    return (today + timedelta(days=ahead)).replace(hour=hour, minute=minute, second=second, microsecond=0)
 
 
 async def _setup(hass: HomeAssistant, **opts):

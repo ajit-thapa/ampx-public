@@ -32,7 +32,7 @@ def kw(state: Any) -> float | None:
     return value / 1000 if unit == "W" else value if unit == "kW" else None
 
 
-def disagreements(states: list[Any], opts: dict[str, Any], skip: tuple[str, ...] = ()) -> list[tuple[str, str, str, float, float]]:
+def disagreements(states: list[Any], opts: dict[str, Any], skip: tuple[str, ...] = ()) -> list[tuple[str, str, str, str, float, float]]:
     """(option key, label, chosen id, rival id, chosen kW, rival kW) for each chosen sensor with a clear rival."""
     by_id = {s.entity_id: s for s in states}
     ev_name = str(opts.get("ev_name") or "").strip().lower()
@@ -58,11 +58,11 @@ def disagreements(states: list[Any], opts: dict[str, Any], skip: tuple[str, ...]
             if hi - lo >= GAP_KW and hi / lo >= GAP_RATIO and (worst is None or hi - lo > worst[0]):
                 worst = (hi - lo, s.entity_id, b)
         if worst:
-            out.append((key, label, chosen, worst[1], a, worst[2]))
+            out.append((key, label, str(chosen), worst[1], a, worst[2]))
     return out
 
 
-def describe(item: tuple[str, str, str, float, float], names: dict[str, str]) -> str:
+def describe(item: tuple[str, str, str, str, float, float], names: dict[str, str]) -> str:
     _key, label, chosen, rival, a, b = item
     return (f"{label}: AmpX reads {names.get(chosen, chosen)} at {abs(a):.1f} kW but {names.get(rival, rival)} says "
             f"{abs(b):.1f} kW. If the picture is wrong, choose the right one in Settings > AmpX > Configure > Energy Studio")

@@ -1,5 +1,12 @@
 # AmpX — changelog
 
+## 0.78.4
+
+- Fix: the Powerguard outage test used a fixed past date and failed from December 17; it now uses the next Wednesday, so the suite is green again.
+- Fix: type hints for the sensor-disagreement helper were one field short; mypy is clean (0 errors in 70 files).
+- Fix: stray text in the mypy baseline list in pyproject.toml.
+- New: Dependabot weekly updates for GitHub Actions, the cloud backend and the panel tests.
+
 ## 0.78.3
 
 - Change: energy flow uses neon colours — yellow solar, cyan home, mint battery, violet car, hot-pink import, green export.
