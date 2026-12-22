@@ -1,5 +1,9 @@
 # AmpX — changelog
 
+## 0.84.2
+
+- Change: reverted 0.84.0 and 0.84.1 (clock in orb, bent ring text, neon sun, NOW label). Home stage is as in 0.83.0.
+
 ## 0.83.0
 
 - New: the 48 h plan card names the lowest planned battery level ("Low 16% at Wed 07:00") and marks it on the line.
