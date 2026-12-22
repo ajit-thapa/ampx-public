@@ -1,5 +1,16 @@
 # AmpX — changelog
 
+## 0.79.0
+
+- New: JSON schemas in contracts/ for the plan, guard and readiness payloads, checked by the tests (the plan schema rejects unannounced keys).
+- Change: workflow actions are pinned by commit SHA (Dependabot keeps them current).
+- Change: changelog fragments in changelog.d/, merged at release with scripts/merge_changelog.py.
+- New: the Energy > Plan page has a price strip on the 48 h card, coloured cheap to dear (green, amber, red), with a price scale in the legend.
+- New: a 24-hour price clock: a tick for every half hour coloured by price, the battery top-up and export windows inside the dial, and a hand that follows the scrubber and Play.
+- New: a this-week-vs-last-week card: price paid per kWh from the grid, kWh bought, grid cost and savings, with the better direction coloured.
+- Fix: the plan card title read "My plan plan and battery schedule".
+- New: house health now checks each chosen energy sensor on its own: stuck for hours (grid, battery), solar at 0 W for days, a kWh or % sensor picked as power, an impossible sign or size, a forecast chosen as a meter, and a battery level that is not a percentage.
+
 ## 0.78.4
 
 - Fix: the Powerguard outage test used a fixed past date and failed from December 17; it now uses the next Wednesday, so the suite is green again.

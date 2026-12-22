@@ -48,6 +48,15 @@ async def test_command_answers_when_loaded(hass: HomeAssistant, hass_ws_client, 
     assert reply["id"] == 1 and (reply["success"] or reply["error"]["code"] in {"failed", "invalid", "not_found", "no_history"}), reply
 
 
+@pytest.mark.parametrize("msg,schema", [({"type": "ampx/guard"}, "guard"), ({"type": "ampx/readiness"}, "readiness")], ids=["guard", "readiness"])
+async def test_reply_matches_its_contract(hass: HomeAssistant, hass_ws_client, msg, schema):
+    from .contract_guard import check
+    await _setup(hass)
+    reply = await _ask(hass_ws_client, hass, msg)
+    assert reply["success"], reply
+    check(schema, reply["result"])
+
+
 @pytest.mark.parametrize("msg", BAD, ids=lambda m: m["type"] + str(m.get("data", "")))
 async def test_bad_input_is_refused_not_crashed(hass: HomeAssistant, hass_ws_client, msg):
     await _setup(hass)

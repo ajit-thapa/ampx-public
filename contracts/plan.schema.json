@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ampx/plan",
+  "title": "The battery plan the panel draws (overview.plan)",
+  "x-api-version": "1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["made", "topup", "floor", "start", "summary", "cost", "baseline", "saving", "imported", "exported", "min_soc", "house_grid", "house_rule", "candidates", "rows"],
+  "properties": {
+    "made": {"type": "string"},
+    "topup": {"type": "number"},
+    "floor": {"type": "number"},
+    "start": {"type": "number"},
+    "summary": {"type": "string"},
+    "cost": {"type": "number"},
+    "baseline": {"type": "number"},
+    "saving": {"type": "number"},
+    "imported": {"type": "number"},
+    "exported": {"type": "number"},
+    "min_soc": {"type": "number"},
+    "house_grid": {"type": "number"},
+    "house_rule": {"type": "boolean"},
+    "candidates": {"type": "integer"},
+    "source": {"type": "string"},
+    "degraded": {"type": "boolean"},
+    "rows": {"type": "array", "items": {"$ref": "#/$defs/row"}}
+  },
+  "$defs": {
+    "row": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["t", "rate", "fit", "period", "load", "pv", "action", "grid", "soc"],
+      "properties": {
+        "t": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$"},
+        "rate": {"type": "number"},
+        "fit": {"type": "number"},
+        "period": {"type": "string"},
+        "load": {"type": "number"},
+        "pv": {"type": "number"},
+        "action": {"type": "string"},
+        "grid": {"type": "number"},
+        "soc": {"type": "number", "minimum": 0, "maximum": 100}
+      }
+    }
+  }
+}

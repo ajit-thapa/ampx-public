@@ -4,6 +4,8 @@ const C = {
   solar: "#84CC16", grid: "#A855F7", batt: "#22C55E", ev: "#F59E0B", home: "#38BDF8",
   peak: "#F97316", shoulder: "#4ADE80", off_peak: "#F59E0B",
 };
+/** Cheap to dear on one scale (green, amber, red). t runs 0..1 across the visible price range. */
+const priceCol = t => { t = Math.max(0, Math.min(1, t)); return t < .5 ? `color-mix(in srgb, #22C55E ${(100 - t * 200).toFixed(0)}%, #FACC15)` : `color-mix(in srgb, #FACC15 ${(100 - (t - .5) * 200).toFixed(0)}%, #EF4444)`; };
 const ICONS = {
   bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
@@ -1701,6 +1703,8 @@ class AmpXStudio extends HTMLElement {
     return `<section class="grid">
       ${face ? this._faceCard() : this._planCard()}
       ${face ? "" : this._schedCard()}
+      ${face ? "" : this._clockCard()}
+      ${face ? "" : this._scoreCard()}
       <div class="card wide"><h2>Today's rates <span class="legend"><b style="color:${C.shoulder}">■</b> shoulder <b style="color:${C.off_peak}">■</b> off-peak <b style="color:${C.peak}">■</b> peak <b style="color:#2e7d32">━</b> feed-in</span></h2>
         <div class="chart"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${grid}${bars}
         <path d="${pts}" fill="none" stroke="#2e7d32" stroke-width="2.5"/>${labels}</svg></div></div>
@@ -1785,6 +1789,9 @@ class AmpXStudio extends HTMLElement {
       lane1 += seg(a + 1, b - 1, 10, 30, C[g.k] || "#888", .85, k++);
       if (b - a > 74) lane1 += `<text x="${((a + b) / 2).toFixed(1)}" y="29" text-anchor="middle" class="sl">${esc(String(g.k).replace("_", " "))} ${avg.toFixed(0)}c</text>`;
     }
+    // the price strip: every slot coloured cheap to dear across the 48 hours, so the cheap hours stand out at a glance
+    const rmin = Math.min(...rows.map(r => r.rate)), rmax = Math.max(...rows.map(r => r.rate)), rspan = Math.max(rmax - rmin, 1e-6);
+    const strip = rows.map((r, i) => `<rect x="${X(t0 + i * SL).toFixed(1)}" y="1" width="${(plotW / N + .6).toFixed(1)}" height="6" fill="${priceCol((r.rate - rmin) / rspan)}"/>`).join("");
     // lane 2: the battery's own windows, repeated each day they fall in
     let lane2 = "";
     const d0 = new Date(t0), day0 = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate()).getTime();
@@ -1815,13 +1822,13 @@ class AmpXStudio extends HTMLElement {
     const intro = first ? " intro" : "", cur = this._schedP == null ? (nowX - L) / plotW : this._schedP;
     const nm = sched ? [sched.charge && `charge ${hm(sched.charge.from)}–${hm(sched.charge.to)}${sched.charge.on ? "" : " (off)"}`, sched.feedin && `feed-in ${hm(sched.feedin.from)}–${hm(sched.feedin.to)}${sched.feedW ? " at " + (sched.feedW >= 1000 ? (sched.feedW / 1000).toFixed(1) + " kW" : Math.round(sched.feedW) + " W") : ""}${sched.feedin.on ? "" : " (off)"}`, sched.discharge && `discharge ${hm(sched.discharge.from)}–${hm(sched.discharge.to)}${sched.discharge.on ? "" : " (off)"}`].filter(Boolean).join(" · ") : "";
     return `<div class="card wide sch${intro}" id="sch" data-n="${N}" data-t0="${t0}" data-w="${plotW}" data-l="${L}">
-      <div class="chead"><h2>${esc(this._name("plan"))} plan and battery schedule <span class="muted">next 48 h</span></h2>
+      <div class="chead"><h2>Plan and battery schedule <span class="muted">next 48 h</span></h2>
         <span class="muted" id="sch-solver">${this._solverText()}</span>
         <button class="mini" id="sch-play" aria-pressed="false" aria-label="Play through the next 48 hours">▶ Play</button></div>
       <div class="schread" id="sch-read" aria-live="off"></div>
       <div class="chart" style="height:${yc1 + 24}px"><svg viewBox="0 0 ${W} ${yc1 + 24}" preserveAspectRatio="none" role="img" aria-label="Rate periods, battery schedule and planned battery level for the next 48 hours">
         ${ticks}${lbl(29, "Rates")}${lbl(66, "Battery")}${lbl(99, "AmpX")}${lbl(yc0 + 8, "Level")}${grid}
-        <g class="lanes">${lane1}${lane2}${lane3}</g>
+        <g class="pstrip">${strip}</g><g class="lanes">${lane1}${lane2}${lane3}</g>
         <path class="area" d="${area}" fill="${C.batt}" opacity=".13"/>
         ${hline(sched && sched.min, "battery min", C.peak)}${hline(sched && sched.cap, "charge cap", C.grid)}
         <path class="socl" pathLength="1" d="${line}" fill="none" stroke="${C.batt}" stroke-width="2.6" stroke-linejoin="round"/>
@@ -1829,7 +1836,81 @@ class AmpXStudio extends HTMLElement {
         <g id="sch-cur" style="transform:translateX(${(cur * plotW).toFixed(1)}px)"><line x1="${L}" x2="${L}" y1="4" y2="${yc1}" stroke="${C.home}" stroke-width="2"/><circle id="sch-dot" cx="${L}" cy="${ys(rows[Math.min(N - 1, Math.floor(cur * N))].soc)}" r="4.5" fill="${C.home}"/></g>
       </svg></div>
       <input type="range" id="sch-scrub" min="0" max="1000" value="${Math.round(cur * 1000)}" aria-label="Move through the next 48 hours" style="width:100%;margin-top:6px">
-      <div class="lg"><span><b style="color:${C.grid}">■</b> grid charge</span><span><b style="color:${C.off_peak}">■</b> feed-in / export</span><span><b style="color:${C.batt}">■</b> discharge allowed</span><span><b style="color:${C.batt}">━</b> planned battery %</span>${nm ? `<span class="muted">NeoESS: ${esc(nm)}${sched.min != null ? " · min " + Math.round(sched.min) + "%" : ""}${sched.cap != null ? " · cap " + Math.round(sched.cap) + "%" : ""}</span>` : ""}</div></div>`;
+      <div class="lg"><span class="pscale" aria-label="Price scale, cheap to dear"><i></i> ${rmin.toFixed(0)}c to ${rmax.toFixed(0)}c</span><span><b style="color:${C.grid}">■</b> grid charge</span><span><b style="color:${C.off_peak}">■</b> feed-in / export</span><span><b style="color:${C.batt}">■</b> discharge allowed</span><span><b style="color:${C.batt}">━</b> planned battery %</span>${nm ? `<span class="muted">NeoESS: ${esc(nm)}${sched.min != null ? " · min " + Math.round(sched.min) + "%" : ""}${sched.cap != null ? " · cap " + Math.round(sched.cap) + "%" : ""}</span>` : ""}</div></div>`;
+  }
+  /** This week against last week: what grid power cost per kWh, how much was bought, what it all saved. Loaded once per visit. */
+  _scoreCard() {
+    const sc = this._score;
+    if (!sc) return `<div class="card score" id="score"><h2>This week vs last week</h2><div class="muted">${sc === null ? "Needs the energy sensors and a little history." : "Loading…"}</div></div>`;
+    const a = sc.now, b = sc.prev;
+    const avg = t => t.import > 0.05 ? t.import_cost / t.import * 100 : null;
+    const items = [
+      { label: "Paid per kWh from the grid", a: avg(a), b: avg(b), fmt: v => `${v.toFixed(1)}c`, goodDown: true },
+      { label: "Bought from the grid", a: a.import, b: b.import, fmt: v => `${v.toFixed(0)} kWh`, goodDown: true },
+      { label: "Grid cost", a: a.import_cost, b: b.import_cost, fmt: v => `$${v.toFixed(2)}`, goodDown: true },
+      { label: "Saved by solar, battery and timing", a: a.savings, b: b.savings, fmt: v => `$${v.toFixed(2)}`, goodDown: false },
+    ].filter(i => i.a != null && i.b != null);
+    if (!items.length) return `<div class="card score" id="score"><h2>This week vs last week</h2><div class="muted">Not enough history yet.</div></div>`;
+    const bars = items.map(i => {
+      const mx = Math.max(i.a, i.b, 1e-6), d = i.b ? (i.a - i.b) / Math.abs(i.b) * 100 : 0, good = i.goodDown ? d <= 0 : d >= 0;
+      return `<div class="sc-row"><span class="muted">${i.label}</span>
+        <div class="sc-bars" role="img" aria-label="${i.label}: this week ${i.fmt(i.a)}, last week ${i.fmt(i.b)}"><i style="width:${(i.a / mx * 100).toFixed(1)}%;background:${good ? C.batt : C.peak}"></i><i class="prev" style="width:${(i.b / mx * 100).toFixed(1)}%"></i></div>
+        <b>${i.fmt(i.a)}</b><span class="sc-d" style="color:${Math.abs(d) < 1 ? "inherit" : good ? C.batt : C.peak}">${Math.abs(d) < 1 ? "same" : (d > 0 ? "▲ " : "▼ ") + Math.abs(d).toFixed(0) + "%"}</span></div>`;
+    }).join("");
+    return `<div class="card score" id="score"><h2>This week vs last week <span class="muted">solid bar this week, faint bar last week</span></h2>${bars}</div>`;
+  }
+  async _loadScore() {
+    if (this._scoreBusy || !this._hass) return;
+    this._scoreBusy = true;
+    try {
+      const day = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
+      const [now, prev] = await Promise.all([this._hass.callWS({ type: "ampx/analysis", period: "week" }), this._hass.callWS({ type: "ampx/analysis", period: "week", date: day })]);
+      this._score = { now: now.total, prev: prev.total };
+    } catch (e) { this._score = null; }
+    this._scoreBusy = false;
+    const el = this._root && this._root.querySelector("#score");
+    if (el) el.outerHTML = this._scoreCard();
+  }
+  /** A 24-hour dial: a tick for every half hour coloured cheap to dear, the plan's top-up and export windows inside it, a hand for the moment you are looking at. */
+  _clockCard() {
+    const p = this._data.plan, rows = (p && p.rows) || [];
+    if (rows.length < 48) return "";
+    const day = rows.slice(0, 48), cx = 180, cy = 180, ang = d => (d.getHours() + d.getMinutes() / 60) / 24 * 360;
+    const pt = (a, r) => { const q = (a - 90) * Math.PI / 180; return [cx + r * Math.cos(q), cy + r * Math.sin(q)]; };
+    const arc = (a0, a1, r) => { const [x0, y0] = pt(a0, r), [x1, y1] = pt(a1, r); return `M${x0.toFixed(1)} ${y0.toFixed(1)}A${r} ${r} 0 ${(a1 - a0 + 360) % 360 > 180 ? 1 : 0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`; };
+    const rmin = Math.min(...day.map(r => r.rate)), rmax = Math.max(...day.map(r => r.rate)), span = Math.max(rmax - rmin, 1e-6);
+    let ticks = "", wins = "";
+    day.forEach(r => { const a = ang(new Date(r.t)), [x0, y0] = pt(a, 128), [x1, y1] = pt(a, 156); ticks += `<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="${priceCol((r.rate - rmin) / span)}" stroke-width="5" stroke-linecap="round"/>`; });
+    const runs = [];
+    day.forEach((r, i) => { if (r.action !== "top-up" && r.action !== "export") return; const last = runs[runs.length - 1]; if (last && last.k === r.action && last.e === i - 1) last.e = i; else runs.push({ k: r.action, s: i, e: i }); });
+    for (const g of runs) wins += `<path class="cw" d="${arc(ang(new Date(day[g.s].t)), ang(new Date(day[g.e].t)) + 7.5, 112)}" fill="none" stroke="${g.k === "top-up" ? C.grid : C.off_peak}" stroke-width="9" stroke-linecap="round"/>`;
+    let hours = "";
+    for (const h of [0, 6, 12, 18]) { const [x, y] = pt(h * 15, 86); hours += `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="middle" class="ax">${String(h).padStart(2, "0")}</text>`; }
+    return `<div class="card clk" id="clk" data-t0="${Date.parse(day[0].t)}">
+      <div class="chead"><h2>Price clock <span class="muted">next 24 h</span></h2></div>
+      <svg viewBox="0 0 360 360" role="img" aria-label="Twenty-four hour clock coloured from cheap to dear electricity, with the battery top-up and export windows">
+        ${ticks}${wins}${hours}
+        <g id="clk-hand" style="transform-origin:${cx}px ${cy}px"><line x1="${cx}" y1="${cy - 96}" x2="${cx}" y2="${cy - 124}" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="${cx}" cy="${cy - 124}" r="5" fill="${C.home}"/></g>
+        <text id="clk-time" x="${cx}" y="${cy - 2}" text-anchor="middle" class="ck-t">--:--</text>
+        <text id="clk-rate" x="${cx}" y="${cy + 20}" text-anchor="middle" class="ax">&nbsp;</text>
+        <text id="clk-act" x="${cx}" y="${cy + 40}" text-anchor="middle" class="sl">&nbsp;</text>
+      </svg>
+      <div class="lg"><span class="pscale"><i></i> ${rmin.toFixed(0)}c to ${rmax.toFixed(0)}c</span><span><b style="color:${C.grid}">■</b> top-up</span><span><b style="color:${C.off_peak}">■</b> export</span></div>
+    </div>`;
+  }
+  _clockShow(i) {
+    const box = this._root.querySelector("#clk"); if (!box) return;
+    const rows = ((this._data.plan || {}).rows) || [], hand = box.querySelector("#clk-hand");
+    const r = rows[Math.min(rows.length - 1, Math.max(0, i))], d = new Date(r.t), names = { "top-up": "Charging from the grid", export: "Selling to the grid", "self-use": "Running the house" };
+    const inDay = i < 48;
+    const deg = (d.getHours() + d.getMinutes() / 60) / 24 * 360;
+    hand.style.transition = this._schedRaf || deg < (this._clkDeg ?? 0) - 180 ? "none" : ""; // no easing mid-play or across midnight
+    this._clkDeg = deg;
+    hand.style.transform = `rotate(${deg.toFixed(1)}deg)`;
+    hand.style.opacity = inDay ? 1 : .3;
+    box.querySelector("#clk-time").textContent = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    box.querySelector("#clk-rate").textContent = `${r.rate.toFixed(0)}c · ${inDay ? "" : "tomorrow, "}${Math.round(r.soc)}%`;
+    box.querySelector("#clk-act").textContent = names[r.action] || r.action;
   }
   /** The exact-schedule solver (HiGHS) AmpX can use for the planned MPC phase; read from the readiness sensor. */
   _solverText() {
@@ -1850,6 +1931,7 @@ class AmpXStudio extends HTMLElement {
       const kw = v => (v * 2).toFixed(1);
       read.textContent = `${new Date(r.t).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" })} · ${String(r.period).replace("_", " ")} ${r.rate.toFixed(0)}c, sells ${r.fit.toFixed(0)}c · ${r.action} · battery ${Math.round(r.soc)}% · house ${kw(r.load)} kW · solar ${kw(r.pv)} kW · grid ${kw(r.grid)} kW`;
       scrub.value = Math.round(p * 1000);
+      this._clockShow(Math.min(N - 1, Math.max(0, Math.floor(p * N))));
     };
     cancelAnimationFrame(this._schedRaf); this._schedRaf = 0;
     show(this._schedP == null ? (Date.now() - Date.parse(rows[0].t)) / (N * 1800000) : this._schedP);
@@ -1876,6 +1958,7 @@ class AmpXStudio extends HTMLElement {
   }
   _wirePlan() {
     this._wireSched();
+    if (!this._face() && this._score === undefined) this._loadScore();
     if (this._face()) return;
     this._root.querySelectorAll("[data-optplan]").forEach(i => i.onchange = () => this._saveOpts({ autopilot_planner: i.checked }, "#plan-msg"));
     this._root.querySelectorAll("[data-optmpc]").forEach(i => i.onchange = () => this._saveOpts({ mpc_enabled: i.checked }, "#plan-msg"));
@@ -2580,8 +2663,12 @@ details.more.slots{box-shadow:none;border:0;background:var(--surface2);border-ra
 .sch.intro .sg{animation:schx .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i) * 40ms)}
 .sch.intro .socl{stroke-dasharray:1;stroke-dashoffset:1;animation:schd 1.1s .3s cubic-bezier(.2,.8,.2,1) forwards}
 .sch.intro .area{animation:schf .8s .6s ease-out both}.sch.intro .nowl{animation:schf .5s .9s ease-out both}
+.score .sc-row{display:grid;grid-template-columns:minmax(120px,1.4fr) 2fr auto 52px;gap:10px;align-items:center;padding:6px 0;font-size:13px}.score .sc-bars{position:relative;height:12px;border-radius:6px;background:rgba(128,128,128,.12);overflow:hidden}.score .sc-bars i{position:absolute;left:0;top:0;height:6px;border-radius:3px;transform-origin:left;animation:schx .5s cubic-bezier(.2,0,0,1) both}.score .sc-bars i.prev{top:6px;background:currentColor;opacity:.3}.score .sc-d{font-size:12px;text-align:right;font-variant-numeric:tabular-nums}
+.pscale{display:inline-flex;align-items:center;gap:6px}.pscale i{width:54px;height:8px;border-radius:4px;background:linear-gradient(90deg,#22C55E,#FACC15,#EF4444)}
+.clk svg{width:100%;max-width:340px;display:block;margin:0 auto}.clk .ck-t{font-size:34px;font-weight:600;fill:currentColor;font-variant-numeric:tabular-nums}.clk .ax{font-size:12px}
+.clk #clk-hand{transition:transform .35s cubic-bezier(.2,0,0,1),opacity .2s ease-out;will-change:transform}.clk .cw{opacity:.9}
 @keyframes schx{from{transform:scaleX(0)}}@keyframes schd{to{stroke-dashoffset:0}}@keyframes schf{from{opacity:0}}
-@media(prefers-reduced-motion:reduce){.sch.intro .sg,.sch.intro .socl,.sch.intro .area,.sch.intro .nowl{animation:none;stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){.score .sc-bars i{animation:none}.clk #clk-hand{transition:none}.sch.intro .sg,.sch.intro .socl,.sch.intro .area,.sch.intro .nowl{animation:none;stroke-dashoffset:0}}
 .tblwrap{overflow:auto;max-height:360px;padding:0 10px 10px}.ptbl{width:100%;border-collapse:collapse;font-size:12.5px}
 .ptbl th{position:sticky;top:0;background:var(--surface2);text-align:left;color:var(--muted);font-weight:600;padding:6px}.ptbl td{padding:5px 6px;border-top:1px solid var(--line)}.ptbl tr.act td{font-weight:600}
 /* ---- v0.18: organisation ---- */

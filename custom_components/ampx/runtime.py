@@ -26,7 +26,7 @@ from homeassistant.helpers.event import (
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from . import advisor, ai_providers, ladder, sensor_check, watch_rules
+from . import advisor, ai_providers, ladder, sensor_check, sensor_health, watch_rules
 from . import alerts as alerts_mod
 from . import orb as orb_mod
 from .autopilot import Autopilot
@@ -1104,6 +1104,7 @@ class AmpX:
             else:
                 issues.append(f"{len(offline)} devices are offline: {', '.join(offline[:3])} and {len(offline) - 3} more")
         issues += self._clock_watch(ignore)
+        issues += sensor_health.problems({s.entity_id: s for s in self.hass.states.async_all("sensor")}, self.opts, now, ignore)
         watch = self._energy_watch(now)
         issues += watch
         self._sync_repairs(watch)

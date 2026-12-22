@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ampx/guard",
+  "title": "Grid and storm guard status (ampx/guard)",
+  "x-api-version": "1.0.0",
+  "type": "object",
+  "required": ["mode", "ev_mode", "has_grid_status", "has_weather"],
+  "properties": {
+    "mode": {"enum": ["off", "shadow", "auto"]},
+    "acting": {"type": "boolean"},
+    "soc": {"type": ["number", "null"]},
+    "grid_kw": {"type": "number"},
+    "outage": {"type": ["string", "null"]},
+    "grid_known": {"type": "boolean"},
+    "storm": {"type": "boolean"},
+    "storm_hold": {"type": "boolean"},
+    "hold": {"type": "boolean"},
+    "hold_until": {"type": ["string", "null"]},
+    "import_limit": {"type": "number"},
+    "notes": {"type": "array", "items": {"type": "string"}},
+    "ev_mode": {},
+    "solar": {},
+    "has_grid_status": {"type": "boolean"},
+    "has_weather": {"type": "boolean"}
+  }
+}

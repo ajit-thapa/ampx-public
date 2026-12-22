@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ampx/readiness",
+  "title": "Engine readiness (ampx/readiness)",
+  "x-api-version": "1.0.0",
+  "type": "object",
+  "required": ["state", "solver", "backtest"],
+  "properties": {
+    "state": {"type": "string"},
+    "solver": {"type": ["object", "null"], "properties": {"ok": {"type": "boolean"}, "version": {"type": ["string", "null"]}, "ms": {"type": ["number", "null"]}}},
+    "backtest": {"type": ["object", "null"]}
+  }
+}

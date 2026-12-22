@@ -1,0 +1,72 @@
+// The plan page draws a price strip on the 48 h card and a 24 h price clock; the clock follows the scrubber.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { JSDOM } from "jsdom";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+import fs from "node:fs";
+
+const FRONT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../custom_components/ampx/frontend");
+
+function rows() {
+  const out = [], t0 = Date.UTC(2026, 11, 22, 8, 0);
+  for (let i = 0; i < 96; i++) {
+    const h = ((8 + i / 2) % 24);
+    out.push({ t: new Date(t0 + i * 1800000).toISOString().slice(0, 16), rate: h >= 17 && h < 21 ? 52 : h >= 10 && h < 14 ? 11 : 28, fit: 5, period: h >= 17 && h < 21 ? "peak" : h >= 10 && h < 14 ? "off_peak" : "shoulder",
+      load: .4, pv: 0, action: h >= 10 && h < 14 ? "top-up" : h >= 18 && h < 20 ? "export" : "self-use", grid: 0, soc: 50 });
+  }
+  return out;
+}
+
+test("price strip and clock draw from the plan rows and the clock hand follows the scrubber", () => {
+  const dom = new JSDOM("<!doctype html><body></body>", { url: "http://ha.local/ampx", pretendToBeVisual: true, runScripts: "outside-only" });
+  const w = dom.window;
+  w.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
+  w.eval(fs.readFileSync(path.join(FRONT, "ampx-studio.js"), "utf8").replace(/import\.meta\.url/g, `"http://ha.local/ampx_static/ampx-studio.js"`));
+  const el = w.document.createElement("ampx-studio");
+  el._data = { plan: { rows: rows() }, control: {} };
+  el._hass = { states: {} };
+  el._pf = () => ({ names: {}, photos: {} });
+  const host = w.document.createElement("div");
+  host.innerHTML = el._schedCard() + el._clockCard();
+  w.document.body.append(host);
+  el._root = host;
+  assert.equal(host.querySelectorAll(".pstrip rect").length, 96, "a coloured slot for every half hour");
+  assert.equal(host.querySelectorAll("#clk line[stroke-width='5']").length, 48, "a tick for every half hour of the next 24 h");
+  assert.ok(host.querySelectorAll("#clk .cw").length >= 2, "top-up and export windows on the dial");
+  assert.ok(host.querySelector(".pscale i"), "price scale in the legend");
+  el._clockShow(0);
+  assert.match(host.querySelector("#clk-act").textContent, /grid|Running|Selling/);
+  const before = host.querySelector("#clk-hand").style.transform;
+  el._clockShow(12);
+  assert.notEqual(host.querySelector("#clk-hand").style.transform, before, "the hand moves");
+  el._clockShow(60);
+  assert.equal(host.querySelector("#clk-hand").style.opacity, "0.3", "beyond the first day the hand dims");
+  w.close();
+});
+
+test("a short plan draws no clock", () => {
+  const dom = new JSDOM("<!doctype html><body></body>", { url: "http://ha.local/ampx", runScripts: "outside-only" });
+  const w = dom.window;
+  w.eval(fs.readFileSync(path.join(FRONT, "ampx-studio.js"), "utf8").replace(/import\.meta\.url/g, `"http://ha.local/x.js"`));
+  const el = w.document.createElement("ampx-studio");
+  el._data = { plan: { rows: rows().slice(0, 10) } };
+  assert.equal(el._clockCard(), "");
+  w.close();
+});
+
+test("week-vs-week scorecard shows price per kWh and says which way is better", () => {
+  const dom = new JSDOM("<!doctype html><body></body>", { url: "http://ha.local/ampx", runScripts: "outside-only" });
+  const w = dom.window;
+  w.eval(fs.readFileSync(path.join(FRONT, "ampx-studio.js"), "utf8").replace(/import\.meta\.url/g, `"http://ha.local/x.js"`));
+  const el = w.document.createElement("ampx-studio");
+  assert.match(el._scoreCard(), /Loading/);
+  el._score = { now: { import: 60, import_cost: 12, savings: 9 }, prev: { import: 80, import_cost: 20, savings: 7 } };
+  const html = el._scoreCard();
+  assert.match(html, /20\.0c/, "12 dollars over 60 kWh is 20c a kWh");
+  assert.match(html, /▼ 20%/, "price per kWh is down 20% (25c to 20c)");
+  assert.match(html, /▲ 29%/, "savings up");
+  el._score = null;
+  assert.match(el._scoreCard(), /Needs the energy sensors/);
+  w.close();
+});

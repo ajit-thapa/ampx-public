@@ -24,6 +24,13 @@ def test_plan_output_keys_are_stable():
     assert len(out["rows"]) == 96 and set(out["rows"][0]) == ROW_KEYS
 
 
+def test_plan_matches_the_schema():
+    from custom_components.ampx.planner import render_plan
+
+    from .contract_guard import check
+    check("plan", render_plan(_run(), source="rules"))
+
+
 def test_plan_is_deterministic():
     assert _run() == _run()
 
@@ -34,3 +41,17 @@ def test_autopilot_build_rows_delegates_to_plan_rows():
     rows = build_rows(out)
     assert rows == out["rows"] and rows is not out["rows"]  # copy, same row shape
     assert build_rows(None) == [] and build_rows({}) == []
+
+
+def test_schema_rejects_an_unannounced_key_and_a_bad_row():
+    import pytest
+
+    from custom_components.ampx.planner import render_plan
+
+    from .contract_guard import check
+    plan = render_plan(_run(), source="rules")
+    with pytest.raises(AssertionError, match="contract broken"):
+        check("plan", {**plan, "surprise": 1})
+    plan["rows"][0] = {**plan["rows"][0], "soc": 140}
+    with pytest.raises(AssertionError, match="soc"):
+        check("plan", plan)
