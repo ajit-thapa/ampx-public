@@ -230,7 +230,7 @@ button svg{flex:none}
 .date::before{content:'';width:21px;height:1px;background:var(--signal);box-shadow:0 0 12px var(--signal)}
 .clock{font-size:clamp(60px,8.6vw,100px);font-weight:350;letter-spacing:-.045em;line-height:1.04;font-variant-numeric:tabular-nums;margin:5px 0 4px}
 .orb-zone .clock{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;margin:0;pointer-events:none;font-size:clamp(25px,3.3vw,40px);font-weight:500;letter-spacing:-.03em;color:#1c2330;text-shadow:0 1px 0 #fff8;white-space:nowrap}
-.orb-zone .clock[data-plan]::after{content:attr(data-plan);display:block;text-align:center;font-size:9px;font-weight:600;letter-spacing:.16em;opacity:.6;margin-top:-2px}
+.orb-zone .clock[data-plan]::before{content:attr(data-plan);display:block;text-align:center;font-size:9px;font-weight:600;letter-spacing:.2em;opacity:.55;margin-bottom:-1px}.orb-zone .clock[data-plan=PLAN]::before{color:#c4651a;opacity:.85}
 .stage[data-awake=true] .orb-zone .clock{opacity:0}.hearth[data-theme=dark] .orb-zone .clock{color:#0b101a;text-shadow:0 1px 0 #fff5}
 .headline{font-size:clamp(26px,3.8vw,46px);font-weight:480;letter-spacing:-.03em;line-height:1.1;max-width:17ch;overflow-wrap:anywhere}
 .stage-copy:not(.is-event) .headline{font-size:clamp(22px,2.8vw,31px);letter-spacing:-.02em}
@@ -742,7 +742,7 @@ button.tile:active,.tile:has(> .room-hit:active){transform:scale(.982)}
 @media(max-width:730px){.rooms{grid-template-columns:repeat(2,minmax(0,1fr))}.activity{grid-template-columns:1fr}.stage{min-height:300px}.orb-zone{min-height:298px}.stage-copy{padding-left:24px}.stage-foot{left:24px}.clock{font-size:clamp(54px,12vw,78px)}}
 @media(max-width:480px){
   .hearth{padding-inline:13px}.top{flex-wrap:wrap;gap:0;padding:10px 0 6px;min-height:0;margin-bottom:12px}.top-right{order:1}.nav{order:2;width:100%;margin-top:8px}.nav button{flex:1;padding-inline:8px}
-  .stage{border-radius:22px;grid-template-columns:1fr 112px;min-height:0}.orb-zone{min-height:132px;margin-right:4px}.stage-copy{padding:14px 0 14px 15px}.orb-zone .clock{font-size:15px}.orb-zone .clock[data-plan]::after{display:none}.stage-foot{display:none!important}.orbit{opacity:.45}.date{font-size:9px;gap:5px;letter-spacing:.07em}.date::before{width:10px}
+  .stage{border-radius:22px;grid-template-columns:1fr 112px;min-height:0}.orb-zone{min-height:132px;margin-right:4px}.stage-copy{padding:14px 0 14px 15px}.orb-zone .clock{font-size:15px}.orb-zone .clock[data-plan]::before{display:none}.stage-foot{display:none!important}.orbit{opacity:.45}.date{font-size:9px;gap:5px;letter-spacing:.07em}.date::before{width:10px}
   .stage-copy:not(.is-event) .headline{font-size:20px}.headline{font-size:clamp(22px,6vw,30px)}#summary{gap:5px;margin-top:9px}.state-chip{padding:3px 7px;font-size:10px}.state-chip svg{width:11px;height:11px}
   .stage-foot{left:14px;right:11px;min-height:36px;font-size:10px}.stage-foot button{min-height:27px;font-size:10px;padding:4px 9px}.weather svg{width:12px;height:12px}
   .orb{width:64px}.orbit,.orbit-halo,.pr{width:150px}.orb-caption{display:none}.orb-contact{top:76%;width:52px;height:10px}.scene{inset:6% -6%}.stage[data-awake=true] .orb{--orb-x:-60%;--orb-y:55%;--orb-size:.4}.stage-copy.is-event .headline{font-size:22px;margin-top:6px}
@@ -1582,7 +1582,7 @@ class AmpxHome extends HTMLElement {
     const nxt = j < N ? `${T('Next')} ${this.time(Date.parse(rows[j].t))} · ${(names[this.planKind(rows[j])] || names[''])[1]}` : T('No change in the next 24 h');
     const clock = this.time(ts), rate = `${(+r.rate).toFixed(1)}c`, fit = `${(+r.fit).toFixed(1)}c`;
     const orbClock = this.$('.clock');
-    if (orbClock && hand) { const t = this.clockText(ts); if (orbClock.textContent !== t) orbClock.textContent = t; if (live) delete orbClock.dataset.plan; else orbClock.dataset.plan = T('PLAN'); }
+    if (orbClock && hand) { const t = this.clockText(ts); if (orbClock.textContent !== t) orbClock.textContent = t; orbClock.dataset.plan = live ? T('NOW') : T('PLAN'); }
     const set = (id, v) => { const e = this.$(id); if (e && e.textContent !== v) e.textContent = v; };
     const rot = `rotate(${(this.planHour(ts) / 24 * 360).toFixed(1)}deg)`, f = (ts - t0) / len;
     if (hand) {

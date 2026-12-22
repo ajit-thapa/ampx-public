@@ -122,7 +122,7 @@ test("the orb has the plan ring round it, and the ring follows the clock and the
   assert.match(root.querySelector(".orb-zone .clock").textContent, /^19:00$/, "scrubbed time shows in the orb");
   assert.equal(root.querySelector(".orb-zone .clock").dataset.plan, "PLAN");
   el._planAt = null; el.planShow();
-  assert.equal(root.querySelector(".orb-zone .clock").dataset.plan, undefined);
+  assert.equal(root.querySelector(".orb-zone .clock").dataset.plan, "NOW");
   assert.equal(root.querySelector("#pr-hand").dataset.k !== undefined, true);
   el.ampx = () => ({});
   el.renderStage();
