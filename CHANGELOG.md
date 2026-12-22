@@ -1,5 +1,11 @@
 # AmpX — changelog
 
+## 0.80.0
+
+- New: Home's Plan card is now a 24-hour clock, with a Skyline view of the rate curve, a rate strip underneath and a status banner. Drag the clock or the strip, or use the arrow keys, to see any half hour. Play the day sweeps it (steps a slot at a time if you prefer reduced motion), and Now jumps back.
+- New: the dial shows the planned battery top-up, export, cheap-rate window and sun forecast, each switchable from the legend.
+- Change: the old Plan strip on Home is replaced. Approve plan stays.
+
 ## 0.79.0
 
 - New: JSON schemas in contracts/ for the plan, guard and readiness payloads, checked by the tests (the plan schema rejects unannounced keys).

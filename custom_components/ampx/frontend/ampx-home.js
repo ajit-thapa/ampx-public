@@ -426,6 +426,15 @@ button.tile:active,.tile:has(> .room-hit:active){transform:scale(.982)}
 .entity[data-warn=true] .entity-icon{color:var(--bad)}
 .entity[data-off=true]{opacity:.45;filter:grayscale(1)}.entity[data-off=true] .toggle,.entity[data-off=true] .dim{pointer-events:none;opacity:.5}
 .entity-stale{font-size:9px;letter-spacing:.04em;text-transform:uppercase;padding:1px 5px;border-radius:6px;background:color-mix(in srgb,var(--warn,#E9A23B) 22%,transparent);color:var(--warn,#E9A23B);vertical-align:middle}
+.pl-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}#pl{display:flex;flex-direction:column;gap:12px}.pl-sub{margin:0;font-size:14px;flex:1;min-width:200px}.pl-pills{display:flex;gap:6px;flex-wrap:wrap}
+.pl-pill,.pl-lg{font:inherit;font-size:12.5px;border-radius:99px;border:1px solid color-mix(in srgb,var(--muted) 30%,transparent);background:transparent;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;gap:6px}.pl-pill{padding:6px 13px}.pl-lg{padding:4px 10px;font-size:11px;letter-spacing:.05em;text-transform:uppercase}.pl-lg i{width:12px;height:3px;border-radius:2px}.pl-pill[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}.pl-lg[aria-pressed=false]{opacity:.4;text-decoration:line-through}.pl-pill:focus-visible,.pl-lg:focus-visible,.pl-svg:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pl-svg{width:100%;height:auto;max-width:390px;display:block;margin:0 auto;touch-action:none;cursor:grab;user-select:none}.pl-svg.wide{max-width:none}#pl[data-mode=clock] .pl-sky,#pl[data-mode=sky] .pl-clk{display:none}
+.pl-tk{stroke:var(--symbol);opacity:.55}.pl-tk[data-s=topup]{stroke:#3C78D8;opacity:1}.pl-tk[data-s=export]{stroke:#EE8A2E;opacity:1}.pl-bar{fill:var(--symbol);opacity:.5}.pl-bar[data-s=topup]{fill:#3C78D8;opacity:1}.pl-bar[data-s=export]{fill:#EE8A2E;opacity:1}
+#pl[data-hide~=topup] [data-s=topup]:is(.pl-arc,.pl-pill-bar),#pl[data-hide~=export] [data-s=export]:is(.pl-arc,.pl-pill-bar),#pl[data-hide~=cheap] [data-s=cheap].pl-arc,#pl[data-hide~=sun] [data-s=sun].pl-arc{display:none}
+#pl[data-hide~=topup] .pl-tk[data-s=topup],#pl[data-hide~=export] .pl-tk[data-s=export]{stroke:var(--symbol);opacity:.55}#pl[data-hide~=topup] .pl-bar[data-s=topup],#pl[data-hide~=export] .pl-bar[data-s=export]{fill:var(--symbol);opacity:.5}
+.pl-sunb{stroke:color-mix(in srgb,#E8B378 40%,transparent)}.pl-hr{fill:var(--muted);font-size:13.5px;letter-spacing:.06em}.pl-hl{stroke:var(--ink)}.pl-hc{fill:var(--high);stroke:var(--ink)}.pl-hd{fill:var(--ink)}.pl-mid{fill:var(--low);opacity:.7}.pl-lab{fill:var(--muted);font-size:11.5px;font-weight:600;letter-spacing:.16em}.pl-time{fill:var(--ink);font-size:38px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.pl-rate{fill:var(--muted);font-size:12.5px;font-weight:500;letter-spacing:.08em}.pl-st{fill:var(--ink);font-size:12px;font-weight:700;letter-spacing:.09em}.pl-note{fill:var(--muted);font-size:12.5px}
+.pl-area{fill:color-mix(in srgb,#3C78D8 14%,transparent)}.pl-curve{stroke:#3C78D8}.pl-skl{stroke:var(--ink)}.pl-nb{fill:var(--high);stroke:var(--ink)}.pl-xl{fill:var(--muted);font-size:10.5px;font-weight:600;letter-spacing:.08em}
+.pl-ban{background:color-mix(in srgb,var(--aqua) 12%,transparent);border-radius:16px;padding:12px 16px;font-size:14px;line-height:1.5}.pl-ban .b1{font-weight:700}.pl-sh{display:flex;justify-content:space-between;font-size:11.5px;font-weight:600;letter-spacing:.09em;color:var(--muted)}.pl-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 10px}
 .ax-plan-foot{display:flex;align-items:center;gap:12px;margin-top:10px}.ax-plan-foot .ax-plan-msg{font-size:12px;color:var(--muted)}
 .ax-setup{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.ax-setup .note-line{flex:1;margin:0;min-width:200px;max-width:none;font-size:14px;color:var(--ink)}
 .ax-ehead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.ax-eview{max-width:100%;overflow-x:auto;scrollbar-width:none}.ax-eview::-webkit-scrollbar{display:none}.ax-esub{margin:8px 0 0}.ax-eview button{font-size:13px;padding:7px 14px;white-space:nowrap;flex:none}
@@ -993,6 +1002,7 @@ class AmpxHome extends HTMLElement {
     this.unsubscribeForecast();
     window.removeEventListener('resize',this.onResize);
     clearInterval(this.clockTimer);
+    this.planStop?.();
     this.closeAmbient();
     this.unwatchIdle();
     clearTimeout(this.eventTimer);
@@ -1439,19 +1449,159 @@ class AmpxHome extends HTMLElement {
     } catch (err) { msg(err?.message || T('Could not approve')); }
     finally { button.disabled = false; }
   }
+  /* Plan card: a 24 h price clock with a skyline view, a price strip and a "play the day" sweep.
+     The layout follows the EnergyWizard "plan ahead" idea; every number comes from the live AmpX plan. */
+  planHour(ts) {
+    const f = this._planFmt || (this._planFmt = new Intl.DateTimeFormat('en-GB', {hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: this._hass?.config?.time_zone}));
+    const p = f.formatToParts(ts);
+    return (+p.find(x => x.type === 'hour').value % 24) + +p.find(x => x.type === 'minute').value / 60;
+  }
+  planKind(r) { return /top|charge/.test(r.action) ? 'topup' : r.action === 'export' ? 'export' : r.action === 'hold' ? 'hold' : ''; }
   ampxPlan(d) {
     const pl = d.plan || {}, rows = (pl.rows || []).slice(0, 48);
     if (!rows.length || !this.shown('plan','Timeline')) return '';
-    const col = {'self-use':'#3FA77A', export:'#EE8A2E', topup:'#3C78D8', charge:'#3C78D8', hold:'#8D9CB0'}, W = this.chartW(), H = 120, n = rows.length, cw = W / n;
-    const y = v => 8 + (100 - v) / 100 * (H - 40);
-    const soc = rows.map((r,i) => `${(i * cw + cw / 2).toFixed(1)},${y(r.soc).toFixed(1)}`).join(' ');
-    const ticks = rows.map((r,i) => { const t = new Date(r.t); return t.getMinutes() < 30 && t.getHours() % 3 === 0 ? `<text x="${i * cw}" y="${H - 2}" class="a">${String(t.getHours()).padStart(2,'0')}</text>` : ''; }).join('');
-    const legend = [...new Set(rows.map(r => r.action))].map(a => `<span><i style="background:${col[a] || '#8D9CB0'}"></i>${escapeHTML(a)}</span>`).join('');
-    const body = `<div class="cv-card"><div class="cv-h"><div><p style="margin:0 0 8px">${escapeHTML(pl.summary || '')}${pl.saving ? ` · saves $${Number(pl.saving).toFixed(2)}` : ''}</p></div><div class="cv-key">${legend}</div></div>
-      <svg viewBox="0 0 ${W} ${H}" class="cv-svg">${rows.map((r,i) => `<rect x="${(i * cw + .5).toFixed(1)}" y="${H - 30}" width="${(cw - 1).toFixed(1)}" height="14" rx="2" fill="${col[r.action] || '#8D9CB0'}" opacity="${r.rate >= 40 ? 1 : r.rate <= 15 ? .55 : .8}"><title>${new Date(r.t).toTimeString().slice(0,5)} · ${r.action} · ${r.rate}c · SoC ${r.soc}%</title></rect>`).join('')}
-      <polyline points="${soc}" fill="none" stroke="var(--ink)" stroke-width="1.6" opacity=".7"/>${ticks}</svg>
+    const N = rows.length, ui = this._planUI || (this._planUI = {mode: 'clock', hide: {}});
+    const rates = rows.map(r => +r.rate || 0), sorted = [...rates].sort((a, b) => a - b);
+    const rmin = sorted[0], rmax = sorted[N - 1], span = Math.max(rmax - rmin, 1e-6);
+    const meta = this._planMeta = {lo: rmin + span * .25, hi: rmin + span * .66, rmin, span, flat: rmax - rmin < .5};
+    this._planRows = rows;
+    const COL = {topup: '#3C78D8', export: '#EE8A2E', cheap: '#3FA77A', sun: '#F3C694'};
+    const cx = 210, cy = 214, hrs = rows.map(r => this.planHour(Date.parse(r.t)));
+    const pt = (h, r) => { const a = (h / 24 * 360 - 90) * Math.PI / 180; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
+    const arc = (h, len, r) => { const [x0, y0] = pt(h, r), [x1, y1] = pt(h + Math.min(len, 23.9), r); return `M${x0.toFixed(1)} ${y0.toFixed(1)}A${r} ${r} 0 ${len > 12 ? 1 : 0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`; };
+    const tag = (r, i) => { const k = this.planKind(r); return k === 'topup' || k === 'export' ? k : !meta.flat && rates[i] <= meta.lo ? 'cheap' : ''; };
+    const lane = test => { const out = []; rows.forEach((r, i) => { if (!test(r, i)) return; const l = out[out.length - 1]; if (l && l.e === i - 1) l.e = i; else out.push({s: i, e: i}); }); return out; };
+    const sunKw = r => (+r.pv || 0) * 2;
+    const lanes = [['topup', 138, (r, i) => tag(r, i) === 'topup'], ['export', 127, (r, i) => tag(r, i) === 'export'], ['cheap', 116, (r, i) => tag(r, i) === 'cheap'], ['sun', 198, r => sunKw(r) >= .3]];
+    const arcs = lanes.map(([k, rad, test]) => lane(test).map(g => {
+      const h = hrs[g.s], len = (g.e - g.s + 1) * .5;
+      return k === 'sun'
+        ? `<path class="pl-arc pl-sunb" data-s="sun" d="${arc(h, len, rad)}" fill="none" stroke-width="14" stroke-linecap="round"/><path class="pl-arc" data-s="sun" d="${arc(h, len, rad)}" fill="none" stroke="#E8B378" stroke-width="2" stroke-dasharray="1.5 5.5" stroke-linecap="round"/>`
+        : `<path class="pl-arc" data-s="${k}" d="${arc(h, len, rad)}" fill="none" stroke="${COL[k]}" stroke-width="7.5" stroke-linecap="round"/>`;
+    }).join('')).join('');
+    const slotAt = new Map(rows.map((r, i) => [Math.round(hrs[i] * 2) % 48, i]));
+    let ticks = '';
+    for (let i = 0; i < 96; i++) {
+      const j = slotAt.get(Math.floor(i / 2)), k = j == null ? '' : tag(rows[j], j), major = i % 4 === 0;
+      const [x0, y0] = pt(i / 4, major ? 156 : 160), [x1, y1] = pt(i / 4, major ? 173 : 170);
+      ticks += `<line class="pl-tk" ${k === 'topup' || k === 'export' ? `data-s="${k}"` : ''} x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke-width="${major ? 3.4 : 2.2}" stroke-linecap="round"/>`;
+    }
+    const hours = [[0, 0, -24], [6, 26, 4], [12, 0, 28], [18, -26, 4]].map(([h, dx, dy]) => { const [x, y] = pt(h, 172); return `<text class="pl-hr" x="${(x + dx).toFixed(1)}" y="${(y + dy).toFixed(1)}" text-anchor="middle" dominant-baseline="middle">${String(h).padStart(2, '0')}</text>`; }).join('');
+    // price strip: one bar per half hour, coloured by what AmpX plans to do in it
+    const pw = 400, bw = pw / N, bars = rows.map((r, i) => {
+      const h = 6 + (rates[i] - rmin) / span * 50, k = tag(r, i), s = k === 'topup' || k === 'export' ? `data-s="${k}"` : '';
+      return `<rect class="pl-bar" ${s} x="${(8 + i * bw + bw * .22).toFixed(1)}" y="${(96 - h).toFixed(1)}" width="${(bw * .56).toFixed(1)}" height="${h.toFixed(1)}" rx="${(bw * .28).toFixed(1)}"><title>${this.time(Date.parse(r.t))} · ${rates[i].toFixed(1)}c</title></rect>`;
+    }).join('');
+    const pills = lanes.slice(0, 2).map(([k,, test]) => lane(test).map(g => `<rect class="pl-pill-bar" data-s="${k}" x="${(8 + g.s * bw).toFixed(1)}" y="4" width="${((g.e - g.s + 1) * bw).toFixed(1)}" height="5.5" rx="2.75" fill="${COL[k]}"/>`).join('')).join('');
+    const xl = [0, 12, 24, 36].filter(i => i < N).map(i => `<text class="pl-xl" x="${(8 + i * bw).toFixed(1)}" y="114">${this.time(Date.parse(rows[i].t))}</text>`).join('');
+    // skyline: the rate curve over the day with the plan's windows as bands underneath
+    const sx = i => 10 + i / Math.max(1, N - 1) * 360, sy = v => 146 - (v - rmin) / span * 108;
+    const line = rates.map((v, i) => `${sx(i).toFixed(1)},${sy(v).toFixed(1)}`).join(' L');
+    const bands = lanes.map(([k,, test], n) => lane(test).map(g => `<rect class="pl-arc" data-s="${k}" x="${(10 + g.s / N * 360).toFixed(1)}" y="${156 + n * 7}" width="${((g.e - g.s + 1) / N * 360).toFixed(1)}" height="4" rx="2" fill="${COL[k]}"/>`).join('')).join('');
+    const sky = [0, 12, 24, 36].filter(i => i < N).map(i => `<text class="pl-xl" x="${sx(i).toFixed(1)}" y="194">${this.time(Date.parse(rows[i].t))}</text>`).join('')
+      + `<text class="pl-xl" x="10" y="${(sy(rmax) - 6).toFixed(1)}">${rmax.toFixed(0)}c</text>` + (meta.flat ? '' : `<text class="pl-xl" x="10" y="${(sy(rmin) + 14).toFixed(1)}">${rmin.toFixed(0)}c</text>`);
+    const lg = [['topup', 'Top-up'], ['export', 'Export'], ['cheap', 'Cheap rate'], ['sun', 'Sun forecast']].map(([k, n]) =>
+      `<button type="button" class="pl-lg" data-plan="s:${k}" aria-pressed="${!ui.hide[k]}"><i style="background:${COL[k]}"></i>${T(n)}</button>`).join('');
+    const hide = Object.keys(ui.hide).filter(k => ui.hide[k]).join(' ');
+    const playing = !!this._planRaf;
+    const body = `<div id="pl" data-mode="${ui.mode}" data-hide="${hide}">
+      <div class="pl-top"><p class="pl-sub" id="pl-sub">${escapeHTML(pl.summary || '')}${pl.saving ? ` · ${T('saves')} $${Number(pl.saving).toFixed(2)}` : ''}</p>
+        <div class="pl-pills"><button type="button" class="pl-pill" data-plan="sky" aria-pressed="${ui.mode === 'sky'}">${T('Skyline')}</button><button type="button" class="pl-pill" data-plan="clock" aria-pressed="${ui.mode === 'clock'}">${T('Clock')}</button>
+        <button type="button" class="pl-pill" data-plan="play" aria-pressed="${playing}" id="pl-play">${playing ? '❚❚ ' + T('Pause') : '▶ ' + T('Play the day')}</button><button type="button" class="pl-pill" data-plan="now">${T('Now')}</button></div></div>
+      <svg class="pl-svg pl-clk" viewBox="0 0 420 428" role="slider" tabindex="0" aria-label="${T('Plan clock: drag or use arrow keys to move through the next 24 hours')}" data-plan-scrub="clock">
+        <g>${ticks}</g>${arcs}<g>${hours}</g>
+        <g id="pl-hand" style="transform-origin:${cx}px ${cy}px"><line x1="${cx}" y1="${cy - 134}" x2="${cx}" y2="${cy - 179}" class="pl-hl" stroke-width="2.4" stroke-linecap="round"/><circle cx="${cx}" cy="${cy - 179}" r="10.5" class="pl-hc" stroke-width="2.6"/><circle cx="${cx}" cy="${cy - 179}" r="3.6" class="pl-hd"/></g>
+        <circle cx="${cx}" cy="${cy}" r="96" class="pl-mid"/>
+        <text class="pl-lab" id="pl-lab" x="${cx}" y="${cy - 40}" text-anchor="middle">${T('NOW')}</text>
+        <text class="pl-time" id="pl-time" x="${cx}" y="${cy + 2}" text-anchor="middle">--:--</text>
+        <text class="pl-rate" id="pl-rate" x="${cx}" y="${cy + 27}" text-anchor="middle">&nbsp;</text>
+        <text class="pl-st" id="pl-st" x="${cx}" y="${cy + 53}" text-anchor="middle">&nbsp;</text>
+        <text class="pl-note" id="pl-note" x="${cx}" y="${cy + 74}" text-anchor="middle">&nbsp;</text>
+      </svg>
+      <svg class="pl-svg pl-sky wide" viewBox="0 0 380 196" role="slider" tabindex="0" aria-label="${T('Plan skyline: drag or use arrow keys to move through the next 24 hours')}" data-plan-scrub="sky">
+        <path d="M10,150 L${line} L370,150Z" class="pl-area"/><path d="M${line}" class="pl-curve" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>${bands}
+        ${sky}<line id="pl-sknow" x1="0" y1="14" x2="0" y2="152" class="pl-skl" stroke-width="1.8" stroke-dasharray="3 3"/></svg>
+      <div class="pl-ban" aria-live="polite"><div class="b1" id="pl-b1"></div><div id="pl-b2"></div><div id="pl-b3"></div></div>
+      <div class="pl-sh"><span>${T('WHOLE PLAN · RATE')}</span><span id="pl-now"></span></div>
+      <svg class="pl-svg wide pl-strip" viewBox="0 0 416 118" role="slider" tabindex="0" aria-label="${T('Rate strip: drag or use arrow keys to move through the next 24 hours')}" data-plan-scrub="strip">${pills}${bars}
+        <rect id="pl-nowbar" x="-3.5" y="18" width="7" height="80" rx="3.5" class="pl-nb" stroke-width="2.2"/>${xl}</svg>
+      <div class="pl-legend">${lg}</div>
       <div class="ax-plan-foot"><button class="mini" data-approve-plan>${T('Approve plan')}</button><span class="ax-plan-msg"></span></div></div>`;
-    return this.block('Plan · next 24 h','clock',body,this.gear('plan'));
+    return this.block('Plan · next 24 h', 'clock', body, this.gear('plan'));
+  }
+  // Move the clock, readout, banner and strip to a moment inside the plan. Null means "now".
+  planShow() {
+    const rows = this._planRows, box = this.$('#pl');
+    if (!box || !rows) { if (this._planRaf) this.planStop(); return; }
+    const N = rows.length, t0 = Date.parse(rows[0].t), len = N * 1800000;
+    const live = this._planAt == null, ts = Math.min(t0 + len - 1, Math.max(t0, live ? Date.now() : this._planAt));
+    const i = Math.min(N - 1, Math.floor((ts - t0) / 1800000)), r = rows[i], m = this._planMeta, k = this.planKind(r);
+    const names = {topup: [T('TOP-UP FROM GRID'), T('Charging from the grid')], export: [T('SELLING TO GRID'), T('Selling to the grid')], hold: [T('HOLDING'), T('Holding the battery')], '': [T('SELF-USE'), T('Running the house')]};
+    const tier = m.flat ? T('Flat rate') : r.rate <= m.lo ? T('Cheap rate') : r.rate >= m.hi ? T('Dear rate') : T('Middling rate');
+    let j = i + 1; while (j < N && this.planKind(rows[j]) === k) j++;
+    const nxt = j < N ? `${T('Next')} ${this.time(Date.parse(rows[j].t))} · ${(names[this.planKind(rows[j])] || names[''])[1]}` : T('No change in the next 24 h');
+    const clock = this.time(ts), rate = `${(+r.rate).toFixed(1)}c`, fit = `${(+r.fit).toFixed(1)}c`;
+    const set = (id, v) => { const e = box.querySelector(id); if (e && e.textContent !== v) e.textContent = v; };
+    box.querySelector('#pl-hand').style.transform = `rotate(${(this.planHour(ts) / 24 * 360).toFixed(1)}deg)`;
+    const f = (ts - t0) / len;
+    box.querySelector('#pl-nowbar').style.transform = `translateX(${(8 + f * 400).toFixed(1)}px)`;
+    box.querySelector('#pl-sknow').style.transform = `translateX(${(10 + f * 360).toFixed(1)}px)`;
+    set('#pl-lab', live ? T('NOW') : T('PLAN')); set('#pl-time', clock); set('#pl-rate', `${rate} ${T('IN')} · ${fit} ${T('OUT')}`);
+    set('#pl-st', names[k][0]); set('#pl-note', tier);
+    set('#pl-b1', `${clock} · ${rate} ${T('in')} · ${fit} ${T('out')}`); set('#pl-b2', `${names[k][1]} · ${T('battery')} ${Math.round(r.soc)}%`); set('#pl-b3', nxt);
+    set('#pl-now', `${rate} ${live ? T('NOW') : clock}`);
+    set('#pl-sub', live ? `${T('Right now')}: ${names[k][1].toLowerCase()}. ${nxt}.` : `${clock}: ${names[k][1].toLowerCase()}. ${nxt}.`);
+    box.querySelectorAll('[data-plan-scrub]').forEach(e => e.setAttribute('aria-valuetext', `${clock}, ${names[k][1]}`));
+  }
+  planStop() {
+    if (this._planReduce) clearInterval(this._planRaf); else cancelAnimationFrame(this._planRaf);
+    this._planRaf = 0; this._planReduce = false;
+    const b = this.$('#pl-play'); if (b) { b.setAttribute('aria-pressed', 'false'); b.textContent = '▶ ' + T('Play the day'); }
+  }
+  planPlay() {
+    if (this._planRaf) { this.planStop(); return; }
+    const rows = this._planRows, b = this.$('#pl-play'); if (!rows || !b) return;
+    const t0 = Date.parse(rows[0].t), len = rows.length * 1800000;
+    let ts = this._planAt ?? Date.now(); if (ts >= t0 + len - 1800000 || ts < t0) ts = t0;
+    b.setAttribute('aria-pressed', 'true'); b.textContent = '❚❚ ' + T('Pause');
+    if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {  // no sweep: one slot at a time
+      this._planReduce = true;
+      this._planRaf = setInterval(() => { ts += 1800000; if (ts >= t0 + len) ts = t0; this._planAt = ts; this.planShow(); }, 700);
+      return;
+    }
+    let last = performance.now();
+    const step = now => {
+      ts += (now - last) / 1000 * 90 * 60000; last = now;  // 90 plan-minutes per second
+      if (ts >= t0 + len) ts = t0 + (ts - t0 - len);
+      this._planAt = ts; this.planShow();
+      if (this._planRaf) this._planRaf = requestAnimationFrame(step);
+    };
+    this._planRaf = requestAnimationFrame(step);
+  }
+  planScrub(ev, el, start) {
+    const rows = this._planRows; if (!rows) return;
+    if (start) { this._planDrag = el; try { el.setPointerCapture(ev.pointerId); } catch (e) { /* synthetic event */ } this.planStop(); }
+    const t0 = Date.parse(rows[0].t), len = rows.length * 1800000, rc = el.getBoundingClientRect();
+    let ts;
+    if (el.dataset.planScrub === 'clock') {
+      const deg = (Math.atan2(ev.clientY - (rc.top + rc.height / 2), ev.clientX - (rc.left + rc.width / 2)) * 180 / Math.PI + 90 + 360) % 360;
+      ts = t0 + ((deg / 15 - this.planHour(t0) + 48) % 24) * 3600000;
+    } else ts = t0 + Math.max(0, Math.min(1, (ev.clientX - rc.left) / (rc.width || 1))) * len;
+    this._planAt = Math.min(t0 + len - 1, ts); this.planShow();
+  }
+  planAct(b) {
+    const k = b.dataset.plan, ui = this._planUI, box = this.$('#pl');
+    if (k === 'play') { this.planPlay(); return; }
+    if (k === 'now') { this._planAt = null; this.planStop(); this.planShow(); return; }
+    if (k === 'clock' || k === 'sky') {
+      ui.mode = k; box.dataset.mode = k;
+      box.querySelectorAll('[data-plan=clock],[data-plan=sky]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.plan === k)));
+      return;
+    }
+    if (k.startsWith('s:')) {
+      const s = k.slice(2); ui.hide[s] = !ui.hide[s]; b.setAttribute('aria-pressed', String(!ui.hide[s]));
+      box.dataset.hide = Object.keys(ui.hide).filter(x => ui.hide[x]).join(' ');
+    }
   }
   /* Bill: this month so far vs last month, plus the retailer's projection. */
   /* Your house's needs: what the house uses at each outdoor temperature (degree-day model, seeded from history). */
@@ -2344,6 +2494,16 @@ class AmpxHome extends HTMLElement {
     this.root.addEventListener('toggle', ev => { const d = ev.target; if (!d?.dataset?.dd) return; this._ddOpen = this._ddOpen || new Set(); d.open ? this._ddOpen.add(d.dataset.dd) : this._ddOpen.delete(d.dataset.dd); }, true);
     this.root.addEventListener('change', ev => { if (ev.target.matches('.dim')) void this.dim(ev.target.dataset.id,Number(ev.target.value)); });
     this.root.addEventListener('pointerdown',ev => { if (ev.target.matches?.('.dim')) this.dragging = true; });
+    this.root.addEventListener('pointerdown', ev => { const s = ev.target.closest?.('[data-plan-scrub]'); if (s) this.planScrub(ev, s, true); });
+    this.root.addEventListener('pointermove', ev => { if (this._planDrag) this.planScrub(ev, this._planDrag); });
+    for (const type of ['pointerup', 'pointercancel']) this.root.addEventListener(type, () => { this._planDrag = null; });
+    this.root.addEventListener('keydown', ev => {
+      const s = ev.target.closest?.('[data-plan-scrub]'), rows = this._planRows;
+      if (!s || !rows || !/^Arrow(Left|Right|Up|Down)$/.test(ev.key)) return;
+      ev.preventDefault(); this.planStop();
+      const t0 = Date.parse(rows[0].t), end = t0 + rows.length * 1800000;
+      this._planAt = Math.min(end - 1, Math.max(t0, (this._planAt ?? Date.now()) + (/Right|Up/.test(ev.key) ? 1 : -1) * 1800000)); this.planShow();
+    });
     if (!this.pointerBound) { this.pointerBound = true; for (const type of ['pointerup','pointercancel']) window.addEventListener(type,() => { this.dragging = false; }); }
     this.root.addEventListener('pointermove',ev => this.lightTile(ev),{passive:true});
     this.root.addEventListener('pointerout',ev => {
@@ -3011,6 +3171,7 @@ class AmpxHome extends HTMLElement {
       this.$('#home-rooms-section').hidden = !this.tabVisible('rooms');
       if (this.tabVisible('rooms')) this.setHTML('#home-rooms',this.roomTiles(named.length ? named : rooms));
       this.setHTML('#ax-advice',this.ampxHome());
+      this.planShow();
       this.setHTML('#room-signals',this.roomSignals(named));
       this.$('#activity').hidden = this.events.length === 0;
       this.setHTML('.activity',this.events.slice(0,6).map((event,i)=>`<button data-index="${i}"><span class="led"></span><span class="entry">${escapeHTML(event.title)}</span><time>${escapeHTML(this.time(event.at))}</time></button>`).join(''));
@@ -3871,6 +4032,7 @@ class AmpxHome extends HTMLElement {
     if (room) this.navigate('room',room);
     if (group) this.openGroup(group);
     if (index != null && this.events[index]) this.showEvent(this.events[index]);
+    if (button.dataset.plan) { this.planAct(button); return; }
     if (button.hasAttribute('data-approve-plan')) { void this.approvePlan(button); return; }
     if (act === 'evt-pick') { const p = this._evPick || (this._evPick = {minutes:60,target:80}); p[button.dataset.k] = Number(button.dataset.v); this.renderCar(); return; }
     if (act && act.startsWith('pr-')) { void this.priceRulesAct(act, button); return; }
