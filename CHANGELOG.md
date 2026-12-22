@@ -1,5 +1,11 @@
 # AmpX — changelog
 
+## 0.83.0
+
+- New: the 48 h plan card names the lowest planned battery level ("Low 16% at Wed 07:00") and marks it on the line.
+- New: a thin Sun and House strip under the plan chart, on the same time axis, so a low point reads against its cause. It only shows when the plan has solar. No new card.
+- Change: the Evidence card is collapsed by default, with a one-line summary, to keep the plan page calm.
+
 ## 0.82.0
 
 - New: Battery calibration. AmpX watches long steady charge and discharge runs and works out the real capacity and round-trip efficiency. It never asks the battery to move. Only a high-confidence result (enough runs, dates and agreement, sensible figures) changes planning values.

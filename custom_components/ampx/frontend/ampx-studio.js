@@ -1819,12 +1819,26 @@ class AmpXStudio extends HTMLElement {
       ticks += `<line x1="${X(t).toFixed(1)}" x2="${X(t).toFixed(1)}" y1="6" y2="${yc1}" stroke="currentColor" opacity="${mid ? .22 : .07}"/><text x="${X(t).toFixed(1)}" y="${yc1 + 16}" text-anchor="middle" class="ax">${mid ? dt.toLocaleDateString([], { weekday: "short" }) : dt.getHours() + ":00"}</text>`;
     }
     const now = Date.now(), nowX = X(Math.min(Math.max(now, t0), t1));
+    // the lowest the battery is planned to get, marked on the line and named in the header
+    let lowI = 0; rows.forEach((r, i) => { if (r.soc < rows[lowI].soc) lowI = i; });
+    const lowAt = new Date(t0 + lowI * SL), lowTxt = `Low ${Math.round(rows[lowI].soc)}% at ${lowAt.toLocaleDateString([], { weekday: "short" })} ${String(lowAt.getHours()).padStart(2, "0")}:${String(lowAt.getMinutes()).padStart(2, "0")}`;
+    const lowDot = `<circle cx="${pts[lowI][0].toFixed(1)}" cy="${pts[lowI][1].toFixed(1)}" r="4.5" fill="${C.batt}" stroke="var(--card-background-color,#fff)" stroke-width="2"/>`;
+    // sun against house use (kW): one thin strip on the same time axis, so a low point can be read against its cause
+    const kw = v => (v || 0) / 0.5, ymax = Math.max(1, ...rows.map(r => Math.max(kw(r.pv), kw(r.load)))), SH = 64, sy = v => SH - 6 - (v / ymax) * (SH - 14);
+    const step = f => rows.map((r, i) => `${i ? "L" : "M"}${X(t0 + i * SL).toFixed(1)} ${sy(f(r)).toFixed(1)}L${X(t0 + (i + 1) * SL).toFixed(1)} ${sy(f(r)).toFixed(1)}`).join("");
+    const sunP = step(r => kw(r.pv)), useP = step(r => kw(r.load));
+    const sunStrip = rows.some(r => r.pv > 0.01) ? `<svg viewBox="0 0 ${W} ${SH}" preserveAspectRatio="none" style="width:100%;height:${SH}px;display:block;margin-top:2px" role="img" aria-label="Forecast solar and house use in kilowatts, same time axis">
+        <text x="${L - 8}" y="14" text-anchor="end" class="sl">Sun</text><text x="${L - 8}" y="30" text-anchor="end" class="sl" opacity=".7">House</text>
+        <path d="${sunP}L${X(t1).toFixed(1)} ${sy(0)}L${L} ${sy(0)}Z" fill="${C.solar}" opacity=".22"/><path d="${sunP}" fill="none" stroke="${C.solar}" stroke-width="2"/>
+        <path d="${useP}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="4 3" opacity=".7"/>
+        <text x="${W - R - 2}" y="12" text-anchor="end" class="ax">${ymax.toFixed(0)} kW</text>
+        <line x1="${nowX.toFixed(1)}" x2="${nowX.toFixed(1)}" y1="0" y2="${SH}" stroke="currentColor" stroke-width="1.5" opacity=".4"/></svg>` : "";
     const lbl = (y, t) => `<text x="${L - 8}" y="${y}" text-anchor="end" class="sl">${t}</text>`;
     const intro = first ? " intro" : "", cur = this._schedP == null ? (nowX - L) / plotW : this._schedP;
     const nm = sched ? [sched.charge && `charge ${hm(sched.charge.from)}–${hm(sched.charge.to)}${sched.charge.on ? "" : " (off)"}`, sched.feedin && `feed-in ${hm(sched.feedin.from)}–${hm(sched.feedin.to)}${sched.feedW ? " at " + (sched.feedW >= 1000 ? (sched.feedW / 1000).toFixed(1) + " kW" : Math.round(sched.feedW) + " W") : ""}${sched.feedin.on ? "" : " (off)"}`, sched.discharge && `discharge ${hm(sched.discharge.from)}–${hm(sched.discharge.to)}${sched.discharge.on ? "" : " (off)"}`].filter(Boolean).join(" · ") : "";
     return `<div class="card wide sch${intro}" id="sch" data-n="${N}" data-t0="${t0}" data-w="${plotW}" data-l="${L}">
       <div class="chead"><h2>Plan and battery schedule <span class="muted">next 48 h</span></h2>
-        <span class="muted" id="sch-solver">${this._solverText()}</span>
+        <span class="muted" id="sch-low">${lowTxt}</span><span class="muted" id="sch-solver">${this._solverText()}</span>
         <button class="mini" id="sch-play" aria-pressed="false" aria-label="Play through the next 48 hours">▶ Play</button></div>
       <div class="schread" id="sch-read" aria-live="off"></div>
       <div class="chart" style="height:${yc1 + 24}px"><svg viewBox="0 0 ${W} ${yc1 + 24}" preserveAspectRatio="none" role="img" aria-label="Rate periods, battery schedule and planned battery level for the next 48 hours">
@@ -1832,10 +1846,10 @@ class AmpXStudio extends HTMLElement {
         <g class="pstrip">${strip}</g><g class="lanes">${lane1}${lane2}${lane3}</g>
         <path class="area" d="${area}" fill="${C.batt}" opacity=".13"/>
         ${hline(sched && sched.min, "battery min", C.peak)}${hline(sched && sched.cap, "charge cap", C.grid)}
-        <path class="socl" pathLength="1" d="${line}" fill="none" stroke="${C.batt}" stroke-width="2.6" stroke-linejoin="round"/>
+        <path class="socl" pathLength="1" d="${line}" fill="none" stroke="${C.batt}" stroke-width="2.6" stroke-linejoin="round"/>${lowDot}
         <line class="nowl" x1="${nowX.toFixed(1)}" x2="${nowX.toFixed(1)}" y1="4" y2="${yc1}" stroke="currentColor" stroke-width="1.5" opacity=".55"/>
         <g id="sch-cur" style="transform:translateX(${(cur * plotW).toFixed(1)}px)"><line x1="${L}" x2="${L}" y1="4" y2="${yc1}" stroke="${C.home}" stroke-width="2"/><circle id="sch-dot" cx="${L}" cy="${ys(rows[Math.min(N - 1, Math.floor(cur * N))].soc)}" r="4.5" fill="${C.home}"/></g>
-      </svg></div>
+      </svg></div>${sunStrip}
       <input type="range" id="sch-scrub" min="0" max="1000" value="${Math.round(cur * 1000)}" aria-label="Move through the next 48 hours" style="width:100%;margin-top:6px">
       <div class="lg"><span class="pscale" aria-label="Price scale, cheap to dear"><i></i> ${rmin.toFixed(0)}c to ${rmax.toFixed(0)}c</span><span><b style="color:${C.grid}">■</b> grid charge</span><span><b style="color:${C.off_peak}">■</b> feed-in / export</span><span><b style="color:${C.batt}">■</b> discharge allowed</span><span><b style="color:${C.batt}">━</b> planned battery %</span>${nm ? `<span class="muted">NeoESS: ${esc(nm)}${sched.min != null ? " · min " + Math.round(sched.min) + "%" : ""}${sched.cap != null ? " · cap " + Math.round(sched.cap) + "%" : ""}</span>` : ""}</div></div>`;
   }
@@ -1863,7 +1877,7 @@ class AmpXStudio extends HTMLElement {
   /** What the battery really does and what the plan would have cost. Watch-only evidence, never a bill. */
   _evidenceCard() {
     const ev = this._evid;
-    if (!ev) return `<div class="card score" id="evid"><h2>Evidence</h2><div class="muted">${ev === null ? "Not available yet." : "Loading…"}</div></div>`;
+    if (!ev) return `<div class="card score" id="evid"><details><summary>Evidence</summary><div class="muted">${ev === null ? "Not available yet." : "Loading…"}</div></details></div>`;
     const cal = ev.calibration || {}, cmp = ev.compare || {}, hs = ev.hindsight || {}, fc = ev.forecast || {};
     const conf = { high: C.batt, medium: C.off_peak, low: "#8a8279", none: "#8a8279" }[cal.confidence] || "#8a8279";
     const rows = [];
@@ -1874,7 +1888,8 @@ class AmpXStudio extends HTMLElement {
     rows.push(`<div class="sc-row"><span class="muted">A better forecast would save</span><b>${hs.avg_gap_c_per_day != null ? (hs.avg_gap_c_per_day / 100).toFixed(2) : "–"}</b><span class="muted">$ per day (${hs.days || 0} days)</span></div>`);
     const srcs = Object.entries(fc);
     if (srcs.length) rows.push(`<div class="sc-row"><span class="muted">Solar forecast</span><b>${srcs.map(([k, v]) => `${esc(k)} ${v.mape_pct}% off, bias ${v.bias}`).join(" · ")}</b><span class="muted"></span></div>`);
-    return `<div class="card score" id="evid"><h2>Evidence <span class="muted">watch-only, never a verified bill saving</span></h2>${rows.join("")}</div>`;
+    const head = cal.capacity_kwh != null ? `battery ${cal.capacity_kwh} kWh · ${cal.confidence}` : "still learning";
+    return `<div class="card score" id="evid"><details><summary><b>Evidence</b> <span class="muted">${esc(head)} · watch-only, not a bill saving</span></summary>${rows.join("")}</details></div>`;
   }
   async _loadEvidence() {
     if (this._evidBusy || !this._hass) return;
