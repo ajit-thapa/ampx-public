@@ -739,7 +739,7 @@ button.tile:active,.tile:has(> .room-hit:active){transform:scale(.982)}
 
 @media(max-width:950px){.entity-grid,.overview,.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.connection{display:none}.nav button{padding-inline:11px}}
 @media(max-width:480px){.cards{grid-template-columns:1fr}.nav{overflow-x:auto;scrollbar-width:none}.nav button{flex:none!important}}
-@media(max-width:730px){.pr-t{display:none}.orb-zone .clock{font-size:17px}.rooms{grid-template-columns:repeat(2,minmax(0,1fr))}.activity{grid-template-columns:1fr}.stage{min-height:300px}.orb-zone{min-height:298px}.stage-copy{padding-left:24px}.stage-foot{left:24px}.clock{font-size:clamp(54px,12vw,78px)}}
+@media(max-width:730px){.rooms{grid-template-columns:repeat(2,minmax(0,1fr))}.activity{grid-template-columns:1fr}.stage{min-height:300px}.orb-zone{min-height:298px}.stage-copy{padding-left:24px}.stage-foot{left:24px}.clock{font-size:clamp(54px,12vw,78px)}}
 @media(max-width:480px){
   .hearth{padding-inline:13px}.top{flex-wrap:wrap;gap:0;padding:10px 0 6px;min-height:0;margin-bottom:12px}.top-right{order:1}.nav{order:2;width:100%;margin-top:8px}.nav button{flex:1;padding-inline:8px}
   .stage{border-radius:22px;grid-template-columns:1fr 112px;min-height:0}.orb-zone{min-height:132px;margin-right:4px}.stage-copy{padding:14px 0 14px 15px}.orb-zone .clock{font-size:15px}.orb-zone .clock[data-plan]::before{display:none}.stage-foot{display:none!important}.orbit{opacity:.45}.date{font-size:9px;gap:5px;letter-spacing:.07em}.date::before{width:10px}
@@ -750,6 +750,19 @@ button.tile:active,.tile:has(> .room-hit:active){transform:scale(.982)}
   .overview,.rooms{gap:12px}.tile{border-radius:19px;padding:12px 12px 14px}.overview .tile{min-height:178px}.label{font-size:12px}.label svg{width:24px;height:24px;padding:4px}.arrow{top:9px;right:9px;width:24px;height:24px}.arrow svg{width:11px;height:11px}
   .dial{width:84px;height:72px}.dial .mid{inset:21px 0 auto}.dial .mid b{font-size:19px}.dial .mid span{font-size:9px}.round{width:30px;height:30px;font-size:15px}.climate-row{gap:0}
   .section-head h2{font-size:24px}.room{min-height:104px}.bulb{top:6px;right:6px;width:42px;height:42px}.bulb::after{content:'';position:absolute;inset:-1px;border-radius:50%}.stage[data-awake=true] .close-x{display:grid}.room .label{max-width:calc(100% - 46px)}.room .tile-art{width:88px;height:65px}.entity-grid{grid-template-columns:1fr}.room-banner{padding:14px 110px 14px 16px}.room-banner .tile-art{width:125px;height:100px;right:0}}
+/* phones: the same ring chart, full width, with the greeting, date and readout bent round the orb */
+@media(max-width:730px){
+  .stage[data-ring]:not([data-awake=true]){grid-template-columns:1fr;min-height:0}
+  .stage[data-ring]:not([data-awake=true]) .stage-copy{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0}
+  .stage[data-ring]:not([data-awake=true]) .orb-zone{grid-column:1/-1;margin:0;min-height:min(104vw,430px)}
+  .stage[data-ring]:not([data-awake=true]) .stage-foot,.stage[data-ring]:not([data-awake=true]) .orb-caption{display:none}
+  .stage[data-ring] .orbit,.stage[data-ring] .orbit-halo{width:min(86vw,386px)}
+  .stage[data-ring] .pr{width:min(95.6vw,429px)}
+  .stage[data-ring] .orb{width:clamp(84px,24vw,118px)}
+  .stage[data-ring] .orb-zone .clock{font-size:clamp(20px,6.4vw,27px)}
+  .stage[data-ring] .orb-zone .clock[data-plan]::before{display:block;font-size:8px}
+  .stage[data-ring] .pr-t{font-size:12.5px}.stage[data-ring] .pr-t.sub{font-size:11.5px}.stage[data-ring] .pr-t.hd{font-size:16px}.stage[data-ring] .pr-hr{font-size:13px}
+}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.scene svg{opacity:1;transform:none}.scene .beam,.room-banner .drawing{stroke-dashoffset:0}.signal-progress{display:none}}
 `;
 

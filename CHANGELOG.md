@@ -1,5 +1,9 @@
 # Hearth — changelog
 
+## 0.86.1
+
+- Fix: Home orb ring chart now shows on phones (full-width ring with greeting, date and plan readout bent round the orb).
+
 ## 0.86.0
 
 - Change: AmpX is now Hearth, everywhere: integration domain `hearth`, panel `/hearth`, cards `custom:hearth-flow-card`, `custom:hearth-home`, `custom:hearth-analysis`, services `hearth.*`, entities `sensor.hearth_*`, websocket commands `hearth/*`, folder `custom_components/hearth`, repository `hearth-public`.
