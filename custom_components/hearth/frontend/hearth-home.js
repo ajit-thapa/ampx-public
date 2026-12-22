@@ -123,6 +123,14 @@ svg.ic{width:var(--ic,16px);height:var(--ic,16px);flex:none}
 .bins-orb{flex:none;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#3FA77A 60%,#1d6b4c);box-shadow:0 0 12px #3FA77A66}
 .ax-ver{text-align:center;padding:14px 0 6px;font-size:11px;color:var(--muted);opacity:.6}.ax-ver.stale{opacity:1}.ax-ver button{border:0;background:color-mix(in srgb,var(--symbol) 16%,transparent);color:var(--symbol);font:inherit;font-size:12px;padding:8px 16px;border-radius:99px;cursor:pointer}
 .cv{display:grid;gap:16px}.cv-card{position:relative;padding:16px 18px;border-radius:22px;background:var(--convex);box-shadow:var(--raised-sm);min-width:0}.cv-card h3{margin:0;font-size:14.5px;font-weight:600;letter-spacing:-.01em}.cv-card>p,.cv-h p{margin:2px 0 12px;font-size:11.5px;color:var(--muted)}
+.vh{padding:18px 20px}.vh-grid{display:grid;grid-template-columns:1fr 92px 1fr;grid-template-rows:1fr 1fr;align-items:center;gap:8px 10px;max-width:460px;margin:8px auto 0}
+.vh-car{grid-column:2;grid-row:1/3;width:92px;height:auto;justify-self:center}
+.vh-t{display:flex;flex-direction:column;gap:1px;padding:8px 12px;border-radius:14px;border:1px solid color-mix(in srgb,var(--c) 40%,transparent);background:color-mix(in srgb,var(--c) 9%,transparent)}.vh-t.r{align-items:flex-end;text-align:right}
+.vh-t small{font-size:11px;color:var(--muted)}.vh-t b{font-size:22px;font-weight:600;color:var(--c);line-height:1.1;font-variant-numeric:tabular-nums}.vh-t span{font-size:11px;color:var(--muted)}
+.vh-advice{margin:12px 0 0;font-size:13px;color:var(--ink)}.vh-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.vh-chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:4px 10px;border-radius:99px;background:color-mix(in srgb,var(--muted) 12%,transparent)}.vh-chip i{width:7px;height:7px;border-radius:50%;background:#1FA67A}.vh-chip[data-bad="1"]{background:color-mix(in srgb,#E26D5A 16%,transparent)}.vh-chip[data-bad="1"] i{background:#E26D5A}
+.vh-age{font-size:11px;color:var(--muted)}.vh-age[data-old="1"]{color:#E9A800}.vh-age[data-old="2"]{color:#E26D5A}
+@media(max-width:560px){.vh-grid{grid-template-columns:1fr 70px 1fr}.vh-car{width:70px}.vh-t b{font-size:19px}}
 .cv-hero{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:center;padding:20px 22px;overflow:hidden;background:radial-gradient(120% 140% at 0% 0%,color-mix(in srgb,#1FA67A 14%,transparent),transparent 55%),var(--convex)}
 .cv-hero-l{display:flex;align-items:center;gap:18px;min-width:0}.cv-hero-l img{width:min(60%,360px);max-height:200px;object-fit:contain;filter:drop-shadow(0 16px 20px #0004)}.cv-carsvg{width:120px;height:120px;display:grid;place-items:center;border-radius:32px;background:var(--concave);box-shadow:var(--sunken-sm);color:var(--muted)}.cv-carsvg svg{width:60px;height:60px}
 .cv-gauge2{width:172px;height:172px;flex:none}.cv-gauge2 .trk{fill:none;stroke:color-mix(in srgb,var(--muted) 16%,transparent);stroke-width:9;stroke-linecap:round}.cv-gauge2 .val{fill:none;stroke-width:9;stroke-linecap:round;transition:stroke-dasharray .7s cubic-bezier(.4,0,.2,1)}.cv-gauge2 .pct{fill:var(--ink);font-size:30px;font-weight:600;text-anchor:middle;letter-spacing:-.04em;font-variant-numeric:tabular-nums}.cv-gauge2 .pu{font-size:.46em;fill:var(--muted);font-weight:500}.cv-gauge2 .sub{fill:var(--muted);font-size:10.5px;text-anchor:middle;font-weight:500}.cv-gauge2 .sub2{fill:color-mix(in srgb,var(--muted) 85%,transparent);font-size:9.5px;text-anchor:middle}
@@ -1142,8 +1150,11 @@ class HearthHome extends HTMLElement {
         e('obstructed','Obstructed','binary_sensor',null,{re:/obstruct/i}),e('in_use','Live throughput (down)','sensor',null,{re:/(downlink|download).*(throughput|rate)/i}),e('power','Dish / router power','sensor',null,{dc:'power',re:/(starlink|router|dish)/i}),
         n('good_mbps','Good download',100,'Mbps')],rows:['Ping','Packet loss','In use','Power']},
       car:{title:'Car',fields:[e('odometer','Odometer','sensor',null,{dc:'distance',re:/odometer|mileage/i,not:/service/i}),e('soc','Battery level','sensor','ev.soc',{unit:/%/,re:/(car|ev_|vehicle|tesla|byd|sealion|sl7|model_).*(batt|soc|level)/i}),
-        e('range','Range (car estimate)','sensor',null,{dc:'distance',re:/range|endurance/i}),e('charger_energy','Home charger energy (lifetime kWh)','sensor','charger.energy',{dc:'energy',re:/(charger|wall.?connector|evse|wallbox).*energy/i,not:/session/i}),
-        n('l_per_100','Petrol car to compare (L/100 km)',7,'L/100km'),n('fuel_price','Petrol price',1.8,'$/L'),n('public_spend','Public charging spent (not measured)',0,'$'),n('days','Period',365,'days')],rows:['Costs','Monthly','Efficiency']},
+        e('range','Range (car estimate)','sensor',null,{dc:'distance',re:/range|endurance/i}),
+        e('tyre_fl','Tyre pressure: front left','sensor',null,{dc:'pressure',re:/front.?left.*(tire|tyre)|(tire|tyre).*front.?left/i}),e('tyre_fr','Tyre pressure: front right','sensor',null,{dc:'pressure',re:/front.?right.*(tire|tyre)|(tire|tyre).*front.?right/i}),e('tyre_rl','Tyre pressure: rear left','sensor',null,{dc:'pressure',re:/rear.?left.*(tire|tyre)|(tire|tyre).*rear.?left/i}),e('tyre_rr','Tyre pressure: rear right','sensor',null,{dc:'pressure',re:/rear.?right.*(tire|tyre)|(tire|tyre).*rear.?right/i}),
+        e('locked','Locked','binary_sensor',null,{re:/(sl7|car|vehicle|tesla|byd|sealion).*lock/i}),e('doors','Doors','binary_sensor',null,{dc:'door',re:/(sl7|car|vehicle|tesla|byd|sealion).*doors?\b/i}),e('windows','Windows','binary_sensor',null,{dc:'window',re:/(sl7|car|vehicle|tesla|byd|sealion).*windows?\b/i}),e('frunk','Boot or frunk','binary_sensor',null,{re:/(sl7|car|vehicle|tesla|byd|sealion).*(frunk|boot|trunk|bonnet|hood)/i}),
+        e('updated','Last update from the car','sensor',null,{dc:'timestamp',re:/(sl7|car|vehicle|tesla|byd|sealion).*(updated|last.?seen|last.?sync)/i}),n('tyre_target','Tyre pressure to aim for (door placard)',280,'kPa'),e('charger_energy','Home charger energy (lifetime kWh)','sensor','charger.energy',{dc:'energy',re:/(charger|wall.?connector|evse|wallbox).*energy/i,not:/session/i}),
+        n('l_per_100','Petrol car to compare (L/100 km)',7,'L/100km'),n('fuel_price','Petrol price',1.8,'$/L'),n('public_spend','Public charging spent (not measured)',0,'$'),n('days','Period',365,'days')],rows:['Vehicle','Costs','Monthly','Efficiency']},
       flow:{title:'Energy flow',fields:[e('pv','Solar power','sensor','solar.power',{dc:'power',unit:PW,re:/(pv|solar)/i,not:/(forecast|today|total)/i}),
         e('grid','Grid power (+ import)','sensor','grid',{dc:'power',unit:PW,re:/grid/i,not:/(today|daily|total|energy)/i}),
         e('battery','Battery power','sensor','battery.power',{dc:'power',unit:PW,re:/batt/i}),e('load','House power','sensor','load',{dc:'power',unit:PW,re:/(house|home|load|consum)/i,not:/(today|daily|total)/i}),
@@ -2172,6 +2183,38 @@ class HearthHome extends HTMLElement {
     finally { this._evBusy = false; if (this.ui.page === 'car') this.renderCar(); }
   }
 
+  /* The car as it stands: four tyre pressures with advice, doors, windows, lock and how old the reading is.
+     Information only: nothing here locks, unlocks or opens anything. */
+  vehicleCard(c, S) {
+    const KPA = {kPa: 1, bar: 100, psi: 6.894757, Pa: .001, hPa: .1, mbar: .1};
+    const kpa = st => { const v = parseFloat(st?.state); return isFinite(v) ? v * (KPA[st.attributes?.unit_of_measurement] ?? 1) : null; };
+    const pos = [['fl', 'Front left'], ['fr', 'Front right'], ['rl', 'Rear left'], ['rr', 'Rear right']];
+    const P = {}; pos.forEach(([k]) => { P[k] = kpa(S[c['tyre_' + k]]); });
+    const have = Object.values(P).filter(v => v != null);
+    const flag = (id, kind) => { const st = S[id]; if (!st || ['unknown', 'unavailable'].includes(st.state)) return null; const on = st.state === 'on'; return kind === 'lock' && st.attributes?.device_class === 'lock' ? !on : kind === 'lock' ? on : on; };
+    const locked = flag(c.locked, 'lock'), open = {doors: flag(c.doors), windows: flag(c.windows), frunk: flag(c.frunk)};
+    if (!have.length && locked == null && Object.values(open).every(v => v == null)) return '';
+    const target = Number(c.tyre_target) || 280, psi = this._hass?.config?.unit_system?.pressure === 'psi';
+    const show = k => k == null ? '—' : psi ? (k / 6.894757).toFixed(1) : String(Math.round(k));
+    const tone = k => k == null ? ['', 'var(--muted)'] : k < target * .8 ? ['low', '#E26D5A'] : k < target * .92 ? ['low', '#E9A800'] : k > target * 1.08 ? ['high', '#E9A800'] : ['ok', '#1FA67A'];
+    const cell = ([k, lab], side) => { const [st, col] = tone(P[k]); return `<div class="vh-t ${side}" style="--c:${col}" data-t="${k}" data-s="${st}"><small>${lab}</small><b>${show(P[k])}</b><span>${psi ? 'psi' : 'kPa'}</span></div>`; };
+    let advice = '';
+    if (have.length) {
+      const lowest = pos.map(([k, lab]) => [k, lab, P[k]]).filter(x => x[2] != null).sort((a, b) => a[2] - b[2])[0], spread = Math.max(...have) - Math.min(...have);
+      advice = lowest[2] < target * .92 ? `${lowest[1]} is ${show(target - lowest[2])} ${psi ? 'psi' : 'kPa'} under the ${show(target)} target. Top it up when the tyres are cold.`
+        : have.some(v => v > target * 1.08) ? 'A tyre reads high. Warm tyres read higher after driving, so check again when cold.'
+        : spread > 25 ? `Tyres differ by ${show(spread)} ${psi ? 'psi' : 'kPa'}. Check the lowest one.` : `All ${have.length} tyres are close to the ${show(target)} ${psi ? 'psi' : 'kPa'} target.`;
+    }
+    const chips = [['Locked', locked, locked == null ? '' : locked ? 'Locked' : 'Unlocked', locked === false], ['Doors', open.doors, open.doors ? 'Open' : 'Closed', open.doors], ['Windows', open.windows, open.windows ? 'Open' : 'Closed', open.windows], ['Boot or frunk', open.frunk, open.frunk ? 'Open' : 'Closed', open.frunk]]
+      .filter(x => x[1] != null).map(([lab, , txt, bad]) => `<span class="vh-chip" data-bad="${bad ? 1 : 0}"><i></i>${lab}: ${txt}</span>`).join('');
+    const ts = Date.parse(S[c.updated]?.state), mins = isFinite(ts) ? Math.max(0, Math.round((Date.now() - ts) / 60000)) : null;
+    const age = mins == null ? '' : `<small class="vh-age" data-old="${mins > 360 ? 2 : mins > 60 ? 1 : 0}">Reading ${mins < 1 ? 'just now' : mins < 60 ? `${mins} min old` : mins < 1440 ? `${Math.round(mins / 60)} h old` : `${Math.round(mins / 1440)} d old`}</small>`;
+    const body = `<svg viewBox="0 0 120 210" class="vh-car" aria-hidden="true"><rect x="28" y="14" width="64" height="182" rx="30" fill="color-mix(in srgb,var(--muted) 16%,transparent)" stroke="var(--muted)" stroke-width="1.4"/><path d="M40 62h40l-4-24a22 22 0 0 0-32 0z M40 150h40l-3 22H43z" fill="color-mix(in srgb,var(--muted) 30%,transparent)"/>
+      ${pos.map(([k], i) => `<rect x="${i % 2 ? 94 : 16}" y="${i < 2 ? 40 : 134}" width="10" height="34" rx="4" fill="${tone(P[k])[1]}"/>`).join('')}</svg>`;
+    return `<div class="cv-card cv-wide vh"><div class="cv-h"><div><h3>Vehicle</h3><p>tyres, doors and lock · information only</p></div>${age}</div>
+      ${have.length ? `<div class="vh-grid">${cell(pos[0], 'l')}${cell(pos[1], 'r')}${body}${cell(pos[2], 'l')}${cell(pos[3], 'r')}</div>` : ''}
+      ${advice ? `<p class="vh-advice">${escapeHTML(advice)}</p>` : ''}${chips ? `<div class="vh-chips">${chips}</div>` : ''}</div>`;
+  }
   renderCar() {
     const h = this._hass, S = h?.states || {}, c = this.tcfg('car'), name = this.tcfg('charge').name || 'Car';
     this.$('#car-title').innerHTML = `${escapeHTML(name)} ${this.gear('car')}`;
@@ -2272,7 +2315,7 @@ class HearthHome extends HTMLElement {
     const ins = notes.length ? `<div class="cv-card cv-wide cv-ins">${notes.map(([g,col,t]) => `<div style="--c:${col}"><span class="cv-ic">${icon(g)}</span><p>${escapeHTML(t)}</p></div>`).join('')}</div>` : '';
     const show = k => this.shown('car', k);
     const timer = this.evTimerCard();
-    this.setHTML('#car-body', `<div class="cv">${hero}${timer}${show('Costs') ? kpis : ''}${ins}
+    this.setHTML('#car-body', `<div class="cv">${hero}${show('Vehicle') ? this.vehicleCard(c, S) : ''}${timer}${show('Costs') ? kpis : ''}${ins}
       ${show('Monthly') && buckets.length ? drive : ''}
       <div class="cv-grid3">${show('Costs') ? costs : ''}${show('Costs') ? donut : ''}${show('Efficiency') ? gauge : ''}</div>
       ${show('Costs') ? cum : ''}</div>`);

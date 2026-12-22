@@ -1,5 +1,10 @@
 # Hearth — changelog
 
+## 0.89.0
+
+- New: Vehicle card on the Car page. Four tyre pressures drawn round the car and coloured against a target you set, advice naming the low tyre, lock, doors, windows and boot status, and how old the car reading is. Information only: it never locks or opens anything.
+- Change: the Car page settings gain tyre, lock, door, window, boot, last-update and tyre target fields. They are found automatically; the SL7 is picked up as is.
+
 ## 0.88.0
 
 - New: the orb mood follows the price of the moment on the ring. Cheap is green and slow, middling is blue, dear is amber and quicker, with a matching halo. Scrubbing the ring shows the mood for that time.
