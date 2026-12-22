@@ -433,7 +433,7 @@ button.tile:active,.tile:has(> .room-hit:active){transform:scale(.982)}
 .pr-hr{fill:var(--muted);font-size:12px;letter-spacing:.06em}@media(min-width:731px){.stage[data-ring]{min-height:500px}.stage[data-ring] .orb-zone{min-height:498px}.stage[data-ring] .orb{width:clamp(104px,12.5vw,148px)}.stage[data-ring]:not([data-awake=true]) .orb-caption,.stage[data-ring]:not([data-awake=true]) .stage-foot{display:none}.stage[data-ring]:not([data-awake=true]) .stage-copy{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0}.stage[data-ring]:not([data-awake=true]) .orb-zone{grid-column:1/-1;margin-right:0}}
 .pr-t{fill:var(--ink);font-size:11.5px;font-weight:600;letter-spacing:.03em}.pr-t.sub{fill:var(--muted);font-weight:450;font-size:10px}.pr-t.hd{font-size:14.5px;font-weight:620;letter-spacing:-.005em}
 .orb-zone .clock[data-plan]::before{content:attr(data-plan);display:block;text-align:center;font-size:9px;font-weight:600;letter-spacing:.2em;opacity:.55;margin-bottom:-1px}.orb-zone .clock[data-plan=PLAN]::before{color:#c4651a;opacity:.85}
-.pr-knob{fill:var(--high);stroke:var(--ink)}.pr-hand[data-k=topup] .pr-knob{fill:#3C78D8;stroke:#3C78D8}.pr-hand[data-k=export] .pr-knob{fill:#E8602C;stroke:#E8602C}.pr-hand[data-k=topup] .pr-knob,.pr-hand[data-k=export] .pr-knob{animation:pr-pulse 2.4s ease-in-out infinite}@keyframes pr-pulse{50%{opacity:.45}}@media(prefers-reduced-motion:reduce){.pr-knob{animation:none!important}}
+.pc-seg{stroke-width:4;opacity:.5;transition:stroke-width .25s ease-out,opacity .25s ease-out}.pc-seg.on{stroke-width:8;opacity:1}.pr-knob{fill:var(--high);stroke:var(--ink)}.pr-hand[data-k=topup] .pr-knob{fill:#3C78D8;stroke:#3C78D8}.pr-hand[data-k=export] .pr-knob{fill:#E8602C;stroke:#E8602C}.pr-hand[data-k=topup] .pr-knob,.pr-hand[data-k=export] .pr-knob{animation:pr-pulse 2.4s ease-in-out infinite}@keyframes pr-pulse{50%{opacity:.45}}@media(prefers-reduced-motion:reduce){.pr-knob{animation:none!important}}
 .pl-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}#pl{display:flex;flex-direction:column;gap:12px}.pl-sub{margin:0;font-size:14px;flex:1;min-width:200px}.pl-pills{display:flex;gap:6px;flex-wrap:wrap}
 .pl-pill,.pl-lg{font:inherit;font-size:12.5px;border-radius:99px;border:1px solid color-mix(in srgb,var(--muted) 30%,transparent);background:transparent;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;gap:6px}.pl-pill{padding:6px 13px}.pl-lg{padding:4px 10px;font-size:11px;letter-spacing:.05em;text-transform:uppercase}.pl-lg i{width:12px;height:3px;border-radius:2px}.pl-pill[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}.pl-lg[aria-pressed=false]{opacity:.4;text-decoration:line-through}.pl-pill:focus-visible,.pl-lg:focus-visible,.pl-svg:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .pl-svg{width:100%;height:auto;max-width:390px;display:block;margin:0 auto;touch-action:none;cursor:grab;user-select:none}.pl-svg.wide{max-width:none}#pl[data-mode=clock] .pl-sky,#pl[data-mode=sky] .pl-clk{display:none}
@@ -1511,12 +1511,15 @@ class HearthHome extends HTMLElement {
     const sunKw = r => (+r.pv || 0) * 2;
     const arcs = [['sun', 176, 7, r => sunKw(r) >= .3], ['topup', 134, 5, (r, i) => tag(r, i) === 'topup'], ['export', 126, 5, (r, i) => tag(r, i) === 'export'], ['cheap', 118, 5, (r, i) => tag(r, i) === 'cheap']]
       .map(([k, rad, w, test]) => lane(test).map(g => `<path class="pl-arc${k === 'sun' ? ' pl-sunb' : ''}" data-s="${k}" d="${arc(hrs[g.s], (g.e - g.s + 1) * .5, rad)}" fill="none"${k === 'sun' ? '' : ` stroke="${COL[k]}"`} stroke-width="${w}" stroke-linecap="round"/>`).join('')).join('');
+    // inner cost ring: one segment per half hour, green cheap, blue middling, amber dear; the segment you are on is thick
+    const {meta} = P, tierCol = rate => meta.flat ? COL.topup : rate <= meta.lo ? COL.cheap : rate >= meta.hi ? COL.sun : COL.topup;
+    const cost = rows.map((r, i) => `<path class="pc-seg" data-i="${i}" data-c="${tierCol(P.rates[i]) === COL.cheap ? 'cheap' : tierCol(P.rates[i]) === COL.sun ? 'dear' : 'mid'}" d="${arc(hrs[i], .44, 73)}" fill="none" stroke="${tierCol(P.rates[i])}" stroke-linecap="round"/>`).join('');
     // everything the stage says, bent round the orb: greeting and date on the top arcs, rates, action and next change on the bottom arcs
     const half = (r, top) => `M${cx - r} ${cy}A${r} ${r} 0 0 ${top ? 1 : 0} ${cx + r} ${cy}`;
     const bent = (id, r, top, cls) => `<path id="${id}" d="${half(r, top)}" fill="none"/><text class="pr-t${cls}" text-anchor="middle"><textPath href="#${id}" startOffset="50%" id="${id}-t"></textPath></text>`;
     const words = `${bent('pr-g', 104, true, ' hd')}${bent('pr-d', 86, true, ' sub')}${bent('pr-a1', 117, false, ' sub')}${bent('pr-a2', 102, false, '')}${bent('pr-a3', 87, false, ' sub')}`;
     const hours = [0, 6, 12, 18].map(h => { const [x, y] = pt(h, 191); return `<text class="pr-hr" x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" dominant-baseline="middle">${String(h).padStart(2, '0')}</text>`; }).join('');
-    return `<circle class="pr-hit" cx="${cx}" cy="${cy}" r="156"/>${words}${ticks}${arcs}${hours}
+    return `<circle class="pr-hit" cx="${cx}" cy="${cy}" r="156"/>${words}${ticks}${arcs}${cost}${hours}
       <g id="pr-hand" class="pr-hand" style="transform-origin:${cx}px ${cy}px"><line x1="${cx}" y1="${cy - 112}" x2="${cx}" y2="${cy - 166}" class="pl-hl" stroke-width="2" stroke-linecap="round" opacity=".7"/><circle class="pr-knob" cx="${cx}" cy="${cy - 168}" r="7.5" stroke-width="2.2"/></g>`;
   }
   hearthPlan(d) {
@@ -1600,6 +1603,10 @@ class HearthHome extends HTMLElement {
     const set = (id, v) => { const e = this.$(id); if (e && e.textContent !== v) e.textContent = v; };
     const rot = `rotate(${(this.planHour(ts) / 24 * 360).toFixed(1)}deg)`, f = (ts - t0) / len;
     if (hand) {
+      if (this._pcOn !== i) {
+        this._pcOn = i;
+        this.$('#plan-ring')?.querySelectorAll('.pc-seg').forEach(e => e.classList.toggle('on', +e.dataset.i === i));
+      }
       hand.style.transform = rot; hand.dataset.k = k;
       set('#pr-a1-t', `${rate} ${T('in')} · ${fit} ${T('out')}`); set('#pr-a2-t', `${names[k][1]} · ${tier.toLowerCase()}`); set('#pr-a3-t', nxt);
       this.$('#plan-ring')?.setAttribute('aria-valuetext', `${clock}, ${names[k][1]}`);
@@ -3345,7 +3352,7 @@ class HearthHome extends HTMLElement {
     const status = evt?.text || (this._hass?.connected === false ? T('No connection to Home Assistant') : '');
     const chips = s.chips.map(([glyph,text,html])=>html ? `<span class="state-chip ax-binchip">${escapeHTML(text)}${html}</span>` : `<span class="state-chip">${icon(glyph)}${escapeHTML(text)}</span>`).join('');
     this.setHTML('#summary',status ? escapeHTML(status) : chips || escapeHTML(s.ai ? s.ai.headline : s.vibe ? `${s.vibe.label} · ${s.vibe.why}` : s.brief));
-    { const ring = this.planRing(); this.setHTML('#plan-ring', ring); stage.dataset.ring = ring ? '1' : ''; stage.dataset.note = status ? '1' : ''; this.planShow(); }
+    { const ring = this.planRing(); this._pcOn = null; this.setHTML('#plan-ring', ring); stage.dataset.ring = ring ? '1' : ''; stage.dataset.note = status ? '1' : ''; this.planShow(); }
     this.ringWords();
     this.setHTML('#stage-weather',s.weather ? `${icon('weather')}${escapeHTML(s.weather)}` : '');
     if (evt) this.$('.date').textContent = evt.at ? `${T('Event')} · ${this.time(evt.at)}` : T(evt.kind === 'energy' ? 'Energy · live' : 'Home status');

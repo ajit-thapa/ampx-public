@@ -1,5 +1,9 @@
 # Hearth — changelog
 
+## 0.87.0
+
+- New: inner cost ring on the Home orb chart. Each half hour is green when cheap, blue when middling and amber when dear; the current slot is thick and moves as you scrub.
+
 ## 0.86.2
 
 - Fix: adding Hearth after the old AmpX entry was removed now restores the data AmpX left behind (memory, journal, learning, photos, backups).
