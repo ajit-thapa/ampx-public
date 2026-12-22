@@ -1,5 +1,9 @@
 # AmpX — changelog
 
+## 0.85.1
+
+- Change: calmer ring palette. Sun lane is deep gold in light mode and soft yellow in dark (was neon); export is coral so it no longer sits next to the sun gold. Top-up blue and cheap green unchanged.
+
 ## 0.85.0
 
 - Change: Home stage is one chart. Greeting and date bend round the top of the orb, rates, action and next change round the bottom, and the time sits in the orb with a NOW label (PLAN while scrubbing).
