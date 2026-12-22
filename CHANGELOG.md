@@ -1,9 +1,5 @@
 # AmpX — changelog
 
-## 0.84.1
-
-- Change: Orb clock now has a NOW label above the time, like the energy plan clock; it turns orange PLAN while you scrub.
-
 ## 0.84.0
 
 - Change: Home clock now sits in the middle of the orb (24-hour, shows PLAN while scrubbing).
