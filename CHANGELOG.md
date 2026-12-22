@@ -1,5 +1,13 @@
 # AmpX — changelog
 
+## 0.84.0
+
+- Change: Home clock now sits in the middle of the orb (24-hour, shows PLAN while scrubbing).
+- New: Rates, action and next change are bent round the orb on the ring.
+- Change: Left side keeps only the greeting and date; summary chips are hidden on desktop when the ring shows.
+- Change: Orb and ring are the centre of focus, with a wider stage column.
+- Change: Solar colour is neon yellow with a glow (one variable, --sun-neon).
+
 ## 0.83.0
 
 - New: the 48 h plan card names the lowest planned battery level ("Low 16% at Wed 07:00") and marks it on the line.
