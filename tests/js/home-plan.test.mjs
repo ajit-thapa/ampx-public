@@ -100,3 +100,25 @@ test("play sweeps the day, pause stops it, and a reduced-motion user steps slot 
   el.planStop();
   el.remove(); w.close();
 });
+
+test("the orb has the plan ring round it, and the ring follows the clock and the scrubber", async () => {
+  const { w, el, root } = await mount();
+  el.ampx = () => ({ plan: plan() });
+  el.renderStage();
+  const ring = root.querySelector("#plan-ring");
+  assert.equal(ring.querySelectorAll(".pl-tk").length, 96, "a tick every quarter hour");
+  assert.ok(ring.querySelector(".pl-arc[data-s=topup]") && ring.querySelector(".pl-arc[data-s=export]"), "top-up and export lanes");
+  assert.equal(root.querySelector("#pr-read").hidden, false);
+  assert.equal(root.querySelector(".stage").dataset.ring, "1");
+  el._planAt = Date.UTC(2026, 11, 22, 19, 0); el.planShow();
+  assert.equal(root.querySelector("#pr-hand").dataset.k, "export");
+  assert.equal(root.querySelector("#pr-hand").style.transform, "rotate(285.0deg)", "19:00 is 285 degrees round the dial");
+  assert.match(root.querySelector("#pr-r1").textContent, /^PLAN 0?7:00 PM · 52\.0c in/);
+  assert.match(root.querySelector("#pr-r2").textContent, /Selling to the grid/);
+  el._planAt = null; el.planShow();
+  assert.doesNotMatch(root.querySelector("#pr-r1").textContent, /PLAN/);
+  el.ampx = () => ({});
+  el.renderStage();
+  assert.equal(root.querySelector("#pr-read").hidden, true, "no plan, no ring");
+  el.remove(); w.close();
+});

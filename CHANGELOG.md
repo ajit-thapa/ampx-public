@@ -1,5 +1,12 @@
 # AmpX — changelog
 
+## 0.81.0
+
+- New: the Home orb now has the plan clock round it: the next 24 hours as ticks, with the battery top-up, export, cheap-rate and sun windows, and a hand that sits on the current time.
+- New: next to the orb, a short readout says what AmpX is doing now (rate in and out, the action, cheap or dear) and what comes next. The hand moves every 10 seconds and the ring redraws when the plan changes. The knob pulses while AmpX is topping up or exporting.
+- New: drag the ring, or use the arrow keys, to look at any half hour. It returns to now after 12 seconds.
+- Change: the old decorative orbit rings fade back behind the clock. The ring hides while an event preview is open.
+
 ## 0.80.0
 
 - New: Home's Plan card is now a 24-hour clock, with a Skyline view of the rate curve, a rate strip underneath and a status banner. Drag the clock or the strip, or use the arrow keys, to see any half hour. Play the day sweeps it (steps a slot at a time if you prefer reduced motion), and Now jumps back.

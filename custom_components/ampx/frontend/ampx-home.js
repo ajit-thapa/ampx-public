@@ -426,6 +426,10 @@ button.tile:active,.tile:has(> .room-hit:active){transform:scale(.982)}
 .entity[data-warn=true] .entity-icon{color:var(--bad)}
 .entity[data-off=true]{opacity:.45;filter:grayscale(1)}.entity[data-off=true] .toggle,.entity[data-off=true] .dim{pointer-events:none;opacity:.5}
 .entity-stale{font-size:9px;letter-spacing:.04em;text-transform:uppercase;padding:1px 5px;border-radius:6px;background:color-mix(in srgb,var(--warn,#E9A23B) 22%,transparent);color:var(--warn,#E9A23B);vertical-align:middle}
+.pr{position:absolute;width:min(80%,360px);aspect-ratio:1;overflow:visible;z-index:1;pointer-events:none;color:var(--muted);transition:opacity .5s}.pr-hit{fill:none;stroke:transparent;stroke-width:46;pointer-events:stroke;cursor:grab;touch-action:none}.pr:focus-visible{outline:2px solid var(--accent);outline-offset:6px;border-radius:50%}
+.stage[data-ring]:not([data-awake=true]) .orbit{opacity:.18}.stage[data-awake=true] .pr,.stage[data-awake=true] .pr-read{opacity:0;pointer-events:none}.stage[data-awake=true] .pr-hit{pointer-events:none}
+.pr-read{display:flex;flex-direction:column;gap:2px;margin:10px 0 0;font-size:12.5px;line-height:1.4;color:var(--muted);max-width:34ch}.pr-read b{color:var(--ink);font-weight:600}
+.pr-knob{fill:var(--high);stroke:var(--ink)}.pr-hand[data-k=topup] .pr-knob{fill:#3C78D8;stroke:#3C78D8}.pr-hand[data-k=export] .pr-knob{fill:#EE8A2E;stroke:#EE8A2E}.pr-hand[data-k=topup] .pr-knob,.pr-hand[data-k=export] .pr-knob{animation:pr-pulse 2.4s ease-in-out infinite}@keyframes pr-pulse{50%{opacity:.45}}@media(prefers-reduced-motion:reduce){.pr-knob{animation:none!important}}
 .pl-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}#pl{display:flex;flex-direction:column;gap:12px}.pl-sub{margin:0;font-size:14px;flex:1;min-width:200px}.pl-pills{display:flex;gap:6px;flex-wrap:wrap}
 .pl-pill,.pl-lg{font:inherit;font-size:12.5px;border-radius:99px;border:1px solid color-mix(in srgb,var(--muted) 30%,transparent);background:transparent;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;gap:6px}.pl-pill{padding:6px 13px}.pl-lg{padding:4px 10px;font-size:11px;letter-spacing:.05em;text-transform:uppercase}.pl-lg i{width:12px;height:3px;border-radius:2px}.pl-pill[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}.pl-lg[aria-pressed=false]{opacity:.4;text-decoration:line-through}.pl-pill:focus-visible,.pl-lg:focus-visible,.pl-svg:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .pl-svg{width:100%;height:auto;max-width:390px;display:block;margin:0 auto;touch-action:none;cursor:grab;user-select:none}.pl-svg.wide{max-width:none}#pl[data-mode=clock] .pl-sky,#pl[data-mode=sky] .pl-clk{display:none}
@@ -737,7 +741,7 @@ button.tile:active,.tile:has(> .room-hit:active){transform:scale(.982)}
   .stage{border-radius:22px;grid-template-columns:1fr 112px;min-height:0}.orb-zone{min-height:132px;margin-right:4px}.stage-copy{padding:14px 0 14px 15px}.clock{font-size:44px;margin:2px 0 1px}.stage-foot{display:none!important}.orbit{opacity:.45}.date{font-size:9px;gap:5px;letter-spacing:.07em}.date::before{width:10px}
   .stage-copy:not(.is-event) .headline{font-size:20px}.headline{font-size:clamp(22px,6vw,30px)}#summary{gap:5px;margin-top:9px}.state-chip{padding:3px 7px;font-size:10px}.state-chip svg{width:11px;height:11px}
   .stage-foot{left:14px;right:11px;min-height:36px;font-size:10px}.stage-foot button{min-height:27px;font-size:10px;padding:4px 9px}.weather svg{width:12px;height:12px}
-  .orb{width:64px}.orbit,.orbit-halo{width:150px}.orb-caption{display:none}.orb-contact{top:76%;width:52px;height:10px}.scene{inset:6% -6%}.stage[data-awake=true] .orb{--orb-x:-60%;--orb-y:55%;--orb-size:.4}.stage-copy.is-event .headline{font-size:22px;margin-top:6px}
+  .orb{width:64px}.orbit,.orbit-halo,.pr{width:150px}.orb-caption{display:none}.orb-contact{top:76%;width:52px;height:10px}.scene{inset:6% -6%}.stage[data-awake=true] .orb{--orb-x:-60%;--orb-y:55%;--orb-size:.4}.stage-copy.is-event .headline{font-size:22px;margin-top:6px}
   .presets{flex-wrap:nowrap;overflow-x:auto;gap:8px;margin:10px -13px 0;padding:6px 13px 12px;scrollbar-width:none}.presets::-webkit-scrollbar{display:none}.preset{flex:none}.preset{padding:8px 12px 8px 10px;font-size:12.5px;border-radius:14px}.preset svg{width:15px;height:15px}
   .overview,.rooms{gap:12px}.tile{border-radius:19px;padding:12px 12px 14px}.overview .tile{min-height:178px}.label{font-size:12px}.label svg{width:24px;height:24px;padding:4px}.arrow{top:9px;right:9px;width:24px;height:24px}.arrow svg{width:11px;height:11px}
   .dial{width:84px;height:72px}.dial .mid{inset:21px 0 auto}.dial .mid b{font-size:19px}.dial .mid span{font-size:9px}.round{width:30px;height:30px;font-size:15px}.climate-row{gap:0}
@@ -994,7 +998,7 @@ class AmpxHome extends HTMLElement {
     this.fromHash(true);
     this.tick();
     this.watchIdle();
-    this.clockTimer = setInterval(() => { this.tick(); if (this.ui.page === 'f1') this.queue(); this.ambientTick(); }, 10000);
+    this.clockTimer = setInterval(() => { this.tick(); if (this.ui.page === 'f1') this.queue(); this.ambientTick(); this.planShow(); }, 10000);
     this.queue();
   }
 
@@ -1457,20 +1461,48 @@ class AmpxHome extends HTMLElement {
     return (+p.find(x => x.type === 'hour').value % 24) + +p.find(x => x.type === 'minute').value / 60;
   }
   planKind(r) { return /top|charge/.test(r.action) ? 'topup' : r.action === 'export' ? 'export' : r.action === 'hold' ? 'hold' : ''; }
-  ampxPlan(d) {
-    const pl = d.plan || {}, rows = (pl.rows || []).slice(0, 48);
-    if (!rows.length || !this.shown('plan','Timeline')) return '';
-    const N = rows.length, ui = this._planUI || (this._planUI = {mode: 'clock', hide: {}});
-    const rates = rows.map(r => +r.rate || 0), sorted = [...rates].sort((a, b) => a - b);
+  planGeom(cx, cy) {
+    const pt = (h, r) => { const a = (h / 24 * 360 - 90) * Math.PI / 180; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
+    const arc = (h, len, r) => { const [x0, y0] = pt(h, r), [x1, y1] = pt(h + Math.min(len, 23.9), r); return `M${x0.toFixed(1)} ${y0.toFixed(1)}A${r} ${r} 0 ${len > 12 ? 1 : 0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`; };
+    return {pt, arc};
+  }
+  // The next 24 h of the plan, with the tiers and lane helpers both the Plan card and the Home ring draw from.
+  planPrep(d) {
+    const rows = ((d.plan || {}).rows || []).slice(0, 48);
+    if (!rows.length) return null;
+    const N = rows.length, rates = rows.map(r => +r.rate || 0), sorted = [...rates].sort((a, b) => a - b);
     const rmin = sorted[0], rmax = sorted[N - 1], span = Math.max(rmax - rmin, 1e-6);
     const meta = this._planMeta = {lo: rmin + span * .25, hi: rmin + span * .66, rmin, span, flat: rmax - rmin < .5};
     this._planRows = rows;
     const COL = {topup: '#3C78D8', export: '#EE8A2E', cheap: '#3FA77A', sun: '#F3C694'};
-    const cx = 210, cy = 214, hrs = rows.map(r => this.planHour(Date.parse(r.t)));
-    const pt = (h, r) => { const a = (h / 24 * 360 - 90) * Math.PI / 180; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
-    const arc = (h, len, r) => { const [x0, y0] = pt(h, r), [x1, y1] = pt(h + Math.min(len, 23.9), r); return `M${x0.toFixed(1)} ${y0.toFixed(1)}A${r} ${r} 0 ${len > 12 ? 1 : 0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`; };
+    const hrs = rows.map(r => this.planHour(Date.parse(r.t)));
     const tag = (r, i) => { const k = this.planKind(r); return k === 'topup' || k === 'export' ? k : !meta.flat && rates[i] <= meta.lo ? 'cheap' : ''; };
     const lane = test => { const out = []; rows.forEach((r, i) => { if (!test(r, i)) return; const l = out[out.length - 1]; if (l && l.e === i - 1) l.e = i; else out.push({s: i, e: i}); }); return out; };
+    return {rows, N, rates, rmin, rmax, span, meta, hrs, tag, lane, COL};
+  }
+  // The same plan drawn as a ring round the Home orb.
+  planRing() {
+    const P = this.planPrep(this.ampx() || {}); if (!P) return '';
+    const {rows, hrs, tag, lane, COL} = P, cx = 180, cy = 180, {pt, arc} = this.planGeom(cx, cy);
+    const slotAt = new Map(rows.map((r, i) => [Math.round(hrs[i] * 2) % 48, i]));
+    let ticks = '';
+    for (let i = 0; i < 96; i++) {
+      const j = slotAt.get(Math.floor(i / 2)), k = j == null ? '' : tag(rows[j], j), major = i % 12 === 0;
+      const [x0, y0] = pt(i / 4, major ? 144 : 150), [x1, y1] = pt(i / 4, 164);
+      ticks += `<line class="pl-tk" ${k === 'topup' || k === 'export' ? `data-s="${k}"` : ''} x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke-width="${major ? 3 : 2.2}" stroke-linecap="round"/>`;
+    }
+    const sunKw = r => (+r.pv || 0) * 2;
+    const arcs = [['sun', 176, 7, r => sunKw(r) >= .3], ['topup', 134, 5, (r, i) => tag(r, i) === 'topup'], ['export', 126, 5, (r, i) => tag(r, i) === 'export'], ['cheap', 118, 5, (r, i) => tag(r, i) === 'cheap']]
+      .map(([k, rad, w, test]) => lane(test).map(g => `<path class="pl-arc${k === 'sun' ? ' pl-sunb' : ''}" data-s="${k}" d="${arc(hrs[g.s], (g.e - g.s + 1) * .5, rad)}" fill="none"${k === 'sun' ? '' : ` stroke="${COL[k]}"`} stroke-width="${w}" stroke-linecap="round"/>`).join('')).join('');
+    return `<circle class="pr-hit" cx="${cx}" cy="${cy}" r="156"/>${ticks}${arcs}
+      <g id="pr-hand" class="pr-hand" style="transform-origin:${cx}px ${cy}px"><line x1="${cx}" y1="${cy - 112}" x2="${cx}" y2="${cy - 166}" class="pl-hl" stroke-width="2" stroke-linecap="round" opacity=".7"/><circle class="pr-knob" cx="${cx}" cy="${cy - 168}" r="7.5" stroke-width="2.2"/></g>`;
+  }
+  ampxPlan(d) {
+    const pl = d.plan || {};
+    if (!this.shown('plan','Timeline')) return '';
+    const P = this.planPrep(d); if (!P) return '';
+    const {rows, N, rates, rmin, rmax, span, meta, hrs, tag, lane, COL} = P, ui = this._planUI || (this._planUI = {mode: 'clock', hide: {}});
+    const cx = 210, cy = 214, {pt, arc} = this.planGeom(cx, cy);
     const sunKw = r => (+r.pv || 0) * 2;
     const lanes = [['topup', 138, (r, i) => tag(r, i) === 'topup'], ['export', 127, (r, i) => tag(r, i) === 'export'], ['cheap', 116, (r, i) => tag(r, i) === 'cheap'], ['sun', 198, r => sunKw(r) >= .3]];
     const arcs = lanes.map(([k, rad, test]) => lane(test).map(g => {
@@ -1531,8 +1563,8 @@ class AmpxHome extends HTMLElement {
   }
   // Move the clock, readout, banner and strip to a moment inside the plan. Null means "now".
   planShow() {
-    const rows = this._planRows, box = this.$('#pl');
-    if (!box || !rows) { if (this._planRaf) this.planStop(); return; }
+    const rows = this._planRows, box = this.$('#pl'), hand = this.$('#pr-hand');
+    if ((!box && !hand) || !rows) { if (this._planRaf) this.planStop(); return; }
     const N = rows.length, t0 = Date.parse(rows[0].t), len = N * 1800000;
     const live = this._planAt == null, ts = Math.min(t0 + len - 1, Math.max(t0, live ? Date.now() : this._planAt));
     const i = Math.min(N - 1, Math.floor((ts - t0) / 1800000)), r = rows[i], m = this._planMeta, k = this.planKind(r);
@@ -1541,9 +1573,15 @@ class AmpxHome extends HTMLElement {
     let j = i + 1; while (j < N && this.planKind(rows[j]) === k) j++;
     const nxt = j < N ? `${T('Next')} ${this.time(Date.parse(rows[j].t))} · ${(names[this.planKind(rows[j])] || names[''])[1]}` : T('No change in the next 24 h');
     const clock = this.time(ts), rate = `${(+r.rate).toFixed(1)}c`, fit = `${(+r.fit).toFixed(1)}c`;
-    const set = (id, v) => { const e = box.querySelector(id); if (e && e.textContent !== v) e.textContent = v; };
-    box.querySelector('#pl-hand').style.transform = `rotate(${(this.planHour(ts) / 24 * 360).toFixed(1)}deg)`;
-    const f = (ts - t0) / len;
+    const set = (id, v) => { const e = this.$(id); if (e && e.textContent !== v) e.textContent = v; };
+    const rot = `rotate(${(this.planHour(ts) / 24 * 360).toFixed(1)}deg)`, f = (ts - t0) / len;
+    if (hand) {
+      hand.style.transform = rot; hand.dataset.k = k;
+      set('#pr-r1', `${live ? '' : T('PLAN') + ' '}${clock} · ${rate} ${T('in')} · ${fit} ${T('out')}`); set('#pr-r2', `${names[k][1]} · ${tier.toLowerCase()}`); set('#pr-r3', nxt);
+      this.$('#plan-ring')?.setAttribute('aria-valuetext', `${clock}, ${names[k][1]}`);
+    }
+    if (!box) return;
+    box.querySelector('#pl-hand').style.transform = rot;
     box.querySelector('#pl-nowbar').style.transform = `translateX(${(8 + f * 400).toFixed(1)}px)`;
     box.querySelector('#pl-sknow').style.transform = `translateX(${(10 + f * 360).toFixed(1)}px)`;
     set('#pl-lab', live ? T('NOW') : T('PLAN')); set('#pl-time', clock); set('#pl-rate', `${rate} ${T('IN')} · ${fit} ${T('OUT')}`);
@@ -1552,6 +1590,12 @@ class AmpxHome extends HTMLElement {
     set('#pl-now', `${rate} ${live ? T('NOW') : clock}`);
     set('#pl-sub', live ? `${T('Right now')}: ${names[k][1].toLowerCase()}. ${nxt}.` : `${clock}: ${names[k][1].toLowerCase()}. ${nxt}.`);
     box.querySelectorAll('[data-plan-scrub]').forEach(e => e.setAttribute('aria-valuetext', `${clock}, ${names[k][1]}`));
+  }
+  // A moment someone moved the dial to, not "now", lasts a few seconds and then the dial follows the clock again.
+  planIdle() {
+    clearTimeout(this._planIdleT);
+    if (this._planAt == null) return;
+    this._planIdleT = setTimeout(() => { if (!this._planRaf && !this._planDrag) { this._planAt = null; this.planShow(); } }, 12000);
   }
   planStop() {
     if (this._planReduce) clearInterval(this._planRaf); else cancelAnimationFrame(this._planRaf);
@@ -1587,12 +1631,13 @@ class AmpxHome extends HTMLElement {
       const deg = (Math.atan2(ev.clientY - (rc.top + rc.height / 2), ev.clientX - (rc.left + rc.width / 2)) * 180 / Math.PI + 90 + 360) % 360;
       ts = t0 + ((deg / 15 - this.planHour(t0) + 48) % 24) * 3600000;
     } else ts = t0 + Math.max(0, Math.min(1, (ev.clientX - rc.left) / (rc.width || 1))) * len;
+    clearTimeout(this._planIdleT);
     this._planAt = Math.min(t0 + len - 1, ts); this.planShow();
   }
   planAct(b) {
     const k = b.dataset.plan, ui = this._planUI, box = this.$('#pl');
     if (k === 'play') { this.planPlay(); return; }
-    if (k === 'now') { this._planAt = null; this.planStop(); this.planShow(); return; }
+    if (k === 'now') { this._planAt = null; this.planStop(); clearTimeout(this._planIdleT); this.planShow(); return; }
     if (k === 'clock' || k === 'sky') {
       ui.mode = k; box.dataset.mode = k;
       box.querySelectorAll('[data-plan=clock],[data-plan=sky]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.plan === k)));
@@ -2462,13 +2507,13 @@ class AmpxHome extends HTMLElement {
         <div class="top-right"><span class="connection" id="connection"></span><div class="ax-menuwrap"><button class="theme" data-act="menu" aria-label="Menu" aria-haspopup="true" aria-expanded="false">${icon('settings')}</button>
           <div class="ax-menu" role="menu" hidden><button role="menuitem" data-act="theme"><span class="mi"></span><span class="ml"></span></button><button role="menuitem" data-act="ambient">${icon('moon')}<span class="ml">${T('Ambient screen')}</span></button><span class="ax-adm"><button role="menuitem" data-act="builder">${icon('rooms')}<span class="ml">${T('Widgets')}</span></button><button role="menuitem" data-act="hub">${icon('settings')}<span class="ml">${T('Settings')}</span></button></span></div></div></div>
       </header>
-      <section id="home"><div class="stage" aria-label="${T('Home status')}"><div class="stage-copy"><span class="date"></span><time class="clock" aria-label="${T('Current time')}"></time><h1 class="headline">${T('Home')}</h1><p id="summary" aria-live="polite"></p></div>
+      <section id="home"><div class="stage" aria-label="${T('Home status')}"><div class="stage-copy"><span class="date"></span><time class="clock" aria-label="${T('Current time')}"></time><h1 class="headline">${T('Home')}</h1><p id="summary" aria-live="polite"></p><p class="pr-read" id="pr-read" hidden><b id="pr-r1"></b><span id="pr-r2"></span><span id="pr-r3"></span></p></div>
         <div class="orb-zone"><div class="orbit-halo" aria-hidden="true"></div><svg class="orbit" viewBox="0 0 360 360" aria-hidden="true" fill="none" stroke="currentColor" stroke-width=".65">
           <circle cx="180" cy="180" r="97" opacity=".43"/><circle cx="180" cy="180" r="119" opacity=".86"/><circle cx="180" cy="180" r="139" class="track"/><circle cx="180" cy="180" r="153" opacity=".37"/>
           <ellipse cx="180" cy="180" rx="158" ry="75" transform="rotate(-32 180 180)" opacity=".66"/><ellipse cx="180" cy="180" rx="157" ry="86" transform="rotate(33 180 180)" opacity=".32"/>
           <g class="ring-calibration"><circle cx="180" cy="180" r="165" stroke-dasharray="1 10" opacity=".78"/><path d="M180 13v16m0 302v17M13 180h16m302 0h17M62 62l13 13m210 210 13 13M298 62l-13 13M75 285l-13 13" opacity=".55"/></g>
           <path class="trace" pathLength="1" d="M180 61a119 119 0 1 1-119 119"/><circle cx="180" cy="61" r="3.5" class="point"/><circle cx="180" cy="319" r="2.1" class="point secondary"/><g id="room-signals"></g>
-        </svg><div class="orb-contact" aria-hidden="true"></div><div class="scene" aria-hidden="true">${signalScenes}</div><button class="orb" data-act="orb" aria-label="${T('Show event or home status')}" aria-pressed="false"></button><span class="orb-caption"></span></div>
+        </svg><svg class="pr" id="plan-ring" viewBox="0 0 360 360" role="slider" tabindex="0" aria-label="${T('Plan ring: drag or use arrow keys to move through the next 24 hours')}" data-plan-scrub="clock"></svg><div class="orb-contact" aria-hidden="true"></div><div class="scene" aria-hidden="true">${signalScenes}</div><button class="orb" data-act="orb" aria-label="${T('Show event or home status')}" aria-pressed="false"></button><span class="orb-caption"></span></div>
         <div class="stage-foot"><span id="stage-weather" class="weather"></span><button data-act="power" class="quiet" hidden>${T('Power draw')}</button><button data-act="close-event" class="quiet" hidden>${T('Close preview')}</button></div><button class="close-x" data-act="close-event" aria-label="${T('Close event preview')}">×</button><span class="signal-progress" aria-hidden="true" hidden></span></div>
         <div class="presets" id="presets" role="group" aria-label="${T('Scenes')}" hidden></div>
         <div id="ax-advice"></div>
@@ -2496,13 +2541,13 @@ class AmpxHome extends HTMLElement {
     this.root.addEventListener('pointerdown',ev => { if (ev.target.matches?.('.dim')) this.dragging = true; });
     this.root.addEventListener('pointerdown', ev => { const s = ev.target.closest?.('[data-plan-scrub]'); if (s) this.planScrub(ev, s, true); });
     this.root.addEventListener('pointermove', ev => { if (this._planDrag) this.planScrub(ev, this._planDrag); });
-    for (const type of ['pointerup', 'pointercancel']) this.root.addEventListener(type, () => { this._planDrag = null; });
+    for (const type of ['pointerup', 'pointercancel']) this.root.addEventListener(type, () => { if (this._planDrag) { this._planDrag = null; this.planIdle(); } });
     this.root.addEventListener('keydown', ev => {
       const s = ev.target.closest?.('[data-plan-scrub]'), rows = this._planRows;
       if (!s || !rows || !/^Arrow(Left|Right|Up|Down)$/.test(ev.key)) return;
       ev.preventDefault(); this.planStop();
       const t0 = Date.parse(rows[0].t), end = t0 + rows.length * 1800000;
-      this._planAt = Math.min(end - 1, Math.max(t0, (this._planAt ?? Date.now()) + (/Right|Up/.test(ev.key) ? 1 : -1) * 1800000)); this.planShow();
+      this._planAt = Math.min(end - 1, Math.max(t0, (this._planAt ?? Date.now()) + (/Right|Up/.test(ev.key) ? 1 : -1) * 1800000)); this.planShow(); this.planIdle();
     });
     if (!this.pointerBound) { this.pointerBound = true; for (const type of ['pointerup','pointercancel']) window.addEventListener(type,() => { this.dragging = false; }); }
     this.root.addEventListener('pointermove',ev => this.lightTile(ev),{passive:true});
@@ -3267,6 +3312,7 @@ class AmpxHome extends HTMLElement {
     const status = evt?.text || (this._hass?.connected === false ? T('No connection to Home Assistant') : '');
     const chips = s.chips.map(([glyph,text,html])=>html ? `<span class="state-chip ax-binchip">${escapeHTML(text)}${html}</span>` : `<span class="state-chip">${icon(glyph)}${escapeHTML(text)}</span>`).join('');
     this.setHTML('#summary',status ? escapeHTML(status) : chips || escapeHTML(s.ai ? s.ai.headline : s.vibe ? `${s.vibe.label} · ${s.vibe.why}` : s.brief));
+    { const ring = this.planRing(); this.setHTML('#plan-ring', ring); this.$('#pr-read').hidden = !ring; stage.dataset.ring = ring ? '1' : ''; this.planShow(); }
     this.setHTML('#stage-weather',s.weather ? `${icon('weather')}${escapeHTML(s.weather)}` : '');
     if (evt) this.$('.date').textContent = evt.at ? `${T('Event')} · ${this.time(evt.at)}` : T(evt.kind === 'energy' ? 'Energy · live' : 'Home status');
     const progress = this.$('.signal-progress');
