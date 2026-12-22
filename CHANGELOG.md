@@ -1,5 +1,16 @@
 # AmpX — changelog
 
+## 0.85.0
+
+- Change: Home stage is one chart. Greeting and date bend round the top of the orb, rates, action and next change round the bottom, and the time sits in the orb with a NOW label (PLAN while scrubbing).
+- New: 00, 06, 12 and 18 hour labels on the Home plan ring, like the Energy 24 h clock.
+- Change: orb is smaller and the stage taller so the ring is the focus. On phones the greeting and date stay on the left.
+- Change: Home respects safe-area insets on notched screens.
+- Change: Home sun lane is neon yellow with a glow (--sun-neon).
+- Fix: cloud app had a 0-byte favicon and a 70-byte logo; both now come from icon.svg.
+- Fix: cloud Dashboard showed "Invalid Date" with no update time and never flagged stale data; it now says "Stale" after 2 minutes.
+- Fix: cloud app used transition: all; now named properties. Added focus-visible rings and reduced-motion support.
+
 ## 0.84.2
 
 - Change: reverted 0.84.0 and 0.84.1 (clock in orb, bent ring text, neon sun, NOW label). Home stage is as in 0.83.0.

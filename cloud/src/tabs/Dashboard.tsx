@@ -32,6 +32,7 @@ export default function Dashboard() {
   const batt  = Number(systemState.battery_kw)    || 0;
   const mode  = systemState.mode || 'self_consumption';
   const tier  = getTier(ip);
+  const ageMin = systemState.updated_at ? (Date.now() - new Date(systemState.updated_at).getTime()) / 60000 : 0;
 
   const today  = earnings?.find(e => e.date === new Date().toISOString().split('T')[0]);
   const earned = Number(today?.earned_dollars) || 0;
@@ -51,7 +52,7 @@ export default function Dashboard() {
           <span style={{ color: T.muted, fontSize: 10, fontFamily: T.font, letterSpacing: '.1em' }}>LIVE POWER FLOW</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <span style={{ background: tier.bg, color: tier.color, border: `1px solid ${tier.color}40`, borderRadius: 20, padding: '3px 12px', fontSize: 10, fontFamily: T.font, fontWeight: 700 }}>{tier.emoji} {tier.label}</span>
-            <span style={{ color: T.muted, fontSize: 9, fontFamily: T.font }}>Updated {new Date(systemState.updated_at ?? '').toLocaleTimeString()}</span>
+            <span style={{ color: ageMin > 2 ? T.amber : T.muted, fontSize: 9, fontFamily: T.font }}>{systemState.updated_at ? `${ageMin > 2 ? 'Stale · ' : ''}Updated ${new Date(systemState.updated_at).toLocaleTimeString()}` : 'No update time'}</span>
           </div>
         </div>
         <PowerFlow solar={solar} batt={batt} grid={grid} home={load} soc={soc} tier={tier} />
@@ -81,7 +82,7 @@ export default function Dashboard() {
         <div style={{ color: T.muted, fontSize: 10, fontFamily: T.font, marginBottom: 10 }}>BATTERY MODE</div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           {MODES.map(m => (
-            <button key={m.k} onClick={() => setMode(m.k)} style={{ padding: '7px 14px', borderRadius: 20, fontSize: 10, cursor: 'pointer', border: `1px solid ${mode === m.k ? tier.color : T.border}`, background: mode === m.k ? tier.color + '22' : 'transparent', color: mode === m.k ? tier.color : T.muted, fontWeight: mode === m.k ? 700 : 400, fontFamily: T.font, transition: 'all .2s' }}>{m.l}</button>
+            <button key={m.k} onClick={() => setMode(m.k)} style={{ padding: '7px 14px', borderRadius: 20, fontSize: 10, cursor: 'pointer', border: `1px solid ${mode === m.k ? tier.color : T.border}`, background: mode === m.k ? tier.color + '22' : 'transparent', color: mode === m.k ? tier.color : T.muted, fontWeight: mode === m.k ? 700 : 400, fontFamily: T.font, transition: 'background-color .2s, border-color .2s, color .2s, opacity .2s' }}>{m.l}</button>
           ))}
         </div>
       </Card>

@@ -455,7 +455,7 @@ export default function Setup({ onComplete }: SetupProps) {
               { id: 'selfuse',  icon: '🏠', label: 'Self-Sufficiency',       desc: 'Minimise grid use. Prioritise covering home load over selling.' },
               { id: 'none',     icon: '🔧', label: 'Manual only',            desc: 'No preset rules. Control everything yourself.' },
             ].map(p => (
-              <div key={p.id} onClick={() => setStrategy(p.id)} style={{ background: strategy === p.id ? T.amberDim : T.bg, border: `2px solid ${strategy === p.id ? T.amber : T.border}`, borderRadius: 10, padding: '12px 14px', cursor: 'pointer', marginBottom: 8, display: 'flex', gap: 12, alignItems: 'center', transition: 'all .15s' }}>
+              <div key={p.id} onClick={() => setStrategy(p.id)} style={{ background: strategy === p.id ? T.amberDim : T.bg, border: `2px solid ${strategy === p.id ? T.amber : T.border}`, borderRadius: 10, padding: '12px 14px', cursor: 'pointer', marginBottom: 8, display: 'flex', gap: 12, alignItems: 'center', transition: 'background-color .15s, border-color .15s, color .15s, opacity .15s' }}>
                 <span style={{ fontSize: 20 }}>{p.icon}</span>
                 <div style={{ flex: 1 }}>
                   <div style={{ color: strategy === p.id ? T.amber : T.text, fontSize: 13, fontWeight: 700, fontFamily: T.sans }}>{p.label}</div>

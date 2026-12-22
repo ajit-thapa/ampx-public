@@ -194,3 +194,12 @@ select option { background: var(--surface); color: var(--text); }
   .main-content { padding: 8px !important; padding-top: 64px !important; padding-bottom: 72px !important; }
   .grid-3 { grid-template-columns: 1fr !important; }
 }
+
+/* keyboard focus + reduced motion */
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, [role='button']:focus-visible {
+  outline: 2px solid #f59e0b;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}

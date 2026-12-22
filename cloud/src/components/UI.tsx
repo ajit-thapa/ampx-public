@@ -26,7 +26,7 @@ export function Btn({ children, variant = 'primary', onClick, disabled, small, i
   };
   const v = variants[variant];
   return (
-    <button onClick={onClick} disabled={disabled} style={{ display: 'inline-flex', alignItems: 'center', gap: 7, justifyContent: 'center', padding: small ? '6px 14px' : '10px 20px', background: v.bg, color: v.color, border: `1px solid ${v.border}`, borderRadius: 8, cursor: disabled ? 'not-allowed' : 'pointer', fontSize: small ? 11 : 13, fontWeight: 600, fontFamily: T.font, opacity: disabled ? .5 : 1, transition: 'all .15s', width: full ? '100%' : undefined, letterSpacing: '.03em', ...s }}>
+    <button onClick={onClick} disabled={disabled} style={{ display: 'inline-flex', alignItems: 'center', gap: 7, justifyContent: 'center', padding: small ? '6px 14px' : '10px 20px', background: v.bg, color: v.color, border: `1px solid ${v.border}`, borderRadius: 8, cursor: disabled ? 'not-allowed' : 'pointer', fontSize: small ? 11 : 13, fontWeight: 600, fontFamily: T.font, opacity: disabled ? .5 : 1, transition: 'background-color .15s, border-color .15s, color .15s, opacity .15s', width: full ? '100%' : undefined, letterSpacing: '.03em', ...s }}>
       {icon && <span style={{ display: 'flex' }}>{icon}</span>}
       {children}
     </button>

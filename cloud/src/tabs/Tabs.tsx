@@ -359,14 +359,14 @@ export function Help() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             <div style={{ color: T.muted, fontSize: 10, fontFamily: T.font, letterSpacing: '.1em', padding: '0 8px', marginBottom: 8 }}>GUIDES</div>
             {GUIDE_SECTIONS.map(g => (
-              <button key={g.id} onClick={() => setSection(g.id)} style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '10px 12px', borderRadius: 8, background: section === g.id ? T.amberDim : 'transparent', border: `1px solid ${section === g.id ? T.amber + '44' : 'transparent'}`, cursor: 'pointer', textAlign: 'left', transition: 'all .15s' }}>
+              <button key={g.id} onClick={() => setSection(g.id)} style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '10px 12px', borderRadius: 8, background: section === g.id ? T.amberDim : 'transparent', border: `1px solid ${section === g.id ? T.amber + '44' : 'transparent'}`, cursor: 'pointer', textAlign: 'left', transition: 'background-color .15s, border-color .15s, color .15s, opacity .15s' }}>
                 <span style={{ fontSize: 16 }}>{g.icon}</span>
                 <div style={{ color: section === g.id ? T.amber : T.text, fontSize: 12, fontWeight: 600, fontFamily: T.sans }}>{g.title}</div>
               </button>
             ))}
             <div style={{ color: T.muted, fontSize: 10, fontFamily: T.font, letterSpacing: '.1em', padding: '16px 8px 8px' }}>FAQS BY TOPIC</div>
             {cats.map(c => (
-              <button key={c} onClick={() => setSection('faq-' + c)} style={{ padding: '8px 12px', borderRadius: 8, background: section === 'faq-' + c ? T.amberDim : 'transparent', border: `1px solid ${section === 'faq-' + c ? T.amber + '44' : 'transparent'}`, cursor: 'pointer', color: section === 'faq-' + c ? T.amber : T.muted, fontSize: 12, fontFamily: T.sans, textAlign: 'left', transition: 'all .15s' }}>{c}</button>
+              <button key={c} onClick={() => setSection('faq-' + c)} style={{ padding: '8px 12px', borderRadius: 8, background: section === 'faq-' + c ? T.amberDim : 'transparent', border: `1px solid ${section === 'faq-' + c ? T.amber + '44' : 'transparent'}`, cursor: 'pointer', color: section === 'faq-' + c ? T.amber : T.muted, fontSize: 12, fontFamily: T.sans, textAlign: 'left', transition: 'background-color .15s, border-color .15s, color .15s, opacity .15s' }}>{c}</button>
             ))}
           </div>
           <div>

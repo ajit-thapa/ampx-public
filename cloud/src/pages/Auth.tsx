@@ -132,7 +132,7 @@ function DbSection({ onConnected }: DbSectionProps) {
       <button
         type="button"
         onClick={() => setExpanded(e => !e)}
-        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 8, background: `${statusColor}0d`, border: `1px solid ${statusColor}30`, borderRadius: expanded ? '10px 10px 0 0' : 10, padding: '9px 12px', cursor: 'pointer', transition: 'all .2s' }}
+        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 8, background: `${statusColor}0d`, border: `1px solid ${statusColor}30`, borderRadius: expanded ? '10px 10px 0 0' : 10, padding: '9px 12px', cursor: 'pointer', transition: 'background-color .2s, border-color .2s, color .2s, opacity .2s' }}
       >
         {/* Status icon */}
         {status === 'testing' && <Loader2 size={14} color={T.amber} style={{ animation: 'spin 1s linear infinite', flexShrink: 0 }} />}
@@ -333,7 +333,7 @@ export default function Auth() {
             <button
               type="submit"
               disabled={loading || !dbReady}
-              style={{ width: '100%', background: loading || !dbReady ? T.borderHi : T.amber, color: loading || !dbReady ? T.muted : '#000', border: 'none', borderRadius: 10, padding: '13px', cursor: loading || !dbReady ? 'not-allowed' : 'pointer', fontWeight: 700, fontFamily: T.font, fontSize: 13, marginTop: 4, transition: 'all .2s', letterSpacing: '.03em' }}
+              style={{ width: '100%', background: loading || !dbReady ? T.borderHi : T.amber, color: loading || !dbReady ? T.muted : '#000', border: 'none', borderRadius: 10, padding: '13px', cursor: loading || !dbReady ? 'not-allowed' : 'pointer', fontWeight: 700, fontFamily: T.font, fontSize: 13, marginTop: 4, transition: 'background-color .2s, border-color .2s, color .2s, opacity .2s', letterSpacing: '.03em' }}
             >
               {loading ? (mode === 'login' ? 'Signing in…' : 'Creating account…') : (mode === 'login' ? 'Sign In' : 'Create Account')}
             </button>

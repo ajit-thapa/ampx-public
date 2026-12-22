@@ -97,7 +97,7 @@ export default function Sidebar({ tab, setTab, systemState, alertCount, dark, on
             const Icon = ICONS[k] || Home;
             const active = tab === k;
             return (
-              <button key={k} onClick={() => handleNav(k)} title={l} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '10px', justifyContent: 'flex-start', background: active ? T.amberDim : 'none', border: 'none', cursor: 'pointer', borderLeft: `3px solid ${active ? T.amber : 'transparent'}`, color: active ? T.amber : T.muted, fontSize: 12, fontFamily: T.sans, fontWeight: active ? 600 : 400, transition: 'all .15s', whiteSpace: 'nowrap' }}>
+              <button key={k} onClick={() => handleNav(k)} title={l} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '10px', justifyContent: 'flex-start', background: active ? T.amberDim : 'none', border: 'none', cursor: 'pointer', borderLeft: `3px solid ${active ? T.amber : 'transparent'}`, color: active ? T.amber : T.muted, fontSize: 12, fontFamily: T.sans, fontWeight: active ? 600 : 400, transition: 'background-color .15s, border-color .15s, color .15s, opacity .15s', whiteSpace: 'nowrap' }}>
                 <Icon size={16} style={{ flexShrink: 0 }} />
                 <span className="label">{l}</span>
                 {k === 'alerts' && alertCount > 0 && <span className="label" style={{ marginLeft: 'auto', background: T.red, color: '#fff', fontSize: 9, borderRadius: 10, padding: '1px 7px', fontFamily: T.font, flexShrink: 0 }}>{alertCount}</span>}
