@@ -433,6 +433,7 @@ button.tile:active,.tile:has(> .room-hit:active){transform:scale(.982)}
 .pr-hr{fill:var(--muted);font-size:12px;letter-spacing:.06em}@media(min-width:731px){.stage[data-ring]{min-height:500px}.stage[data-ring] .orb-zone{min-height:498px}.stage[data-ring] .orb{width:clamp(104px,12.5vw,148px)}.stage[data-ring]:not([data-awake=true]) .orb-caption,.stage[data-ring]:not([data-awake=true]) .stage-foot{display:none}.stage[data-ring]:not([data-awake=true]) .stage-copy{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0}.stage[data-ring]:not([data-awake=true]) .orb-zone{grid-column:1/-1;margin-right:0}}
 .pr-t{fill:var(--ink);font-size:11.5px;font-weight:600;letter-spacing:.03em}.pr-t.sub{fill:var(--muted);font-weight:450;font-size:10px}.pr-t.hd{font-size:14.5px;font-weight:620;letter-spacing:-.005em}
 .orb-zone .clock[data-plan]::before{content:attr(data-plan);display:block;text-align:center;font-size:9px;font-weight:600;letter-spacing:.2em;opacity:.55;margin-bottom:-1px}.orb-zone .clock[data-plan=PLAN]::before{color:#c4651a;opacity:.85}
+.stage[data-tier] .orbit-halo{background:radial-gradient(ellipse,hsl(var(--orb-hue) 80% 58% / .42) 0,transparent 64%)}
 .pc-seg{stroke-width:4;opacity:.5;transition:stroke-width .25s ease-out,opacity .25s ease-out}.pc-seg.on{stroke-width:8;opacity:1}.pr-knob{fill:var(--high);stroke:var(--ink)}.pr-hand[data-k=topup] .pr-knob{fill:#3C78D8;stroke:#3C78D8}.pr-hand[data-k=export] .pr-knob{fill:#E8602C;stroke:#E8602C}.pr-hand[data-k=topup] .pr-knob,.pr-hand[data-k=export] .pr-knob{animation:pr-pulse 2.4s ease-in-out infinite}@keyframes pr-pulse{50%{opacity:.45}}@media(prefers-reduced-motion:reduce){.pr-knob{animation:none!important}}
 .pl-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}#pl{display:flex;flex-direction:column;gap:12px}.pl-sub{margin:0;font-size:14px;flex:1;min-width:200px}.pl-pills{display:flex;gap:6px;flex-wrap:wrap}
 .pl-pill,.pl-lg{font:inherit;font-size:12.5px;border-radius:99px;border:1px solid color-mix(in srgb,var(--muted) 30%,transparent);background:transparent;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;gap:6px}.pl-pill{padding:6px 13px}.pl-lg{padding:4px 10px;font-size:11px;letter-spacing:.05em;text-transform:uppercase}.pl-lg i{width:12px;height:3px;border-radius:2px}.pl-pill[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}.pl-lg[aria-pressed=false]{opacity:.4;text-decoration:line-through}.pl-pill:focus-visible,.pl-lg:focus-visible,.pl-svg:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -1601,6 +1602,16 @@ class HearthHome extends HTMLElement {
     const orbClock = this.$('.clock');
     if (orbClock && hand) { const t = this.clockText(ts); if (orbClock.textContent !== t) orbClock.textContent = t; orbClock.dataset.plan = live ? T('NOW') : T('PLAN'); }
     const set = (id, v) => { const e = this.$(id); if (e && e.textContent !== v) e.textContent = v; };
+    // the orb's mood follows the price of the moment shown: green and slow when cheap, blue when middling, amber and quick when dear
+    const stage = hand && this.$('.stage');
+    if (stage) {
+      const tr = m.flat ? '' : r.rate <= m.lo ? 'cheap' : r.rate >= m.hi ? 'dear' : 'mid';
+      if (stage.dataset.tier !== tr) stage.dataset.tier = tr;
+      if (tr && stage.dataset.mood !== 'alert' && stage.dataset.mood !== 'night') {
+        stage.style.setProperty('--orb-hue', {cheap: 145, mid: 212, dear: 40}[tr]);
+        stage.style.setProperty('--orb-tempo', {cheap: '5s', mid: '4.2s', dear: '2.6s'}[tr]);
+      }
+    }
     const rot = `rotate(${(this.planHour(ts) / 24 * 360).toFixed(1)}deg)`, f = (ts - t0) / len;
     if (hand) {
       if (this._pcOn !== i) {

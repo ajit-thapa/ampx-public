@@ -116,6 +116,14 @@ test("the orb has the plan ring round it, and the ring follows the clock and the
   el._planAt = Date.UTC(2026, 11, 22, 19, 0); el.planShow();
   assert.equal(root.querySelector("#pr-hand").dataset.k, "export");
   assert.equal(root.querySelector("#pr-hand").style.transform, "rotate(285.0deg)", "19:00 is 285 degrees round the dial");
+  assert.equal(ring.querySelectorAll(".pc-seg").length, 48, "inner cost ring: one segment per half hour");
+  assert.equal(ring.querySelectorAll(".pc-seg.on").length, 1, "the current slot is the thick one");
+  assert.equal(root.querySelector(".stage").dataset.tier, "dear", "19:00 is the dear rate, so the orb goes amber");
+  assert.equal(root.querySelector(".stage").style.getPropertyValue("--orb-hue"), "40");
+  el._planAt = Date.UTC(2026, 11, 22, 12, 0); el.planShow();
+  assert.equal(root.querySelector(".stage").dataset.tier, "cheap", "12:00 is the cheap rate, so the orb goes green");
+  assert.equal(root.querySelector(".stage").style.getPropertyValue("--orb-hue"), "145");
+  el._planAt = Date.UTC(2026, 11, 22, 19, 0); el.planShow();
   assert.match(root.querySelector("#pr-a1-t").textContent, /^52\.0c in · /);
   assert.match(root.querySelector("#pr-a2-t").textContent, /Selling to the grid/);
   assert.match(root.querySelector("#pr-a3-t").textContent, /^Next /);

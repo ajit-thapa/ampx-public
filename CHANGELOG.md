@@ -1,5 +1,9 @@
 # Hearth — changelog
 
+## 0.88.0
+
+- New: the orb mood follows the price of the moment on the ring. Cheap is green and slow, middling is blue, dear is amber and quicker, with a matching halo. Scrubbing the ring shows the mood for that time.
+
 ## 0.87.0
 
 - New: inner cost ring on the Home orb chart. Each half hour is green when cheap, blue when middling and amber when dear; the current slot is thick and moves as you scrub.
