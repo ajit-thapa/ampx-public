@@ -67,7 +67,7 @@ export default function Sidebar({ tab, setTab, systemState, alertCount, dark, on
             <Zap size={17} color="#000" />
           </div>
           <div className="logo-text" style={{ overflow: 'hidden' }}>
-            <div style={{ color: T.amber, fontSize: 13, fontWeight: 800, fontFamily: T.font, letterSpacing: '.05em', whiteSpace: 'nowrap' }}>AMPX</div>
+            <div style={{ color: T.amber, fontSize: 13, fontWeight: 800, fontFamily: T.font, letterSpacing: '.05em', whiteSpace: 'nowrap' }}>HEARTH</div>
             <div style={{ color: T.muted, fontSize: 9, fontFamily: T.font, whiteSpace: 'nowrap' }}>Energy Manager</div>
           </div>
           <button onClick={() => setPinned(p => !p)} className="label" style={{ marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer', color: pinned ? T.amber : T.muted, padding: 4, display: 'flex', flexShrink: 0 }} title={pinned ? 'Unpin' : 'Pin sidebar'}>

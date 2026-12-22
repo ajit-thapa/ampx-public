@@ -1,4 +1,4 @@
-from custom_components.ampx.gateway import default_model, is_openrouter, ping_path
+from custom_components.hearth.gateway import default_model, is_openrouter, ping_path
 
 
 def test_openrouter_detected_from_base_url():

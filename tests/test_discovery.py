@@ -1,6 +1,6 @@
 """Setup finds the entities a home already has, and leaves out look-alikes."""
 
-from custom_components.ampx.const import (
+from custom_components.hearth.const import (
     CONF_DOORBELL_CAMERA,
     CONF_EV_PLUG,
     CONF_EV_SOC,
@@ -24,7 +24,7 @@ from custom_components.ampx.const import (
     CONF_TARIFF_TYPE,
     CONF_WEATHER,
 )
-from custom_components.ampx.discovery import Ent, Rule, discover, pick, w
+from custom_components.hearth.discovery import Ent, Rule, discover, pick, w
 
 HOME = [
     Ent("sensor.iphone_battery_level", "Phone battery", "battery", "%"),
@@ -126,7 +126,7 @@ def test_empty_home_finds_nothing():
 
 
 def test_finds_grid_status_and_storm_warning():
-    from custom_components.ampx.const import CONF_GRID_STATUS, CONF_STORM_WARNING
+    from custom_components.hearth.const import CONF_GRID_STATUS, CONF_STORM_WARNING
     ents = [
         Ent("sensor.inverter_grid_power", "Grid power", "power", "W"),
         Ent("sensor.inverter_grid_status", "Grid status", None, None),

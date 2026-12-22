@@ -1,4 +1,4 @@
--- AmpX Cloud billing: one row per user, written only by the backend from Stripe webhooks.
+-- Hearth Cloud billing: one row per user, written only by the backend from Stripe webhooks.
 
 create table if not exists public.subscriptions (
   user_id                uuid primary key references auth.users(id) on delete cascade,

@@ -2,7 +2,7 @@ from datetime import datetime
 
 import pytest
 
-from custom_components.ampx.analysis import Row, cumulative_savings, interval, summarise
+from custom_components.hearth.analysis import Row, cumulative_savings, interval, summarise
 
 T = datetime(2026, 12, 3, 9)
 

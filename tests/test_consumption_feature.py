@@ -1,6 +1,6 @@
 from types import SimpleNamespace
 
-from custom_components.ampx.consumption_feature import Consumption
+from custom_components.hearth.consumption_feature import Consumption
 
 
 def _feat():

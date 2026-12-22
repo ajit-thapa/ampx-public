@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from custom_components.ampx.orb import bins_context, bins_fallback, clean_note
+from custom_components.hearth.orb import bins_context, bins_fallback, clean_note
 
 BINS = [{"name": "Red bin", "days": 1, "state": "Tomorrow"}, {"name": "Yellow bin", "days": 1, "state": "Tomorrow"}]
 

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "ampx/readiness",
-  "title": "Engine readiness (ampx/readiness)",
+  "$id": "hearth/readiness",
+  "title": "Engine readiness (hearth/readiness)",
   "x-api-version": "1.0.0",
   "type": "object",
   "required": ["state", "solver", "backtest"],

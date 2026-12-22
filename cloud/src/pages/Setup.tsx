@@ -188,7 +188,7 @@ function ConnectionPanel({ result, deviceType, host }: { result: TestResult; dev
             To enable live readings, run <span style={{ color: T.cyan, fontFamily: T.font }}>mac-setup.sh</span> on your Mac Mini, then add the Cloudflare Tunnel URL under <strong>Settings → Backend URL</strong> after setup completes.
           </div>
           <div style={{ marginTop: 6, color: T.muted, fontSize: 10, fontFamily: T.font }}>
-            You can still continue — your IP is saved and AmpX will connect once the local backend is running.
+            You can still continue — your IP is saved and Hearth will connect once the local backend is running.
           </div>
         </div>
       )}
@@ -341,7 +341,7 @@ export default function Setup({ onComplete }: SetupProps) {
           <div style={{ width: 28, height: 28, borderRadius: 7, background: T.amber, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <Zap size={14} color="#000" />
           </div>
-          <span style={{ color: T.amber, fontSize: 12, fontWeight: 700, fontFamily: T.font }}>AMPX SETUP</span>
+          <span style={{ color: T.amber, fontSize: 12, fontWeight: 700, fontFamily: T.font }}>HEARTH SETUP</span>
           <span style={{ marginLeft: 'auto', color: T.muted, fontSize: 11, fontFamily: T.font }}>{step + 1}/{STEPS.length}</span>
         </div>
         <Progress step={step} total={STEPS.length} />
@@ -350,7 +350,7 @@ export default function Setup({ onComplete }: SetupProps) {
         {step === 0 && (
           <div style={{ animation: 'fadeIn .3s ease' }}>
             <div style={{ color: T.text, fontSize: 16, fontWeight: 700, marginBottom: 6, fontFamily: T.sans }}>Connect your electricity retailer</div>
-            <div style={{ color: T.muted, fontSize: 12, marginBottom: 24, fontFamily: T.sans, lineHeight: 1.7 }}>AmpX uses real-time wholesale prices to control your devices automatically.</div>
+            <div style={{ color: T.muted, fontSize: 12, marginBottom: 24, fontFamily: T.sans, lineHeight: 1.7 }}>Hearth uses real-time wholesale prices to control your devices automatically.</div>
             <Select label="RETAILER" value={retailer} onChange={setRetailer} options={[
               { value: 'aemo',       label: 'AEMO Spot Price (free, no account needed)' },
               { value: 'amber',      label: 'Amber Electric — 5-min wholesale billing' },
@@ -381,7 +381,7 @@ export default function Setup({ onComplete }: SetupProps) {
         {step === 1 && (
           <div style={{ animation: 'fadeIn .3s ease' }}>
             <div style={{ color: T.text, fontSize: 16, fontWeight: 700, marginBottom: 6, fontFamily: T.sans }}>Connect your battery</div>
-            <div style={{ color: T.muted, fontSize: 12, marginBottom: 24, fontFamily: T.sans, lineHeight: 1.7 }}>AmpX controls charge/discharge based on live prices. Find the IP in your router's DHCP list.</div>
+            <div style={{ color: T.muted, fontSize: 12, marginBottom: 24, fontFamily: T.sans, lineHeight: 1.7 }}>Hearth controls charge/discharge based on live prices. Find the IP in your router's DHCP list.</div>
             <Input label="DEVICE NAME" value={battery.name} onChange={v => setBattery({ ...battery, name: v })} placeholder="e.g. Neovolt 50kWh" />
             <Select label="PROTOCOL" value={battery.protocol} onChange={v => setBattery({ ...battery, protocol: v })} options={[{ value: '', label: 'Select...' }, ...(DTYPE.find(d => d.type === 'battery')?.protocols || []).map(p => ({ value: p, label: p }))]} />
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
@@ -479,7 +479,7 @@ export default function Setup({ onComplete }: SetupProps) {
             <div style={{ fontSize: 52, marginBottom: 16 }}>🚀</div>
             <div style={{ color: T.text, fontSize: 20, fontWeight: 700, fontFamily: T.sans, marginBottom: 8 }}>You're all set!</div>
             <div style={{ color: T.muted, fontSize: 13, fontFamily: T.sans, marginBottom: 24, lineHeight: 1.7 }}>
-              Configuration saved. AmpX is polling prices and reading your devices every 15 seconds.
+              Configuration saved. Hearth is polling prices and reading your devices every 15 seconds.
             </div>
             {setupError && (
               <div style={{ background: `${T.red}15`, border: `1px solid ${T.red}40`, borderRadius: 8, padding: '10px 14px', marginBottom: 16, color: T.red, fontSize: 12, fontFamily: T.sans, textAlign: 'left' }}>

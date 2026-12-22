@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import fs from "node:fs";
 
-const FRONT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../custom_components/ampx/frontend");
+const FRONT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../custom_components/hearth/frontend");
 
 function plan() {
   const out = [], t0 = Date.UTC(2026, 11, 22, 0, 0);
@@ -19,20 +19,20 @@ function plan() {
 }
 
 async function mount() {
-  const dom = new JSDOM("<!doctype html><body></body>", { url: "http://ha.local/ampx", pretendToBeVisual: true, runScripts: "outside-only" });
+  const dom = new JSDOM("<!doctype html><body></body>", { url: "http://ha.local/hearth", pretendToBeVisual: true, runScripts: "outside-only" });
   const w = dom.window;
   w.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
   w.ResizeObserver = class { observe() {} disconnect() {} unobserve() {} };
   w.IntersectionObserver = class { observe() {} disconnect() {} unobserve() {} };
   w.HTMLElement.prototype.animate = () => ({ cancel() {}, finished: Promise.resolve() });
-  w.eval(fs.readFileSync(path.join(FRONT, "ampx-home.js"), "utf8").replace(/import\.meta\.url/g, `"http://ha.local/ampx_static/ampx-home.js"`));
-  const el = w.document.createElement("ampx-home");
+  w.eval(fs.readFileSync(path.join(FRONT, "hearth-home.js"), "utf8").replace(/import\.meta\.url/g, `"http://ha.local/hearth_static/hearth-home.js"`));
+  const el = w.document.createElement("hearth-home");
   w.document.body.append(el);
   el.setConfig({ title: "x", load_font: false, energy_page: true });
   el.hass = { states: {}, config: { unit_system: { length: "km", temperature: "°C" }, location_name: "x", time_zone: "UTC" }, user: { id: "u", name: "x", is_admin: true }, language: "en", callWS: async () => ({}) };
   await new Promise((r) => setTimeout(r, 60));
   const body = el.shadowRoot.querySelector("#energy-body");
-  body.innerHTML = el.ampxPlan({ plan: plan() });
+  body.innerHTML = el.hearthPlan({ plan: plan() });
   return { w, el, root: el.shadowRoot, body };
 }
 
@@ -103,7 +103,7 @@ test("play sweeps the day, pause stops it, and a reduced-motion user steps slot 
 
 test("the orb has the plan ring round it, and the ring follows the clock and the scrubber", async () => {
   const { w, el, root } = await mount();
-  el.ampx = () => ({ plan: plan() });
+  el.hearth = () => ({ plan: plan() });
   el.renderStage();
   const ring = root.querySelector("#plan-ring");
   assert.equal(ring.querySelectorAll(".pl-tk").length, 96, "a tick every quarter hour");
@@ -123,7 +123,7 @@ test("the orb has the plan ring round it, and the ring follows the clock and the
   assert.equal(root.querySelector(".orb-zone .clock").dataset.plan, "PLAN");
   el._planAt = null; el.planShow();
   assert.equal(root.querySelector(".orb-zone .clock").dataset.plan, "NOW");
-  el.ampx = () => ({});
+  el.hearth = () => ({});
   el.renderStage();
   assert.equal(root.querySelector(".stage").dataset.ring, "", "no plan, no ring");
   el.remove(); w.close();

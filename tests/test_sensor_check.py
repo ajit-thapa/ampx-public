@@ -2,8 +2,8 @@
 
 from types import SimpleNamespace
 
-from custom_components.ampx import sensor_check
-from custom_components.ampx.const import CONF_ST_BATT, CONF_ST_GRID
+from custom_components.hearth import sensor_check
+from custom_components.hearth.const import CONF_ST_BATT, CONF_ST_GRID
 
 
 def st(eid, state, unit="W", name=None):

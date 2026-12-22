@@ -1,5 +1,5 @@
 #!/bin/bash
-# AmpX Cloudflare Tunnel Setup — exposes local backend as HTTPS
+# Hearth Cloudflare Tunnel Setup — exposes local backend as HTTPS
 # Run after mac-setup.sh: bash mac-tunnel.sh
 
 set -e
@@ -12,7 +12,7 @@ echo -e "${YELLOW}Step 1: Login to Cloudflare (browser will open)${NC}"
 cloudflared tunnel login
 
 # ── 2. Create tunnel ──────────────────────────────────────────
-TUNNEL_NAME="ampx-cloud-backend"
+TUNNEL_NAME="hearth-cloud-backend"
 echo -e "${YELLOW}Step 2: Creating tunnel '$TUNNEL_NAME'${NC}"
 cloudflared tunnel create "$TUNNEL_NAME"
 
@@ -32,7 +32,7 @@ EOF
 echo -e "${GREEN}✓ Tunnel config written to ~/.cloudflared/config.yml${NC}"
 
 # ── 4. Install tunnel as launchd service ─────────────────────
-PLIST="$HOME/Library/LaunchAgents/com.ampx-cloud.tunnel.plist"
+PLIST="$HOME/Library/LaunchAgents/com.hearth-cloud.tunnel.plist"
 
 cat > "$PLIST" << EOF
 <?xml version="1.0" encoding="UTF-8"?>
@@ -40,7 +40,7 @@ cat > "$PLIST" << EOF
 <plist version="1.0">
 <dict>
   <key>Label</key>
-  <string>com.ampx-cloud.tunnel</string>
+  <string>com.hearth-cloud.tunnel</string>
   <key>ProgramArguments</key>
   <array>
     <string>$(which cloudflared)</string>
@@ -49,9 +49,9 @@ cat > "$PLIST" << EOF
     <string>$TUNNEL_NAME</string>
   </array>
   <key>StandardOutPath</key>
-  <string>$HOME/.ampx-cloud/tunnel.log</string>
+  <string>$HOME/.hearth-cloud/tunnel.log</string>
   <key>StandardErrorPath</key>
-  <string>$HOME/.ampx-cloud/tunnel.error.log</string>
+  <string>$HOME/.hearth-cloud/tunnel.error.log</string>
   <key>RunAtLoad</key>
   <true/>
   <key>KeepAlive</key>
@@ -76,11 +76,11 @@ if [ -n "$TUNNEL_URL" ]; then
   echo ""
   echo "Test it:  curl $TUNNEL_URL/api/health"
   echo ""
-  echo -e "${YELLOW}Set this in AmpX → Settings → Backend URL:${NC}"
+  echo -e "${YELLOW}Set this in Hearth → Settings → Backend URL:${NC}"
   echo -e "${CYAN}$TUNNEL_URL${NC}"
 else
   echo "Run this to get your tunnel URL:"
   echo "  cloudflared tunnel info $TUNNEL_NAME"
   echo ""
-  echo "Then set it in AmpX → Settings → Backend URL"
+  echo "Then set it in Hearth → Settings → Backend URL"
 fi

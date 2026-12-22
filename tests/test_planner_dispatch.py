@@ -1,9 +1,9 @@
 from datetime import datetime
 
-from custom_components.ampx import planner
-from custom_components.ampx.planner import BatterySpec
-from custom_components.ampx.tariff import FixedTOU
-from custom_components.ampx.tariff import Plan as Tariff
+from custom_components.hearth import planner
+from custom_components.hearth.planner import BatterySpec
+from custom_components.hearth.tariff import FixedTOU
+from custom_components.hearth.tariff import Plan as Tariff
 
 BASE = {"made": "x", "topup": 0, "floor": 50, "start": 18, "summary": "s", "cost": 1.0,
         "baseline": 2.0, "saving": 1.0, "imported": 0, "exported": 0, "min_soc": 30,

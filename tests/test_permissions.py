@@ -6,25 +6,25 @@ from homeassistant.core import HomeAssistant
 from .test_panel_api import _setup
 
 ADMIN_ONLY = [
-    {"type": "ampx/set_options", "options": {"observe_only": True}},
-    {"type": "ampx/plans_save", "plans": []},
-    {"type": "ampx/upload", "kind": "ev"},
-    {"type": "ampx/ev_timer", "action": "start", "minutes": 30},
-    {"type": "ampx/ev_timer", "action": "stop"},
-    {"type": "ampx/action", "action": "manual_stop"},
-    {"type": "ampx/action", "action": "manual_topup"},
-    {"type": "ampx/action", "action": "autopilot_export"},
-    {"type": "ampx/action", "action": "run_routine", "target": "x"},
-    {"type": "ampx/action", "action": "delete_routine", "target": "x"},
-    {"type": "ampx/action", "action": "backup"},
-    {"type": "ampx/action", "action": "weekly_report"},
+    {"type": "hearth/set_options", "options": {"observe_only": True}},
+    {"type": "hearth/plans_save", "plans": []},
+    {"type": "hearth/upload", "kind": "ev"},
+    {"type": "hearth/ev_timer", "action": "start", "minutes": 30},
+    {"type": "hearth/ev_timer", "action": "stop"},
+    {"type": "hearth/action", "action": "manual_stop"},
+    {"type": "hearth/action", "action": "manual_topup"},
+    {"type": "hearth/action", "action": "autopilot_export"},
+    {"type": "hearth/action", "action": "run_routine", "target": "x"},
+    {"type": "hearth/action", "action": "delete_routine", "target": "x"},
+    {"type": "hearth/action", "action": "backup"},
+    {"type": "hearth/action", "action": "weekly_report"},
 ]
 HOUSEHOLD_OK = [
-    {"type": "ampx/overview"},
-    {"type": "ampx/ev_timer", "action": "status"},
-    {"type": "ampx/action", "action": "dismiss_suggestion", "target": "none"},
-    {"type": "ampx/action", "action": "parcels_collected"},
-    {"type": "ampx/hush", "minutes": 5},
+    {"type": "hearth/overview"},
+    {"type": "hearth/ev_timer", "action": "status"},
+    {"type": "hearth/action", "action": "dismiss_suggestion", "target": "none"},
+    {"type": "hearth/action", "action": "parcels_collected"},
+    {"type": "hearth/hush", "minutes": 5},
 ]
 
 
@@ -51,7 +51,7 @@ async def test_everyday_commands_stay_open_to_household_members(hass: HomeAssist
 async def test_admin_can_still_use_them(hass: HomeAssistant, hass_ws_client):
     await _setup(hass)
     ws = await hass_ws_client(hass)
-    await ws.send_json({"id": 1, "type": "ampx/set_options", "options": {"observe_only": True}})
+    await ws.send_json({"id": 1, "type": "hearth/set_options", "options": {"observe_only": True}})
     assert (await ws.receive_json())["success"]
-    await ws.send_json({"id": 2, "type": "ampx/ev_timer", "action": "stop"})
+    await ws.send_json({"id": 2, "type": "hearth/ev_timer", "action": "stop"})
     assert (await ws.receive_json())["id"] == 2

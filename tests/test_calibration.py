@@ -1,6 +1,6 @@
 """Battery calibration from real runs. Pure logic."""
 
-from custom_components.ampx.calibration import RunTracker, estimate, keep
+from custom_components.hearth.calibration import RunTracker, estimate, keep
 
 NOW = 1_800_000_000.0
 

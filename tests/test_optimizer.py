@@ -3,10 +3,10 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from custom_components.ampx import backtest, optimizer, planner
-from custom_components.ampx.planner import BatterySpec
-from custom_components.ampx.tariff import FixedTOU
-from custom_components.ampx.tariff import Plan as Tariff
+from custom_components.hearth import backtest, optimizer, planner
+from custom_components.hearth.planner import BatterySpec
+from custom_components.hearth.tariff import FixedTOU
+from custom_components.hearth.tariff import Plan as Tariff
 
 SHAPE = [0.4] * 6 + [0.9] * 4 + [0.6] * 6 + [1.4] * 5 + [0.8] * 3  # kWh per hour of day
 
@@ -118,7 +118,7 @@ def _lp_args(args):
 
 def test_lp_solver_matches_or_beats_the_dp_on_the_same_forecast():
     pytest.importorskip("highspy")
-    from custom_components.ampx import optimizer_lp
+    from custom_components.hearth import optimizer_lp
 
     assert optimizer_lp.available()
     for args in _cases(15, seed=11):
@@ -140,7 +140,7 @@ def test_lp_solver_is_fast():
     pytest.importorskip("highspy")
     import time
 
-    from custom_components.ampx import optimizer_lp
+    from custom_components.hearth import optimizer_lp
 
     a = _lp_args(next(iter(_cases(1))))
     t = time.perf_counter()
@@ -150,7 +150,7 @@ def test_lp_solver_is_fast():
 
 async def test_solver_probe_reports_ok_and_never_raises(monkeypatch):
     pytest.importorskip("highspy")
-    from custom_components.ampx import optimizer_lp
+    from custom_components.hearth import optimizer_lp
 
     out = await optimizer_lp.probe(_Hass())
     assert out["ok"] and out["version"] and out["ms"] < 500
@@ -160,7 +160,7 @@ async def test_solver_probe_reports_ok_and_never_raises(monkeypatch):
     class Boom(_Hass):
         pass
 
-    # no solver and no way to install it: a plain "not ok" answer, AmpX carries on
+    # no solver and no way to install it: a plain "not ok" answer, Hearth carries on
     out = await optimizer_lp.probe(Boom())
     assert out["ok"] is False and "error" in out
 

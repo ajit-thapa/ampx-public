@@ -3,7 +3,7 @@ forecasts and a car. Every wizard page has to accept what was found without the 
 
 from homeassistant.core import HomeAssistant
 
-from custom_components.ampx.const import DOMAIN
+from custom_components.hearth.const import DOMAIN
 
 E = [
     # (entity_id, device_class, unit, friendly name)
@@ -111,8 +111,8 @@ async def test_folded_groups_save_flat(hass: HomeAssistant):
 
 
 def test_pages_ask_only_what_amp_x_cannot_work_out():
-    from custom_components.ampx import config_flow as cf
-    from custom_components.ampx.const import DEFAULTS
+    from custom_components.hearth import config_flow as cf
+    from custom_components.hearth.const import DEFAULTS
 
     cur = dict(DEFAULTS)
     folded = [k for s in cf.SECTIONS for k in cf.section_keys(s, cur) if cf.fold_of(s, k)]

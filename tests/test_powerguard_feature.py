@@ -7,9 +7,9 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.ampx import ladder
-from custom_components.ampx.const import DEFAULTS, DOMAIN
-from custom_components.ampx.migrate import SCHEMA
+from custom_components.hearth import ladder
+from custom_components.hearth.const import DEFAULTS, DOMAIN
+from custom_components.hearth.migrate import SCHEMA
 
 from .home import HOME
 
@@ -51,7 +51,7 @@ async def _setup(hass: HomeAssistant, **opts):
     hass.states.async_set(HOME["ev_plug"], "off")
     hass.states.async_set(HOME["ev_soc"], "50", {"unit_of_measurement": "%"})
     hass.states.async_set(AMPS, "16", {"min": 6, "max": 32, "unit_of_measurement": "A"})
-    entry = MockConfigEntry(domain=DOMAIN, title="AmpX", data={"schema": SCHEMA}, options={
+    entry = MockConfigEntry(domain=DOMAIN, title="Hearth", data={"schema": SCHEMA}, options={
         **DEFAULTS, **HOME, "observe_only": False, "house_off_grid": False,
         "grid_status": GRID_STATUS, "weather_entity": WEATHER, "guard_mode": "auto", **opts})
     entry.add_to_hass(hass)

@@ -1,4 +1,4 @@
-from custom_components.ampx import analysis
+from custom_components.hearth import analysis
 
 
 def test_classify_gas_cost():

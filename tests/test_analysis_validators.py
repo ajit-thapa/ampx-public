@@ -1,6 +1,6 @@
 import pytest
 
-from custom_components.ampx.analysis import kw, kwh, rate
+from custom_components.hearth.analysis import kw, kwh, rate
 
 
 def test_accepts_plain_numbers():

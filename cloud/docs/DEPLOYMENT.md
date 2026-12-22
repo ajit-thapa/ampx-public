@@ -1,4 +1,4 @@
-# AmpX Web App — Deployment Guide
+# Hearth Web App — Deployment Guide
 
 Deploys as a single Railway service. FastAPI serves both the REST API and the built React SPA from `dist/`.
 
@@ -106,7 +106,7 @@ bash mac-tunnel.sh
 
 Paste the tunnel URL into **Settings → Backend URL** in the web app.
 
-Later, the AmpX Home Assistant integration, which already reads these devices, is meant to send its readings up instead; see [../README.md](../README.md).
+Later, the Hearth Home Assistant integration, which already reads these devices, is meant to send its readings up instead; see [../README.md](../README.md).
 
 ---
 

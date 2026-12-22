@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 _spec = importlib.util.spec_from_file_location(
-    "sealion7", Path(__file__).resolve().parent.parent / "custom_components/ampx/sealion7.py"
+    "sealion7", Path(__file__).resolve().parent.parent / "custom_components/hearth/sealion7.py"
 )
 import sys
 

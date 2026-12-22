@@ -1,6 +1,6 @@
-# AmpX FAQ and troubleshooting
+# Hearth FAQ and troubleshooting
 
-## AmpX isn't doing anything to my battery
+## Hearth isn't doing anything to my battery
 
 Check these in order:
 
@@ -11,22 +11,22 @@ Check these in order:
 
 ## A decision says "stale"
 
-The battery level was missing, or the grid and battery readings didn't change for 10 minutes. AmpX hands the battery back to the inverter until fresh readings come in. Check the integration that provides those sensors.
+The battery level was missing, or the grid and battery readings didn't change for 10 minutes. Hearth hands the battery back to the inverter until fresh readings come in. Check the integration that provides those sensors.
 
 ## The plan or the money figures look wrong
 
 The plan uses your tariff, your usual hourly use and the solar forecast. Check the rates and windows on **Tariff**, then the sign flips under More settings on **Sensors**: if grid import shows as export, flip the grid sign. The plan learns your usual use over the first week.
 
-## My own automations and AmpX both control the battery
+## My own automations and Hearth both control the battery
 
-Add your automations under **Names and photos > Your energy automations** so they show under Devices, and turn them off before you let AmpX act.
+Add your automations under **Names and photos > Your energy automations** so they show under Devices, and turn them off before you let Hearth act.
 
 ## The EV won't start or stop
 
 Open the EV page and read its decision. Common causes:
 
 - The EV feature is in observe mode (its own switch on the EV page).
-- The car's own charge schedule is on. AmpX warns about this; the car's schedule wins.
+- The car's own charge schedule is on. Hearth warns about this; the car's schedule wins.
 - The charge method can't reach the car. Pick another method on **Battery and EV**, or use the timer for cars that can't be stopped remotely.
 - Solar modes need a charge-current number entity.
 
@@ -40,7 +40,7 @@ Storm hold starts on stormy weather states (lightning, hail, exceptional), a sto
 
 ## The AI gateway won't save
 
-AmpX checks the URL before saving and adds a missing `/v1`. Make sure Home Assistant can reach the server (not `localhost` if the server runs on another machine) and the key is right. Ollama and LM Studio need no key.
+Hearth checks the URL before saving and adds a missing `/v1`. Make sure Home Assistant can reach the server (not `localhost` if the server runs on another machine) and the key is right. Ollama and LM Studio need no key.
 
 ## Where is my data?
 
@@ -48,4 +48,4 @@ See [PRIVACY.md](PRIVACY.md).
 
 ## How do I report a bug?
 
-Open an issue on GitHub with your Home Assistant version, AmpX version, what you expected and what happened. Download the diagnostics from **Settings > Devices & services > AmpX** (keys, names, photos and addresses are left out) and read them before you attach them.
+Open an issue on GitHub with your Home Assistant version, Hearth version, what you expected and what happened. Download the diagnostics from **Settings > Devices & services > Hearth** (keys, names, photos and addresses are left out) and read them before you attach them.

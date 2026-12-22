@@ -49,7 +49,7 @@ function SupabaseConfig() {
             <Zap size={18} color="#000" />
           </div>
           <div>
-            <div style={{ color: C.amber, fontSize: 15, fontWeight: 800, fontFamily: C.font, letterSpacing: '.05em' }}>AMPX</div>
+            <div style={{ color: C.amber, fontSize: 15, fontWeight: 800, fontFamily: C.font, letterSpacing: '.05em' }}>HEARTH</div>
             <div style={{ color: C.muted, fontSize: 10, fontFamily: C.font }}>Energy Manager</div>
           </div>
         </div>
@@ -173,7 +173,7 @@ function AppShell() {
         <span style={{ fontSize: 22 }}>⚡</span>
       </div>
       <Spinner size={24} color={T.amber} />
-      <div style={{ color: T.muted, fontSize: 12, fontFamily: T.sans }}>Loading AmpX…</div>
+      <div style={{ color: T.muted, fontSize: 12, fontFamily: T.sans }}>Loading Hearth…</div>
     </div>
   );
 
@@ -204,7 +204,7 @@ function AppShell() {
         <div style={{ width: 30, height: 30, borderRadius: 8, background: T.amber, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: `0 0 12px ${T.amber}50` }}>
           <Zap size={15} color="#000" />
         </div>
-        <span style={{ color: T.amber, fontSize: 13, fontWeight: 800, fontFamily: T.font, letterSpacing: '.05em' }}>AMPX</span>
+        <span style={{ color: T.amber, fontSize: 13, fontWeight: 800, fontFamily: T.font, letterSpacing: '.05em' }}>HEARTH</span>
         {ip !== null && (
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, marginLeft: 8 }}>
             <span style={{ color: tier.color, fontSize: 15, fontWeight: 800, fontFamily: T.font }}>{fp(ip)}</span>
@@ -229,7 +229,7 @@ function AppShell() {
             {tab === 'earnings'    && 'Real earnings data from backend'}
             {tab === 'alerts'      && `${alerts.length} events — real-time via Supabase`}
             {tab === 'ai'          && 'Claude-powered advice based on your live data'}
-            {tab === 'plan'        && 'Your AmpX Cloud plan'}
+            {tab === 'plan'        && 'Your Hearth Cloud plan'}
             {tab === 'help'        && 'Setup guides and FAQs'}
             {tab === 'settings'    && 'Your account settings — saved to Supabase'}
           </div>

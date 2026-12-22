@@ -1,26 +1,26 @@
-"""AmpX Cloud sync: off by default, safe addresses only, snapshot body, and how it follows the server."""
+"""Hearth Cloud sync: off by default, safe addresses only, snapshot body, and how it follows the server."""
 
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.ampx import cloud_feature as c
-from custom_components.ampx.const import DEFAULTS, DOMAIN
-from custom_components.ampx.migrate import SCHEMA
+from custom_components.hearth import cloud_feature as c
+from custom_components.hearth.const import DEFAULTS, DOMAIN
+from custom_components.hearth.migrate import SCHEMA
 
 from .home import HOME
 
 URL = "https://cloud.example.com/api/sync"
-TOKEN = "ampx_" + "x" * 40
+TOKEN = "hearth_" + "x" * 40
 
 
 def test_sync_url_accepts_https_and_local_http_only():
     assert c.sync_url("https://cloud.example.com") == URL
     assert c.sync_url("https://cloud.example.com/") == URL
     assert c.sync_url("https://cloud.example.com/api/sync") == URL
-    assert c.sync_url("https://Cloud.Example.com:8443/ampx") == "https://cloud.example.com:8443/ampx/api/sync"
+    assert c.sync_url("https://Cloud.Example.com:8443/hearth") == "https://cloud.example.com:8443/hearth/api/sync"
     assert c.sync_url("http://192.168.1.20:8000") == "http://192.168.1.20:8000/api/sync"
     assert c.sync_url("http://localhost:8000") == "http://localhost:8000/api/sync"
-    assert c.sync_url("http://ampx.local") == "http://ampx.local/api/sync"
+    assert c.sync_url("http://hearth.local") == "http://hearth.local/api/sync"
     assert c.sync_url("http://cloud.example.com") is None
     assert c.sync_url("http://8.8.8.8") is None
     assert c.sync_url("ftp://cloud.example.com") is None
@@ -53,7 +53,7 @@ async def _setup(hass: HomeAssistant, **opts):
     hass.states.async_set(HOME["studio_pv"], "4", {"unit_of_measurement": "kW"})
     hass.states.async_set(HOME["studio_grid"], "-1", {"unit_of_measurement": "kW"})
     hass.states.async_set(HOME["studio_battery"], "1", {"unit_of_measurement": "kW"})
-    entry = MockConfigEntry(domain=DOMAIN, title="AmpX", data={"schema": SCHEMA},
+    entry = MockConfigEntry(domain=DOMAIN, title="Hearth", data={"schema": SCHEMA},
                             options={**DEFAULTS, **HOME, **opts})
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)

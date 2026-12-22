@@ -3,9 +3,9 @@
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.ampx import ladder
-from custom_components.ampx.const import DEFAULTS, DOMAIN
-from custom_components.ampx.migrate import SCHEMA
+from custom_components.hearth import ladder
+from custom_components.hearth.const import DEFAULTS, DOMAIN
+from custom_components.hearth.migrate import SCHEMA
 
 from .home import HOME
 
@@ -35,7 +35,7 @@ async def _setup(hass: HomeAssistant, **opts):
     hass.states.async_set(HOME["battery_soc"], "80", {"unit_of_measurement": "%"})
     hass.states.async_set(HOME["dispatch_mode"], ladder.NORMAL)
     hass.states.async_set("switch.pool_pump", "off")
-    entry = MockConfigEntry(domain=DOMAIN, title="AmpX", data={"schema": SCHEMA}, options={
+    entry = MockConfigEntry(domain=DOMAIN, title="Hearth", data={"schema": SCHEMA}, options={
         **DEFAULTS, **HOME, "observe_only": False, "house_off_grid": False,
         "price_buy_entity": BUY, "price_sell_entity": SELL, "export_limit_entity": LIMIT, **opts})
     entry.add_to_hass(hass)

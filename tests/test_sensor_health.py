@@ -2,8 +2,8 @@
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace as NS
 
-from custom_components.ampx import sensor_health as sh
-from custom_components.ampx.const import CONF_SOC, CONF_ST_BATT, CONF_ST_GRID, CONF_ST_PV
+from custom_components.hearth import sensor_health as sh
+from custom_components.hearth.const import CONF_SOC, CONF_ST_BATT, CONF_ST_GRID, CONF_ST_PV
 
 NOW = datetime(2026, 12, 22, 12, 0, tzinfo=UTC)
 

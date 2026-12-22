@@ -1,38 +1,38 @@
-"""Every panel command answers cleanly, with and without AmpX loaded, and refuses bad input."""
+"""Every panel command answers cleanly, with and without Hearth loaded, and refuses bad input."""
 
 import pytest
 from homeassistant.core import HomeAssistant
 
-from custom_components.ampx.const import DOMAIN
+from custom_components.hearth.const import DOMAIN
 
 from .test_panel_api import _setup
 
 READS = [
-    {"type": "ampx/overview"},
-    {"type": "ampx/price_rules"},
-    {"type": "ampx/ui_get"},
-    {"type": "ampx/analysis", "period": "week"},
-    {"type": "ampx/orb"},
-    {"type": "ampx/readiness"},
-    {"type": "ampx/evidence"},
-    {"type": "ampx/history", "days": 30},
-    {"type": "ampx/guard"},
-    {"type": "ampx/ev_timer", "action": "status"},
-    {"type": "ampx/car", "odometer": "sensor.odo", "soc": "sensor.soc"},
+    {"type": "hearth/overview"},
+    {"type": "hearth/price_rules"},
+    {"type": "hearth/ui_get"},
+    {"type": "hearth/analysis", "period": "week"},
+    {"type": "hearth/orb"},
+    {"type": "hearth/readiness"},
+    {"type": "hearth/evidence"},
+    {"type": "hearth/history", "days": 30},
+    {"type": "hearth/guard"},
+    {"type": "hearth/ev_timer", "action": "status"},
+    {"type": "hearth/car", "odometer": "sensor.odo", "soc": "sensor.soc"},
 ]
 WRITES = [
-    {"type": "ampx/memory_add", "text": "bins go out Tuesday"},
-    {"type": "ampx/hush", "minutes": 0},
-    {"type": "ampx/cancel", "kind": "reminder", "target": "none"},
-    {"type": "ampx/ui_set", "tile": "flow", "settings": {"pv": "sensor.pv"}},
-    {"type": "ampx/guard_set", "hold": False},
+    {"type": "hearth/memory_add", "text": "bins go out Tuesday"},
+    {"type": "hearth/hush", "minutes": 0},
+    {"type": "hearth/cancel", "kind": "reminder", "target": "none"},
+    {"type": "hearth/ui_set", "tile": "flow", "settings": {"pv": "sensor.pv"}},
+    {"type": "hearth/guard_set", "hold": False},
 ]
 BAD = [
-    {"type": "ampx/set_options", "options": {"not_an_option": 1}},
-    {"type": "ampx/plans_save", "plans": [{"id": "x"}]},
-    {"type": "ampx/upload", "kind": "ev", "data": "###"},
-    {"type": "ampx/upload", "kind": "ev", "data": "aGVsbG8="},
-    {"type": "ampx/hush", "minutes": -1},
+    {"type": "hearth/set_options", "options": {"not_an_option": 1}},
+    {"type": "hearth/plans_save", "plans": [{"id": "x"}]},
+    {"type": "hearth/upload", "kind": "ev", "data": "###"},
+    {"type": "hearth/upload", "kind": "ev", "data": "aGVsbG8="},
+    {"type": "hearth/hush", "minutes": -1},
 ]
 
 
@@ -49,7 +49,7 @@ async def test_command_answers_when_loaded(hass: HomeAssistant, hass_ws_client, 
     assert reply["id"] == 1 and (reply["success"] or reply["error"]["code"] in {"failed", "invalid", "not_found", "no_history"}), reply
 
 
-@pytest.mark.parametrize("msg,schema", [({"type": "ampx/guard"}, "guard"), ({"type": "ampx/readiness"}, "readiness")], ids=["guard", "readiness"])
+@pytest.mark.parametrize("msg,schema", [({"type": "hearth/guard"}, "guard"), ({"type": "hearth/readiness"}, "readiness")], ids=["guard", "readiness"])
 async def test_reply_matches_its_contract(hass: HomeAssistant, hass_ws_client, msg, schema):
     from .contract_guard import check
     await _setup(hass)
@@ -65,7 +65,7 @@ async def test_bad_input_is_refused_not_crashed(hass: HomeAssistant, hass_ws_cli
     assert reply["success"] is False
 
 
-@pytest.mark.parametrize("msg", [m for m in READS + WRITES if m["type"] not in {"ampx/hush", "ampx/cancel"}], ids=lambda m: m["type"] + m.get("action", ""))
+@pytest.mark.parametrize("msg", [m for m in READS + WRITES if m["type"] not in {"hearth/hush", "hearth/cancel"}], ids=lambda m: m["type"] + m.get("action", ""))
 async def test_command_says_not_loaded_when_amp_x_is_off(hass: HomeAssistant, hass_ws_client, msg):
     assert DOMAIN not in hass.data or not hass.data[DOMAIN]
     from homeassistant.setup import async_setup_component
@@ -77,7 +77,7 @@ async def test_command_says_not_loaded_when_amp_x_is_off(hass: HomeAssistant, ha
 
 async def test_evidence_reports_all_four_parts(hass: HomeAssistant, hass_ws_client):
     await _setup(hass)
-    reply = await _ask(hass_ws_client, hass, {"type": "ampx/evidence"})
+    reply = await _ask(hass_ws_client, hass, {"type": "hearth/evidence"})
     assert reply["success"]
     out = reply["result"]
     assert {"calibration", "compare", "forecast", "hindsight", "recent_days"} <= set(out)

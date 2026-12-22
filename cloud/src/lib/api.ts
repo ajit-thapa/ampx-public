@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from './supabase';
 
-// Calls the AmpX Cloud backend with the signed-in user's Supabase access token.
+// Calls the Hearth Cloud backend with the signed-in user's Supabase access token.
 export async function apiFetch(path: string, init: RequestInit = {}, base = ''): Promise<Response> {
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;

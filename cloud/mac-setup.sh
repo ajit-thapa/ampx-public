@@ -1,11 +1,11 @@
 #!/bin/bash
-# AmpX Mac Mini Setup — local backend + Cloudflare Tunnel
+# Hearth Mac Mini Setup — local backend + Cloudflare Tunnel
 # Run once on your Mac Mini: bash mac-setup.sh
 
 set -e
 GREEN='\033[0;32m'; YELLOW='\033[1;33m'; NC='\033[0m'
 
-echo -e "${GREEN}=== AmpX Mac Mini Setup ===${NC}"
+echo -e "${GREEN}=== Hearth Mac Mini Setup ===${NC}"
 
 # ── 1. Check Python ────────────────────────────────────────────
 if ! command -v python3 &>/dev/null; then
@@ -64,7 +64,7 @@ echo -e "${GREEN}✓ cloudflared $(cloudflared --version)${NC}"
 
 # ── 6. Install launchd service (auto-start on login) ─────────
 PLIST_DIR="$HOME/Library/LaunchAgents"
-PLIST="$PLIST_DIR/com.ampx-cloud.backend.plist"
+PLIST="$PLIST_DIR/com.hearth-cloud.backend.plist"
 mkdir -p "$PLIST_DIR"
 
 VENV_PYTHON="$VENV_DIR/bin/python"
@@ -74,7 +74,7 @@ cat > "$PLIST" << EOF
 <plist version="1.0">
 <dict>
   <key>Label</key>
-  <string>com.ampx-cloud.backend</string>
+  <string>com.hearth-cloud.backend</string>
   <key>ProgramArguments</key>
   <array>
     <string>$VENV_PYTHON</string>
@@ -94,9 +94,9 @@ cat > "$PLIST" << EOF
     <string>$VENV_DIR/bin:/usr/local/bin:/usr/bin:/bin:/opt/homebrew/bin</string>
   </dict>
   <key>StandardOutPath</key>
-  <string>$HOME/.ampx-cloud/backend.log</string>
+  <string>$HOME/.hearth-cloud/backend.log</string>
   <key>StandardErrorPath</key>
-  <string>$HOME/.ampx-cloud/backend.error.log</string>
+  <string>$HOME/.hearth-cloud/backend.error.log</string>
   <key>RunAtLoad</key>
   <true/>
   <key>KeepAlive</key>
@@ -105,10 +105,10 @@ cat > "$PLIST" << EOF
 </plist>
 EOF
 
-mkdir -p "$HOME/.ampx-cloud"
+mkdir -p "$HOME/.hearth-cloud"
 launchctl unload "$PLIST" 2>/dev/null || true
 launchctl load "$PLIST"
-echo -e "${GREEN}✓ AmpX backend service installed (auto-starts on login)${NC}"
+echo -e "${GREEN}✓ Hearth backend service installed (auto-starts on login)${NC}"
 
 # ── 7. Get Mac Mini local IP ──────────────────────────────────
 LOCAL_IP=$(ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null || echo "unknown")

@@ -3,7 +3,7 @@
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
 
-from custom_components.ampx import ai_providers
+from custom_components.hearth import ai_providers
 
 from .test_gateway import _setup
 

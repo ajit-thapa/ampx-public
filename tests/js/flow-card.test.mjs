@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import fs from "node:fs";
 
-const FRONT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../custom_components/ampx/frontend");
+const FRONT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../custom_components/hearth/frontend");
 const S = (v, u = "kW") => ({ state: String(v), attributes: { unit_of_measurement: u } });
 const hass = (pv, grid, b, l, soc, ev) => ({ states: { "sensor.pv": S(pv), "sensor.grid": S(grid), "sensor.b": S(b), "sensor.l": S(l), "sensor.soc": S(soc, "%"), "sensor.ev": S(ev), "sensor.house_load_excl_ev": S(l) }, themes: { darkMode: false }, callWS: async () => ({}) });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -14,8 +14,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 test("flow card patches in place and rebuilds on a change of shape", async () => {
   const dom = new JSDOM("<!doctype html><body></body>", { runScripts: "outside-only", pretendToBeVisual: true });
   const w = dom.window;
-  w.eval(fs.readFileSync(path.join(FRONT, "ampx-flow-card.js"), "utf8"));
-  const el = w.document.createElement("ampx-flow-card");
+  w.eval(fs.readFileSync(path.join(FRONT, "hearth-flow-card.js"), "utf8"));
+  const el = w.document.createElement("hearth-flow-card");
   w.document.body.append(el);
   el.setConfig({ pv: "sensor.pv", grid: "sensor.grid", battery: "sensor.b", load: "sensor.l", soc: "sensor.soc", ev_power: "sensor.ev", style: "classic" });
   el.hass = hass(4.2, -1.4, 1.1, 2.0, 62, 0);
@@ -36,8 +36,8 @@ test("flow card patches in place and rebuilds on a change of shape", async () =>
 test("a load sensor that leaves the car out is the home as it stands", async () => {
   const dom = new JSDOM("<!doctype html><body></body>", { runScripts: "outside-only", pretendToBeVisual: true });
   const w = dom.window;
-  w.eval(fs.readFileSync(path.join(FRONT, "ampx-flow-card.js"), "utf8"));
-  const el = w.document.createElement("ampx-flow-card");
+  w.eval(fs.readFileSync(path.join(FRONT, "hearth-flow-card.js"), "utf8"));
+  const el = w.document.createElement("hearth-flow-card");
   w.document.body.append(el);
   el.setConfig({ pv: "sensor.pv", grid: "sensor.grid", battery: "sensor.b", load: "sensor.house_load_excl_ev", ev_power: "sensor.ev", style: "classic" });
   el.hass = hass(0, 5.0, 0, 1.5, 50, 3.5);
@@ -48,8 +48,8 @@ test("a load sensor that leaves the car out is the home as it stands", async () 
 test("the orbs are the default picture; shell and classic stay available", async () => {
   const dom = new JSDOM("<!doctype html><body></body>", { runScripts: "outside-only", pretendToBeVisual: true });
   const w = dom.window;
-  w.eval(fs.readFileSync(path.join(FRONT, "ampx-flow-card.js"), "utf8"));
-  const mk = (cfg) => { const el = w.document.createElement("ampx-flow-card"); w.document.body.append(el); el.setConfig({ pv: "sensor.pv", grid: "sensor.grid", battery: "sensor.b", load: "sensor.l", soc: "sensor.soc", ev_power: "sensor.ev", ...cfg }); el.hass = hass(4.2, -1.4, 1.1, 2.0, 62, 0); return el; };
+  w.eval(fs.readFileSync(path.join(FRONT, "hearth-flow-card.js"), "utf8"));
+  const mk = (cfg) => { const el = w.document.createElement("hearth-flow-card"); w.document.body.append(el); el.setConfig({ pv: "sensor.pv", grid: "sensor.grid", battery: "sensor.b", load: "sensor.l", soc: "sensor.soc", ev_power: "sensor.ev", ...cfg }); el.hass = hass(4.2, -1.4, 1.1, 2.0, 62, 0); return el; };
   const a = mk({ side: true }), b = mk({ style: "classic" }), o = mk({}), sh = mk({ style: "shell" });
   await wait(30);
   assert.ok(a.shadowRoot.querySelector("canvas.neural"), "neural canvas");
@@ -66,8 +66,8 @@ test("the orbs are the default picture; shell and classic stay available", async
 test("power readings: W and kW sensors, inverted battery, home with and without the car", async () => {
   const dom = new JSDOM("<!doctype html><body></body>", { runScripts: "outside-only", pretendToBeVisual: true });
   const w = dom.window;
-  w.eval(fs.readFileSync(path.join(FRONT, "ampx-flow-card.js"), "utf8"));
-  const mk = (cfg, states) => { const el = w.document.createElement("ampx-flow-card"); w.document.body.append(el); el.setConfig({ pv: "sensor.pv", grid: "sensor.grid", battery: "sensor.b", load: "sensor.l", ev_power: "sensor.ev", style: "classic", ...cfg }); el.hass = { states, themes: { darkMode: false }, callWS: async () => ({}) }; return el; };
+  w.eval(fs.readFileSync(path.join(FRONT, "hearth-flow-card.js"), "utf8"));
+  const mk = (cfg, states) => { const el = w.document.createElement("hearth-flow-card"); w.document.body.append(el); el.setConfig({ pv: "sensor.pv", grid: "sensor.grid", battery: "sensor.b", load: "sensor.l", ev_power: "sensor.ev", style: "classic", ...cfg }); el.hass = { states, themes: { darkMode: false }, callWS: async () => ({}) }; return el; };
   const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} vs ${b}`);
   const base = { "sensor.pv": S(0), "sensor.grid": S(0), "sensor.l": S(2), "sensor.ev": S(0) };
   near(mk({}, { ...base, "sensor.b": S(8000, "W") })._flows().batt, 8);

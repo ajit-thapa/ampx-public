@@ -6,19 +6,19 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import fs from "node:fs";
 
-const FRONT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../custom_components/ampx/frontend");
+const FRONT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../custom_components/hearth/frontend");
 
 
 const boot = async () => {
-  const dom = new JSDOM("<!doctype html><body></body>", { url: "http://ha.local/ampx", pretendToBeVisual: true, runScripts: "outside-only" });
+  const dom = new JSDOM("<!doctype html><body></body>", { url: "http://ha.local/hearth", pretendToBeVisual: true, runScripts: "outside-only" });
   const w = dom.window;
   w.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
   w.ResizeObserver = class { observe() {} disconnect() {} unobserve() {} };
   w.IntersectionObserver = class { observe() {} disconnect() {} unobserve() {} };
   w.requestAnimationFrame = (f) => setTimeout(f, 0);
   w.HTMLElement.prototype.animate = () => ({ cancel() {}, finished: Promise.resolve() });
-  w.eval(fs.readFileSync(path.join(FRONT, "ampx-home.js"), "utf8").replace(/import\.meta\.url/g, `"http://ha.local/ampx_static/ampx-home.js"`));
-  const el = w.document.createElement("ampx-home");
+  w.eval(fs.readFileSync(path.join(FRONT, "hearth-home.js"), "utf8").replace(/import\.meta\.url/g, `"http://ha.local/hearth_static/hearth-home.js"`));
+  const el = w.document.createElement("hearth-home");
   w.document.body.append(el);
   el.setConfig({ title: "x", load_font: false });
   el.hass = { states: { "weather.home": { entity_id: "weather.home", state: "sunny", attributes: { temperature: 24.4 } } }, config: { unit_system: { length: "km", temperature: "°C" }, location_name: "x", time_zone: "Australia/Sydney" }, user: { id: "u", name: "x", is_admin: true }, language: "en", locale: { language: "en", number_format: "language", time_format: "language" }, themes: { darkMode: false }, areas: {}, devices: {}, entities: {}, connected: true, callWS: async () => ({}), callService: async () => ({}), connection: { subscribeMessage: async () => () => {}, subscribeEvents: async () => () => {} }, formatEntityState: (s) => s.state, formatEntityAttributeValue: (_s, a) => String(a) };
@@ -76,7 +76,7 @@ test("top bar has one menu, no repeated title, and its items work", async () => 
 });
 
 test("page titles under the tabs are visually hidden, kept for screen readers", async () => {
-  const src = fs.readFileSync(path.join(FRONT, "ampx-home.js"), "utf8");
+  const src = fs.readFileSync(path.join(FRONT, "hearth-home.js"), "utf8");
   for (const id of ["energy .ax-ehead", "weather>", "car>", "bins>"]) assert.ok(src.includes(`#${id}`) || src.includes(`#${id.replace(">", "")}>.page-title`), id);
   assert.match(src, /clip:rect\(0 0 0 0\)/);
 });

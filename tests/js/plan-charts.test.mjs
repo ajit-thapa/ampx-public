@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import fs from "node:fs";
 
-const FRONT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../custom_components/ampx/frontend");
+const FRONT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../custom_components/hearth/frontend");
 
 function rows() {
   const out = [], t0 = Date.UTC(2026, 11, 22, 8, 0);
@@ -19,11 +19,11 @@ function rows() {
 }
 
 test("price strip and clock draw from the plan rows and the clock hand follows the scrubber", () => {
-  const dom = new JSDOM("<!doctype html><body></body>", { url: "http://ha.local/ampx", pretendToBeVisual: true, runScripts: "outside-only" });
+  const dom = new JSDOM("<!doctype html><body></body>", { url: "http://ha.local/hearth", pretendToBeVisual: true, runScripts: "outside-only" });
   const w = dom.window;
   w.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
-  w.eval(fs.readFileSync(path.join(FRONT, "ampx-studio.js"), "utf8").replace(/import\.meta\.url/g, `"http://ha.local/ampx_static/ampx-studio.js"`));
-  const el = w.document.createElement("ampx-studio");
+  w.eval(fs.readFileSync(path.join(FRONT, "hearth-studio.js"), "utf8").replace(/import\.meta\.url/g, `"http://ha.local/hearth_static/hearth-studio.js"`));
+  const el = w.document.createElement("hearth-studio");
   el._data = { plan: { rows: rows() }, control: {} };
   el._hass = { states: {} };
   el._pf = () => ({ names: {}, photos: {} });
@@ -48,20 +48,20 @@ test("price strip and clock draw from the plan rows and the clock hand follows t
 });
 
 test("a short plan draws no clock", () => {
-  const dom = new JSDOM("<!doctype html><body></body>", { url: "http://ha.local/ampx", runScripts: "outside-only" });
+  const dom = new JSDOM("<!doctype html><body></body>", { url: "http://ha.local/hearth", runScripts: "outside-only" });
   const w = dom.window;
-  w.eval(fs.readFileSync(path.join(FRONT, "ampx-studio.js"), "utf8").replace(/import\.meta\.url/g, `"http://ha.local/x.js"`));
-  const el = w.document.createElement("ampx-studio");
+  w.eval(fs.readFileSync(path.join(FRONT, "hearth-studio.js"), "utf8").replace(/import\.meta\.url/g, `"http://ha.local/x.js"`));
+  const el = w.document.createElement("hearth-studio");
   el._data = { plan: { rows: rows().slice(0, 10) } };
   assert.equal(el._clockCard(), "");
   w.close();
 });
 
 test("week-vs-week scorecard shows price per kWh and says which way is better", () => {
-  const dom = new JSDOM("<!doctype html><body></body>", { url: "http://ha.local/ampx", runScripts: "outside-only" });
+  const dom = new JSDOM("<!doctype html><body></body>", { url: "http://ha.local/hearth", runScripts: "outside-only" });
   const w = dom.window;
-  w.eval(fs.readFileSync(path.join(FRONT, "ampx-studio.js"), "utf8").replace(/import\.meta\.url/g, `"http://ha.local/x.js"`));
-  const el = w.document.createElement("ampx-studio");
+  w.eval(fs.readFileSync(path.join(FRONT, "hearth-studio.js"), "utf8").replace(/import\.meta\.url/g, `"http://ha.local/x.js"`));
+  const el = w.document.createElement("hearth-studio");
   assert.match(el._scoreCard(), /Loading/);
   el._score = { now: { import: 60, import_cost: 12, savings: 9 }, prev: { import: 80, import_cost: 20, savings: 7 } };
   const html = el._scoreCard();
@@ -74,14 +74,14 @@ test("week-vs-week scorecard shows price per kWh and says which way is better", 
 });
 
 test("evidence card shows calibration, plan-vs-metered and forecast score, and escapes text", () => {
-  const dom = new JSDOM("<!doctype html><body></body>", { url: "http://ha.local/ampx", pretendToBeVisual: true, runScripts: "outside-only" });
+  const dom = new JSDOM("<!doctype html><body></body>", { url: "http://ha.local/hearth", pretendToBeVisual: true, runScripts: "outside-only" });
   const w = dom.window;
   w.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
-  w.eval(fs.readFileSync(path.join(FRONT, "ampx-studio.js"), "utf8").replace(/import\.meta\.url/g, `"http://ha.local/ampx_static/ampx-studio.js"`));
-  const el = w.document.createElement("ampx-studio");
+  w.eval(fs.readFileSync(path.join(FRONT, "hearth-studio.js"), "utf8").replace(/import\.meta\.url/g, `"http://ha.local/hearth_static/hearth-studio.js"`));
+  const el = w.document.createElement("hearth-studio");
   assert.match(el._evidenceCard(), /Loading/);
   el._evid = { calibration: { confidence: "high", apply: true, capacity_kwh: 48.9, efficiency_pct: 90.1, configured_kwh: 50, configured_eff_pct: 90, reason: "<b>x</b>" },
-    compare: { days: 12, saving_c_per_day: 85, ampx_days: 5, other_days: 7, ampx_saving_c_per_day: 120, other_saving_c_per_day: 60 },
+    compare: { days: 12, saving_c_per_day: 85, hearth_days: 5, other_days: 7, hearth_saving_c_per_day: 120, other_saving_c_per_day: 60 },
     hindsight: { days: 9, avg_gap_c_per_day: 40 }, forecast: { primary: { mape_pct: 18.2, bias: 0.93, days: 9 } } };
   const html = el._evidenceCard();
   assert.match(html, /<details>/, "collapsed by default so the page stays calm");
@@ -95,11 +95,11 @@ test("evidence card shows calibration, plan-vs-metered and forecast score, and e
 });
 
 test("sun and house strip appears when the plan has solar, on the same card", () => {
-  const dom = new JSDOM("<!doctype html><body></body>", { url: "http://ha.local/ampx", pretendToBeVisual: true, runScripts: "outside-only" });
+  const dom = new JSDOM("<!doctype html><body></body>", { url: "http://ha.local/hearth", pretendToBeVisual: true, runScripts: "outside-only" });
   const w = dom.window;
   w.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
-  w.eval(fs.readFileSync(path.join(FRONT, "ampx-studio.js"), "utf8").replace(/import\.meta\.url/g, `"http://ha.local/ampx_static/ampx-studio.js"`));
-  const el = w.document.createElement("ampx-studio");
+  w.eval(fs.readFileSync(path.join(FRONT, "hearth-studio.js"), "utf8").replace(/import\.meta\.url/g, `"http://ha.local/hearth_static/hearth-studio.js"`));
+  const el = w.document.createElement("hearth-studio");
   const r = rows().map((x, i) => ({ ...x, pv: i % 48 > 10 && i % 48 < 30 ? 2.5 : 0 }));
   el._data = { plan: { rows: r }, control: {} };
   el._hass = { states: {} };

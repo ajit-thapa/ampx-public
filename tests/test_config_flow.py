@@ -7,11 +7,11 @@ selector type (so the UI still renders an entity picker)."""
 
 import voluptuous as vol
 
-from custom_components.ampx import config_flow as cf
+from custom_components.hearth import config_flow as cf
 
 
 def test_optional_entity_accepts_empty_string():
-    from custom_components.ampx.const import CONF_MODE, CONF_SOC
+    from custom_components.hearth.const import CONF_MODE, CONF_SOC
 
     # Untouched entity fields can come back as ""; this must validate, in a folded group too.
     out = cf.section_schema("studio", {})({CONF_SOC: ""})
@@ -37,8 +37,8 @@ def test_mute_push_option_validates():
     """Regression: the panel's mute_push validator was a bare list and raised TypeError."""
     import pytest
 
-    from custom_components.ampx.const import CONF_MUTE_PUSH
-    from custom_components.ampx.websocket import CONTROL_OPTIONS
+    from custom_components.hearth.const import CONF_MUTE_PUSH
+    from custom_components.hearth.websocket import CONTROL_OPTIONS
 
     assert CONTROL_OPTIONS[CONF_MUTE_PUSH](["autopilot", "health"]) == ["autopilot", "health"]
     with pytest.raises(vol.Invalid):

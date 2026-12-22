@@ -1,4 +1,4 @@
--- Home Assistant installs linked to an AmpX Cloud account. The integration authenticates with a
+-- Home Assistant installs linked to an Hearth Cloud account. The integration authenticates with a
 -- per-home token; only its SHA-256 hash is stored. Rows are created and removed by the backend.
 
 create table if not exists public.homes (

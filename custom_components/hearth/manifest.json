@@ -1,0 +1,29 @@
+{
+  "domain": "hearth",
+  "name": "Hearth",
+  "after_dependencies": [
+    "ai_task",
+    "assist_pipeline",
+    "assist_satellite",
+    "conversation",
+    "frontend",
+    "http",
+    "intent",
+    "panel_custom",
+    "recorder",
+    "tts"
+  ],
+  "codeowners": [
+    "@ajit-thapa"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "websocket_api"
+  ],
+  "documentation": "https://github.com/ajit-thapa/hearth-public",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/ajit-thapa/hearth-public/issues",
+  "requirements": [],
+  "version": "0.86.0"
+}

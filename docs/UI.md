@@ -1,4 +1,4 @@
-# AmpX — UI reference
+# Hearth — UI reference
 
 How the dashboard is put together: the two frontend elements, the design system, every tab, and the shared components. Companion to `CLAUDE.md` (architecture) and `CHANGELOG.md`.
 
@@ -6,14 +6,14 @@ How the dashboard is put together: the two frontend elements, the design system,
 
 ## 1. What renders where
 
-Two custom elements, both served by the AmpX Home Assistant integration from `custom_components/ampx/frontend/` and cache-busted by `FRONTEND_VERSION` (`__init__.py`).
+Two custom elements, both served by the Hearth Home Assistant integration from `custom_components/hearth/frontend/` and cache-busted by `FRONTEND_VERSION` (`__init__.py`).
 
 | Element | File | Used as |
 |---|---|---|
-| `ampx-home` | `frontend/ampx-home.js` (~3.8k lines) | The full-screen **Hearth** panel: tabs, rooms, settings hub, orb AI, all views |
-| `ampx-flow-card` | `frontend/ampx-flow-card.js` | The **energy flow** card — standalone Lovelace card *and* embedded inside the panel's Energy tab (slotted side gauges) |
+| `hearth-home` | `frontend/hearth-home.js` (~3.8k lines) | The full-screen **Hearth** panel: tabs, rooms, settings hub, orb AI, all views |
+| `hearth-flow-card` | `frontend/hearth-flow-card.js` | The **energy flow** card — standalone Lovelace card *and* embedded inside the panel's Energy tab (slotted side gauges) |
 
-Both read live state from `hass`; the panel also pulls a consolidated snapshot via the `ampx/overview` WebSocket command (backend `websocket.py`).
+Both read live state from `hass`; the panel also pulls a consolidated snapshot via the `hearth/overview` WebSocket command (backend `websocket.py`).
 
 ---
 
@@ -41,13 +41,13 @@ Both read live state from `hass`; the panel also pulls a consolidated snapshot v
 
 ---
 
-## 3. Panel tabs (`ampx-home`)
+## 3. Panel tabs (`hearth-home`)
 
 Top nav is a scrollable pill row; tabs are shown/hidden by `tabVisible()` (a tab appears when its entities are configured). Registry: `pages` / `tabNames`.
 
 | Tab | Key | Contents |
 |---|---|---|
-| **Home** | `home` | HoEnX summary, live power, price/mode, alerts, **How AmpX decides** (who is in charge, last decision and reason, next move, rule ladder), rooms strip, orb AI, first-run **setup card** (until core sensors set) |
+| **Home** | `home` | HoEnX summary, live power, price/mode, alerts, **How Hearth decides** (who is in charge, last decision and reason, next move, rule ladder), rooms strip, orb AI, first-run **setup card** (until core sensors set) |
 | **Energy** | `energy` | Energy flow card (star layout), solar block, plan card (with **Approve**), **Your house's needs** (directly under the energy flow; use by outdoor temperature with a now-marker, 5/15/25/35 °C scenarios and a data table; shows "N of 14 days collected" until enough history), **Engine readiness** (read-only: telemetry days, load error, backtest weeks, MPC vs rules, SoC floor), bill, and a collapsible **Forecast & history** (folded on phones). Appliance **spike** line ("looks like the kettle just turned on") |
 | **Weather** | `weather` | Hero (condition, °C, wind km/h), hourly + daily forecast, wind/compass, humidity |
 | **Bins** | `bins` | Collection schedule per bin; Hearth waste note (landfill/recycle tip) in the empty slot |
@@ -65,7 +65,7 @@ Offline entities grey out in tiles; a stale sensor (no update 6h+) gets a "stale
 
 ## 4. Shared components
 
-- **Energy flow card** (`ampx-flow-card`): star layout — home in centre, solar/grid/battery/car nodes around it, animated dots travelling each link in the real direction; side gauges for battery + EV SoC. (The dot-cloud and home-centre redesigns were tried and rolled back; star layout is current.)
+- **Energy flow card** (`hearth-flow-card`): star layout — home in centre, solar/grid/battery/car nodes around it, animated dots travelling each link in the real direction; side gauges for battery + EV SoC. (The dot-cloud and home-centre redesigns were tried and rolled back; star layout is current.)
 - **Settings hub** (`openHub`): one dialog, categories in a left nav. A **red dot** marks a category whose entity is missing/unavailable. **Export / Import** buttons back up all options + tile prefs to JSON and restore them. Reuses the per-field entity pickers with live status.
 - **Orb AI**: the ambient "vibe" orb; taps surface AI advice (via the gateway → conversation agent → rules fallback). Writes bins waste notes.
 - **Alerts**: snoozable cards (low SoC, off-window import/feed-in, bill-over-budget), collapsible summary on Home.
@@ -80,7 +80,7 @@ One hub drives everything. Categories (from `optGroups`), each a set of entity/n
 
 HoEnX · Weather · Solar · today · Price now · Home battery · EV · Charge · Internet · Car · Energy flow · Energy alerts · Plan, bill & history · Bins · Orb vibe · Live power · Today's counters · EV & charger · Solar forecast · Tariff & bill · Control & limits.
 
-Values persist to the integration options (`ampx/set_options`); tile prefs via `ampx/ui_set`. Theme + layout remembered per device. No per-widget gears — settings live only in the hub (top-bar gear).
+Values persist to the integration options (`hearth/set_options`); tile prefs via `hearth/ui_set`. Theme + layout remembered per device. No per-widget gears — settings live only in the hub (top-bar gear).
 
 ---
 
@@ -90,4 +90,4 @@ Frontend ships via HACS from `main`; `FRONTEND_VERSION` (kept in step with `mani
 
 ## Trends (0.51.3)
 
-Energy > Analysis > Trends: year picker, monthly spend, energy use, net zero, solar utilisation, effective grid price. Gas and electricity bills come from the sensors listed under Bills in options (`ampx/bills`).
+Energy > Analysis > Trends: year picker, monthly spend, energy use, net zero, solar utilisation, effective grid price. Gas and electricity bills come from the sensors listed under Bills in options (`hearth/bills`).

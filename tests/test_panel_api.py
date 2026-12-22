@@ -6,8 +6,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_mock_service
 
-from custom_components.ampx import ladder
-from custom_components.ampx.const import DEFAULTS, DOMAIN
+from custom_components.hearth import ladder
+from custom_components.hearth.const import DEFAULTS, DOMAIN
 
 from .home import HOME
 
@@ -16,7 +16,7 @@ async def _setup(hass: HomeAssistant, **opts):
     async_mock_service(hass, "notify", "send_message")
     for domain, svc in (("number", "set_value"), ("select", "select_option"), ("button", "press")):
         async_mock_service(hass, domain, svc)
-    entry = MockConfigEntry(domain=DOMAIN, title="AmpX", data={}, options={**DEFAULTS, **HOME, **opts})
+    entry = MockConfigEntry(domain=DOMAIN, title="Hearth", data={}, options={**DEFAULTS, **HOME, **opts})
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
@@ -27,7 +27,7 @@ async def test_overview_carries_engine_observe_and_journal(hass: HomeAssistant, 
     brain = await _setup(hass, decision_engine="inverter")
     brain.journal.add(ladder.HOUSE_RULE, ladder.STOP_DISCHARGE, "the house needs it")
     ws = await hass_ws_client(hass)
-    await ws.send_json({"id": 1, "type": "ampx/overview"})
+    await ws.send_json({"id": 1, "type": "hearth/overview"})
     result = (await ws.receive_json())["result"]
     assert result["control"]["decision_engine"] == "inverter" and result["control"]["observe"] is False
     assert result["journal"][0]["rule"] == ladder.HOUSE_RULE and result["journal"][0]["reason"] == "the house needs it"
@@ -36,11 +36,11 @@ async def test_overview_carries_engine_observe_and_journal(hass: HomeAssistant, 
 async def test_panel_may_switch_observe_mode_and_clear_sealion_windows(hass: HomeAssistant, hass_ws_client):
     await _setup(hass)
     ws = await hass_ws_client(hass)
-    await ws.send_json({"id": 1, "type": "ampx/set_options", "options": {"observe_only": "yes"}})
+    await ws.send_json({"id": 1, "type": "hearth/set_options", "options": {"observe_only": "yes"}})
     assert not (await ws.receive_json())["success"]
-    await ws.send_json({"id": 2, "type": "ampx/set_options", "options": {"sl7_window": "ten to two"}})
+    await ws.send_json({"id": 2, "type": "hearth/set_options", "options": {"sl7_window": "ten to two"}})
     assert not (await ws.receive_json())["success"]
-    await ws.send_json({"id": 3, "type": "ampx/set_options", "options": {"observe_only": True, "sl7_window": "", "sl7_peak": "14-21"}})
+    await ws.send_json({"id": 3, "type": "hearth/set_options", "options": {"observe_only": True, "sl7_window": "", "sl7_peak": "14-21"}})
     assert (await ws.receive_json())["success"]
     await hass.async_block_till_done()
     options = hass.config_entries.async_entries(DOMAIN)[0].options
@@ -54,7 +54,7 @@ async def test_decision_sensor_shows_the_rule_and_reason(hass: HomeAssistant):
     now = datetime(2026, 11, 10, 18, 0, tzinfo=dt_util.get_default_time_zone())
     assert await brain.energy.house_guard(now) == "export_stopped"
     await hass.async_block_till_done()
-    state = hass.states.get("sensor.ampx_decision")
+    state = hass.states.get("sensor.hearth_decision")
     assert state.state == ladder.RESERVE
     assert state.attributes["action"] == ladder.STOP_DISCHARGE and "reserve" in state.attributes["reason"]
 
@@ -64,7 +64,7 @@ async def test_analysis_day_from_energy_counters_and_raw_history(hass: HomeAssis
     from types import SimpleNamespace
     from unittest.mock import MagicMock, patch
 
-    from custom_components.ampx.websocket import period_range
+    from custom_components.hearth.websocket import period_range
 
     assert period_range("week", datetime(2026, 12, 3).date())[0].isoformat() == "2026-11-30"
     await _setup(hass, studio_day_pv="sensor.pv_today", studio_day_import="sensor.imp_today", studio_day_export="sensor.exp_today",
@@ -91,7 +91,7 @@ async def test_analysis_day_from_energy_counters_and_raw_history(hass: HomeAssis
          patch("homeassistant.components.recorder.statistics.statistics_during_period"), \
          patch("homeassistant.components.recorder.history.get_significant_states"):
         ws = await hass_ws_client(hass)
-        await ws.send_json({"id": 1, "type": "ampx/analysis", "period": "day", "date": t0.date().isoformat()})
+        await ws.send_json({"id": 1, "type": "hearth/analysis", "period": "day", "date": t0.date().isoformat()})
         res = (await ws.receive_json())["result"]
     assert res["total"]["pv"] == 5 and res["total"]["export"] == 1 and res["total"]["charge"] == 3
     assert res["total"]["flows"] == {"pv>load": 1, "pv>battery": 3, "pv>grid": 1}
@@ -103,14 +103,14 @@ async def test_analysis_day_from_energy_counters_and_raw_history(hass: HomeAssis
 async def test_ui_settings_round_trip(hass: HomeAssistant, hass_ws_client):
     brain = await _setup(hass)
     ws = await hass_ws_client(hass)
-    await ws.send_json({"id": 1, "type": "ampx/ui_set", "tile": "neoess", "settings": {"soc": "sensor.x", "hide": ["plan"]}})
+    await ws.send_json({"id": 1, "type": "hearth/ui_set", "tile": "neoess", "settings": {"soc": "sensor.x", "hide": ["plan"]}})
     assert (await ws.receive_json())["result"]["ui"]["neoess"]["soc"] == "sensor.x"
     assert brain.ui["neoess"]["hide"] == ["plan"]
-    await ws.send_json({"id": 2, "type": "ampx/ui_set", "tile": "Bad Name!", "settings": {}})
+    await ws.send_json({"id": 2, "type": "hearth/ui_set", "tile": "Bad Name!", "settings": {}})
     assert not (await ws.receive_json())["success"]
-    await ws.send_json({"id": 3, "type": "ampx/ui_set", "tile": "neoess", "settings": None})
+    await ws.send_json({"id": 3, "type": "hearth/ui_set", "tile": "neoess", "settings": None})
     await ws.receive_json()
-    await ws.send_json({"id": 4, "type": "ampx/ui_get"})
+    await ws.send_json({"id": 4, "type": "hearth/ui_get"})
     assert (await ws.receive_json())["result"]["ui"] == {}
 
 

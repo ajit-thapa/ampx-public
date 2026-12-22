@@ -1,6 +1,6 @@
-"""AmpX's built-in AI gateway: any OpenAI-compatible server (OmniRoute, LiteLLM, Ollama, vLLM, LM Studio).
+"""Hearth's built-in AI gateway: any OpenAI-compatible server (OmniRoute, LiteLLM, Ollama, vLLM, LM Studio).
 
-With a gateway URL set, AmpX offers its own conversation agent and AI Task entity backed by it,
+With a gateway URL set, Hearth offers its own conversation agent and AI Task entity backed by it,
 and uses them for its own model calls unless another agent is chosen."""
 
 import copy
@@ -17,7 +17,7 @@ from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMockResponse
 
-from custom_components.ampx.const import DEFAULTS, DOMAIN
+from custom_components.hearth.const import DEFAULTS, DOMAIN
 
 from .home import HOME
 
@@ -60,7 +60,7 @@ def gateway(aioclient_mock):
 
 async def _setup(hass: HomeAssistant, **opts):
     assert await async_setup_component(hass, "homeassistant", {})
-    entry = MockConfigEntry(domain=DOMAIN, title="AmpX", data={}, options={**DEFAULTS, **HOME, **opts})
+    entry = MockConfigEntry(domain=DOMAIN, title="Hearth", data={}, options={**DEFAULTS, **HOME, **opts})
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
@@ -70,17 +70,17 @@ async def _setup(hass: HomeAssistant, **opts):
 async def test_no_gateway_no_extra_entities(hass, aioclient_mock):
     _, brain = await _setup(hass)
     assert brain.gateway is None
-    assert not hass.states.async_entity_ids("conversation") or "conversation.ampx" not in hass.states.async_entity_ids("conversation")
-    assert hass.states.get("ai_task.ampx_ai_task") is None
+    assert not hass.states.async_entity_ids("conversation") or "conversation.hearth" not in hass.states.async_entity_ids("conversation")
+    assert hass.states.get("ai_task.hearth_ai_task") is None
 
 
 async def test_gateway_gives_agent_and_task(hass, gateway):
     _, brain = await _setup(hass, **GW)
     assert brain.gateway is not None and brain.gateway.base_url == BASE
-    assert brain.gateway_agent == "conversation.ampx_assistant"
-    assert hass.states.get("conversation.ampx_assistant") is not None
-    assert brain.gateway_task == "ai_task.ampx_ai_task"
-    assert hass.states.get("ai_task.ampx_ai_task") is not None
+    assert brain.gateway_agent == "conversation.hearth_assistant"
+    assert hass.states.get("conversation.hearth_assistant") is not None
+    assert brain.gateway_task == "ai_task.hearth_ai_task"
+    assert hass.states.get("ai_task.hearth_ai_task") is not None
 
 
 async def test_ask_agent_uses_gateway_by_default(hass, gateway):
@@ -89,10 +89,10 @@ async def test_ask_agent_uses_gateway_by_default(hass, gateway):
     assert await brain.ask_agent("battery?") == "Battery is full."
     sent = gateway.sent[0]
     assert sent["model"] == "auto" and sent["messages"][-1] == {"role": "user", "content": "battery?"}
-    assert any(t["function"]["name"] for t in sent.get("tools", []))  # Assist + AmpX tools offered
+    assert any(t["function"]["name"] for t in sent.get("tools", []))  # Assist + Hearth tools offered
 
 
-async def test_agent_streams_and_calls_ampx_tools(hass, gateway):
+async def test_agent_streams_and_calls_hearth_tools(hass, gateway):
     class Ping(llm.Tool):
         name = "ping"
         description = "ping"
@@ -111,7 +111,7 @@ async def test_agent_streams_and_calls_ampx_tools(hass, gateway):
     await _setup(hass, **{**GW, "gateway_stream": True, "gateway_llm_api": ["ping_api"]})
     gateway.stream({"choices": [{"delta": {"tool_calls": [{"index": 0, "id": "a", "function": {"name": "ping", "arguments": '{"x": 3}'}}]}}]})
     gateway.stream({"choices": [{"delta": {"content": "pong"}}]})
-    result = await conversation.async_converse(hass, "ping", None, Context(), agent_id="conversation.ampx_assistant")
+    result = await conversation.async_converse(hass, "ping", None, Context(), agent_id="conversation.hearth_assistant")
     assert result.response.speech["plain"]["speech"] == "pong"
     assert Ping.seen == [{"x": 3}]
     assert gateway.sent[1]["messages"][-1]["role"] == "tool"
@@ -122,7 +122,7 @@ async def test_ai_task_structured_falls_back(hass, gateway):
     gateway.reply({"error": {"message": "no json_schema"}}, status=400)
     gateway.reply(completion('```json\n{"who": "postie"}\n```'))
     structure = vol.Schema({vol.Required("who"): selector.TextSelector()})
-    result = await ai_task.async_generate_data(hass, task_name="who", entity_id="ai_task.ampx_ai_task", instructions="Who?", structure=structure)
+    result = await ai_task.async_generate_data(hass, task_name="who", entity_id="ai_task.hearth_ai_task", instructions="Who?", structure=structure)
     assert result.data == {"who": "postie"}
     assert gateway.sent[0]["model"] == "gpt-4o-mini"
     assert [s.get("response_format", {}).get("type") for s in gateway.sent] == ["json_schema", "json_object"]
@@ -159,20 +159,20 @@ async def test_options_page_probes_and_saves(hass, aioclient_mock):
     assert entry.options["gateway_model"] == "llama3.1"  # first listed, no `auto` here
 
 
-async def test_gateway_down_does_not_break_ampx(hass, aioclient_mock):
+async def test_gateway_down_does_not_break_hearth(hass, aioclient_mock):
     aioclient_mock.get(f"{BASE}/models", exc=TimeoutError())
     entry, brain = await _setup(hass, **GW)
     assert entry.state is ConfigEntryState.LOADED
-    assert brain.gateway is not None  # entities exist and error per call; AmpX keeps running
+    assert brain.gateway is not None  # entities exist and error per call; Hearth keeps running
 
 
 async def test_overview_shows_gateway_without_key(hass, gateway, hass_ws_client):
     await _setup(hass, **GW)
     ws = await hass_ws_client(hass)
-    await ws.send_json({"id": 1, "type": "ampx/overview"})
+    await ws.send_json({"id": 1, "type": "hearth/overview"})
     gw = (await ws.receive_json())["result"]["gateway"]
-    assert gw == {"configured": True, "url": BASE, "model": "auto", "task_model": "auto", "agent": "conversation.ampx_assistant", "task": "ai_task.ampx_ai_task",
-                  "provider": "custom", "linked_agent": "conversation.ampx_assistant", "linked_task": "ai_task.ampx_ai_task"}
+    assert gw == {"configured": True, "url": BASE, "model": "auto", "task_model": "auto", "agent": "conversation.hearth_assistant", "task": "ai_task.hearth_ai_task",
+                  "provider": "custom", "linked_agent": "conversation.hearth_assistant", "linked_task": "ai_task.hearth_ai_task"}
     assert "sk-test" not in json.dumps(gw)
 
 
@@ -187,7 +187,7 @@ async def test_dashboard_url_finds_api_at_root(hass, aioclient_mock):
     """Pasting OmniRoute's dashboard URL still works: the API is at <host>/v1."""
     from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-    from custom_components.ampx.gateway import GatewayClient
+    from custom_components.hearth.gateway import GatewayClient
 
     for path in ("/dashboard/models", "/dashboard/v1/models"):
         aioclient_mock.get(f"http://omni:20128{path}", text="<!doctype html><html>OmniRoute</html>", headers={"content-type": "text/html"})
@@ -220,7 +220,7 @@ async def test_content_as_parts_is_joined(hass, gateway, stream):
         gateway.stream({"choices": [{"delta": {"role": "assistant", "content": parts}}]})
     else:
         gateway.reply({"choices": [{"message": {"role": "assistant", "content": parts}}]})
-    res = await conversation.async_converse(hass, "hi", None, Context(), agent_id="conversation.ampx_assistant")
+    res = await conversation.async_converse(hass, "hi", None, Context(), agent_id="conversation.hearth_assistant")
     assert res.response.speech["plain"]["speech"] == "Hello there"
 
 
@@ -233,7 +233,7 @@ async def test_tool_calls_without_tools_are_ignored(hass, gateway, stream):
         gateway.stream({"choices": [{"delta": {"content": "On it."}}]}, {"choices": [{"delta": {"tool_calls": call}}]})
     else:
         gateway.reply(completion("On it.", call))
-    res = await conversation.async_converse(hass, "lights on", None, Context(), agent_id="conversation.ampx_assistant")
+    res = await conversation.async_converse(hass, "lights on", None, Context(), agent_id="conversation.hearth_assistant")
     assert res.response.speech["plain"]["speech"] == "On it."
     assert len(gateway.sent) == 1
 
@@ -243,7 +243,7 @@ async def test_broken_stream_is_an_error_reply_not_a_crash(hass, aioclient_mock)
     aioclient_mock.get(f"{BASE}/models", json={"data": [{"id": "auto"}]})
     aioclient_mock.post(f"{BASE}/chat/completions", exc=TimeoutError())
     await _setup(hass, **{**GW, "gateway_stream": True})
-    res = await conversation.async_converse(hass, "hi", None, Context(), agent_id="conversation.ampx_assistant")
+    res = await conversation.async_converse(hass, "hi", None, Context(), agent_id="conversation.hearth_assistant")
     from homeassistant.helpers import intent
 
     assert res.response.response_type is intent.IntentResponseType.ERROR
@@ -254,7 +254,7 @@ async def test_html_403_is_not_blamed_on_the_key(hass, aioclient_mock):
     """A Cloudflare/Vercel challenge page is a 403 with HTML: say so, don't say the key is wrong."""
     from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-    from custom_components.ampx.gateway import GatewayAuthError, GatewayClient, GatewayError
+    from custom_components.hearth.gateway import GatewayAuthError, GatewayClient, GatewayError
 
     aioclient_mock.get("https://omni.example.com/v1/models", status=403, text="<!DOCTYPE html><title>Just a moment...</title>", headers={"content-type": "text/html"})
     aioclient_mock.get("https://key.example.com/v1/models", status=403, json={"error": {"message": "Invalid API key"}})
@@ -265,7 +265,7 @@ async def test_html_403_is_not_blamed_on_the_key(hass, aioclient_mock):
     assert "403" in str(err.value) and "Just a moment" in str(err.value) and "proxy" in str(err.value)
     with pytest.raises(GatewayAuthError):
         await GatewayClient(s, "https://key.example.com/v1").async_discover()
-    assert aioclient_mock.mock_calls[0][3]["User-Agent"].startswith("HomeAssistant-AmpX")
+    assert aioclient_mock.mock_calls[0][3]["User-Agent"].startswith("HomeAssistant-Hearth")
 
 
 def test_unsupported_schema_parts_are_dropped():
@@ -273,7 +273,7 @@ def test_unsupported_schema_parts_are_dropped():
     (e.g. a field on an exposed script). Those parts go; the rest of the tool stays usable."""
     from voluptuous_openapi import UNSUPPORTED
 
-    from custom_components.ampx.gateway_llm import _sanitize
+    from custom_components.hearth.gateway_llm import _sanitize
 
     class _Unsupported:  # the newer library's sentinel type
         pass
@@ -298,7 +298,7 @@ def test_unsupported_schema_parts_are_dropped():
 
 
 def test_tool_that_cannot_be_described_is_skipped():
-    from custom_components.ampx.gateway_llm import format_tools
+    from custom_components.hearth.gateway_llm import format_tools
 
     class T(llm.Tool):
         name, description, parameters = "broken", "x", vol.Schema({vol.Required("x"): str})
@@ -313,7 +313,7 @@ def test_tool_that_cannot_be_described_is_skipped():
 
 
 async def test_admin_only_api_does_not_break_replies(hass, gateway):
-    """HA's `homeassistant` tools API refuses non-admin callers; AmpX's own calls have no user.
+    """HA's `homeassistant` tools API refuses non-admin callers; Hearth's own calls have no user.
     The agent drops that API for the call instead of failing every reply."""
     from homeassistant.exceptions import Unauthorized
 
@@ -322,14 +322,14 @@ async def test_admin_only_api_does_not_break_replies(hass, gateway):
             raise Unauthorized()
 
     llm.async_register_api(hass, AdminAPI(hass=hass, id="admin_api", name="Admin"))
-    _, brain = await _setup(hass, **{**GW, "gateway_llm_api": ["assist", "ampx", "admin_api"]})
+    _, brain = await _setup(hass, **{**GW, "gateway_llm_api": ["assist", "hearth", "admin_api"]})
     gateway.reply(completion("Still here."))
     assert await brain.ask_agent("hi") == "Still here."
-    assert gateway.sent[0].get("tools")  # assist + ampx tools still offered
+    assert gateway.sent[0].get("tools")  # assist + hearth tools still offered
 
 
 def test_skipped_tool_warned_once(caplog):
-    from custom_components.ampx.gateway_llm import format_tools
+    from custom_components.hearth.gateway_llm import format_tools
 
     class T(llm.Tool):
         name, description, parameters = "noisy", "x", vol.Schema({vol.Required("x"): str})
@@ -359,16 +359,16 @@ async def test_gemini_thought_signature_is_sent_back(hass, gateway, stream):
         gateway.reply(completion(None, [call]))
         gateway.reply(completion("Done"))
         gateway.reply(completion("Again"))
-    res = await conversation.async_converse(hass, "time?", None, Context(), agent_id="conversation.ampx_assistant")
+    res = await conversation.async_converse(hass, "time?", None, Context(), agent_id="conversation.hearth_assistant")
     assert res.response.speech["plain"]["speech"] == "Done"
-    await conversation.async_converse(hass, "and now?", res.conversation_id, Context(), agent_id="conversation.ampx_assistant")
+    await conversation.async_converse(hass, "and now?", res.conversation_id, Context(), agent_id="conversation.hearth_assistant")
     for sent in gateway.sent[1:]:  # the same turn, and a later turn of the conversation
         calls = [c for m in sent["messages"] for c in m.get("tool_calls") or []]
         assert [c["extra_content"] for c in calls] == [extra]
 
 
 def test_unsigned_tool_calls_get_googles_stand_in_only_on_google():
-    from custom_components.ampx.gateway_llm import ToolExtras, is_google, to_message
+    from custom_components.hearth.gateway_llm import ToolExtras, is_google, to_message
 
     calls = [llm.ToolInput(id=i, tool_name="t", tool_args={}) for i in ("a", "b")]
     plain = conversation.AssistantContent(agent_id="x", tool_calls=calls)
@@ -384,13 +384,13 @@ def test_unsigned_tool_calls_get_googles_stand_in_only_on_google():
 
 
 def test_google_error_list_is_readable():
-    from custom_components.ampx.gateway import _error_text
+    from custom_components.hearth.gateway import _error_text
 
     assert _error_text('[{"error": {"code": 400, "message": "Bad key"}}]') == "Bad key"
 
 
 def test_tool_names_are_trimmed():
-    from custom_components.ampx.gateway_llm import _tool_delta
+    from custom_components.hearth.gateway_llm import _tool_delta
 
     assert _tool_delta([{"id": "a", "function": {"name": " ping ", "arguments": "{}"}}])["tool_calls"][0].tool_name == "ping"
 
@@ -406,7 +406,7 @@ from probatio.compat import install_as_voluptuous
 install_as_voluptuous()
 import json, voluptuous as vol
 from types import SimpleNamespace as T
-from custom_components.ampx.gateway_llm import format_tools
+from custom_components.hearth.gateway_llm import format_tools
 schema = vol.Schema({vol.Required("a"): str, vol.Optional("n"): vol.All(vol.Coerce(int), vol.Range(min=1))})
 tools = [T(name="t", description="d", parameters=schema), T(name="e", description="", parameters=vol.Schema({}))]
 print(json.dumps(format_tools(tools, None)))

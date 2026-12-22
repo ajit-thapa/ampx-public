@@ -1,4 +1,4 @@
-from custom_components.ampx import watch_rules as w
+from custom_components.hearth import watch_rules as w
 
 
 def test_battery_before_peak_only_inside_the_lead_and_under_floor():
@@ -29,7 +29,7 @@ def test_link_down_needs_a_named_connectivity_sensor_that_is_off():
 def test_local_neovolt_sensors_are_not_rivals_of_the_cloud_sensor():
     from types import SimpleNamespace as NS
 
-    from custom_components.ampx import sensor_check as sc
+    from custom_components.hearth import sensor_check as sc
 
     def st(eid, name, val):
         return NS(entity_id=eid, domain="sensor", state=str(val),
@@ -37,6 +37,6 @@ def test_local_neovolt_sensors_are_not_rivals_of_the_cloud_sensor():
 
     states = [st("sensor.neoess_battery_power", "NeoESS Battery Power", 3.9),
               st("sensor.neovolt_local_battery_power", "Neovolt Local Battery Power", 8.0)]
-    from custom_components.ampx.const import CONF_ST_BATT
+    from custom_components.hearth.const import CONF_ST_BATT
     opts = {CONF_ST_BATT: "sensor.neoess_battery_power"}
     assert sc.disagreements(states, opts) == []

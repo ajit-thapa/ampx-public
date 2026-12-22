@@ -12,7 +12,7 @@ jobs:
       - name: Check the tag matches the manifest
         run: |
           want="${GITHUB_REF_NAME#v}"
-          have=$(python3 -c "import json;print(json.load(open('custom_components/ampx/manifest.json'))['version'])")
+          have=$(python3 -c "import json;print(json.load(open('custom_components/hearth/manifest.json'))['version'])")
           [ "$want" = "$have" ] || { echo "tag $want != manifest $have"; exit 1; }
       - name: Notes from the changelog
         run: |
@@ -20,7 +20,7 @@ jobs:
           awk -v v="$want" '$0 ~ "^## "v"$" {on=1; next} /^## / {on=0} on' CHANGELOG.md > notes.md
           test -s notes.md || { echo "no changelog entry for $want"; exit 1; }
       - name: Zip the integration for HACS
-        run: cd custom_components/ampx && zip -qr ../../ampx.zip .
+        run: cd custom_components/hearth && zip -qr ../../hearth.zip .
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" ampx.zip --title "AmpX ${GITHUB_REF_NAME#v}" --notes-file notes.md
+        run: gh release create "$GITHUB_REF_NAME" hearth.zip --title "Hearth ${GITHUB_REF_NAME#v}" --notes-file notes.md

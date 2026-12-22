@@ -1,13 +1,13 @@
-# AmpX requirements
+# Hearth requirements
 
-What AmpX is built to do, and where each piece lives.
+What Hearth is built to do, and where each piece lives.
 
 Status key: **built** (in the code with tests) · **owner** (needs an action only the person running it can take).
 
 ## 1. Purpose
 
-Native Home Assistant custom integration, domain `ampx`, panel served at
-`/ampx_static/ampx-app.js` (the Home panel, with one menu). One brain for a home with solar, a home battery and an EV on a
+Native Home Assistant custom integration, domain `hearth`, panel served at
+`/hearth_static/hearth-app.js` (the Home panel, with one menu). One brain for a home with solar, a home battery and an EV on a
 time-of-use plan: minimise the bill, protect the hardware, and explain every decision.
 
 ## 2. The home it runs
@@ -44,7 +44,7 @@ while feed-in is at the plan's best, so nothing is exported at a low feed-in unl
 `ladder.evaluate` returns the first matching rule with an action and a reason. Order:
 
 1. **stale** — battery level missing, or grid and battery readings stuck, for 10 min: hand the battery back
-   to the inverter. Only for a dispatch AmpX started, or any dispatch while AmpX runs the battery.
+   to the inverter. Only for a dispatch Hearth started, or any dispatch while Hearth runs the battery.
 2. **peak_guard** — peak rate: never charge the battery from the grid; pause an EV the battery can't carry.
 3. **ev_grid** — EV on the off-peak grid, nothing to spare: battery covers only the house.
 4. **reserve** / **house_rule** / **export_cap** — floors on a forced discharge: the reserve, the house's
@@ -54,7 +54,7 @@ while feed-in is at the plan's best, so nothing is exported at a low feed-in unl
 
 At a tariff window edge, timers and Autopilot get two minutes to stop their own dispatch before the
 peak-charge guard or the export cap steps in. Every verdict carries a rule name and reason and is logged
-to the journal (`journal.py`) when it changes; `sensor.ampx_decision` exposes the latest.
+to the journal (`journal.py`) when it changes; `sensor.hearth_decision` exposes the latest.
 
 ## 6. Write safety — built
 
@@ -72,7 +72,7 @@ From the EnergyWizard review. In `safety.py`, applied in `energy.py`:
 Standalone pure module (`sealion7.py`, named after the first car it ran on) plus HA feature (`sealion7_feature.py`), every 60 s. Order:
 unplugged, no reading, at target, peak pause, below minimum, cheap window, wait. Cheap and peak windows
 follow the tariff (and its peak days) unless set for the car. Observe by default; control mode presses
-start/stop with a 5 min cooldown, and nothing while Hermes is the engine or AmpX is in observe mode.
+start/stop with a 5 min cooldown, and nothing while Hermes is the engine or Hearth is in observe mode.
 Warns when the car's own schedule is on; alerts on slow charging after 5 min.
 
 EV charging modes: **tariff** (the order above), **solar only** (charge amps follow spare solar; stop
@@ -85,26 +85,26 @@ charge-current route, at most once a minute.
 Pure module (`powerguard.py`) plus HA feature (`powerguard_feature.py`), every 30 s and on grid status
 changes. Shadow by default (shows and logs); auto acts. Off in face mode.
 - **Grid outage**: grid status off, a problem sensor on, voltage under 100 V or a down word, held 20 s.
-  Alerts even in shadow. In auto with pause on: stops exports, AmpX charges and the EV, and blocks new
+  Alerts even in shadow. In auto with pause on: stops exports, Hearth charges and the EV, and blocks new
   exports until the grid is back. Unknown status is never an outage.
 - **Storm hold**: stormy weather, a storm warning sensor, or the hourly forecast in the next 6 h. Fills the
   battery to the storm target (100% default), outside peak. Ends 60 min after the last stormy reading.
 - **Import limit**: a cap on grid import (kW, 0 = off). Over the cap for 30 s, the EV gives way first (to
   its minimum, then stops), then the battery top-up. Kept 10 min.
-- **Hold battery**: the owner's button or `ampx.hold_battery` keeps the battery at its level for a time;
+- **Hold battery**: the owner's button or `hearth.hold_battery` keeps the battery at its level for a time;
   works in shadow too. Ends on an outage or when the time is up.
 
 ## 8. Engine — built
 
-`decision_engine` option: `ampx` (the ladder) or `hermes` (external agent; AmpX only watches the house
+`decision_engine` option: `hearth` (the ladder) or `hermes` (external agent; Hearth only watches the house
 rule and shows Hermes's decisions). Shown and switchable in the panel.
 
 ## 9. UI — built
 
-Panel `ampx-app.js` shows only the Home panel (`ampx-home.js`, Hearth), so there is one menu. Its Energy page has one row of views: Today (its own), then Live, Plan, History, Analysis, Battery, Car and Charger (Energy Studio inside it, themed by Hearth, with no tabs of its own).
-Energy Studio `ampx-studio.js`: Now (live flow), Energy (today, tariff, bill, history), Devices (Battery, EV,
+Panel `hearth-app.js` shows only the Home panel (`hearth-home.js`, Hearth), so there is one menu. Its Energy page has one row of views: Today (its own), then Live, Plan, History, Analysis, Battery, Car and Charger (Energy Studio inside it, themed by Hearth, with no tabs of its own).
+Energy Studio `hearth-studio.js`: Now (live flow), Energy (today, tariff, bill, history), Devices (Battery, EV,
 EV, Charger, All), House, Assistant. Battery view adds the Observe-only toggle and the Decision
-journal. Every control saves through `ampx/set_options`, validated in `websocket.CONTROL_OPTIONS`.
+journal. Every control saves through `hearth/set_options`, validated in `websocket.CONTROL_OPTIONS`.
 
 ## 10. Notifications — built / owner
 

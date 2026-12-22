@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-AmpX Backend v2 — Production Energy Management Server
+Hearth Backend v2 — Production Energy Management Server
 Reads prices, reads devices, writes everything to Supabase,
 runs automation rules, sends notifications.
 Run: uvicorn main:app --host 0.0.0.0 --port 8001
@@ -29,7 +29,7 @@ except ImportError:
 
 load_dotenv()
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
-log = logging.getLogger("ampx.cloud")
+log = logging.getLogger("hearth.cloud")
 
 # ─── CONFIG ───────────────────────────────────────────────────
 SUPABASE_URL  = os.getenv("SUPABASE_URL", "")
@@ -169,7 +169,7 @@ async def current_user(authorization: str = Header(default="")) -> dict:
 
 def require_device_access(uid: str) -> None:
     if uid not in DEVICE_USER_IDS:
-        raise HTTPException(403, "Device control is only available on a self-hosted AmpX Cloud for its owner")
+        raise HTTPException(403, "Device control is only available on a self-hosted Hearth Cloud for its owner")
 
 # ─── PLANS ────────────────────────────────────────────────────
 async def plan_map() -> Dict[str, str]:
@@ -323,7 +323,7 @@ def sg_cmd(host:str, port:int, slave:int, cmd:str, val:int=0) -> bool:
 # Alternative to direct Modbus TCP. Install the ModbusTCP2MQTT addon in Home
 # Assistant (https://github.com/MatterVN/HassioAddon), set SUNGROW_MQTT_TOPIC
 # to match the addon's "topic" config (default: modbusTCP2MQTT), and point
-# MQTT_HOST at your broker. AmpX subscribes and caches register values here.
+# MQTT_HOST at your broker. Hearth subscribes and caches register values here.
 # Supports all Sungrow SG*/SH* models; no pymodbus required; Coolify-friendly.
 
 _sg_mqtt: dict = {}   # register_name → float, updated by background subscriber
@@ -364,7 +364,7 @@ def _start_sungrow_mqtt_sub() -> None:
 def sg_read_mqtt() -> dict:
     """Build sg_read()-compatible dict from the ModbusTCP2MQTT MQTT cache.
 
-    Register mapping (ModbusTCP2MQTT → AmpX):
+    Register mapping (ModbusTCP2MQTT → Hearth):
       total_active_power   → pv_power   (W, PV generation)
       load_power_hybrid    → load_power (W, hybrid SH* models)
       load_power           → load_power (W, string SG* fallback)
@@ -539,7 +539,7 @@ async def notify(s: dict, msg: str) -> None:
         try:
             async with httpx.AsyncClient() as hc:
                 await hc.post(f"https://ntfy.sh/{ntfy}", content=msg,
-                              headers={"Title":"AmpX","Tags":"zap","Priority":"high"})
+                              headers={"Title":"Hearth","Tags":"zap","Priority":"high"})
         except Exception: pass
     if wb and (s.get("user_id") in DEVICE_USER_IDS or await asyncio.to_thread(safe_webhook_url, wb)):
         try:
@@ -549,7 +549,7 @@ async def notify(s: dict, msg: str) -> None:
         log.warning(f"[{str(s.get('user_id',''))[:8]}] webhook skipped: must be a public https URL")
     if to and SMTP_HOST:
         try:
-            m = MIMEText(msg); m["Subject"] = "AmpX Alert"; m["From"] = SMTP_USER; m["To"] = to
+            m = MIMEText(msg); m["Subject"] = "Hearth Alert"; m["From"] = SMTP_USER; m["To"] = to
             ctx = ssl.create_default_context()
             with smtplib.SMTP(SMTP_HOST, SMTP_PORT) as srv:
                 srv.starttls(context=ctx); srv.login(SMTP_USER, SMTP_PASS); srv.sendmail(SMTP_USER, to, m.as_string())
@@ -647,9 +647,9 @@ async def run_autos(uid: str, s: dict, prices: dict, nv: dict, sg: dict, plan: s
         elif cmd in ("Self Consume","Normal Mode"):
             await nv_cmd(nh,np,nk,"self_consumption"); gs(uid)["mode"]="self_consumption"
         elif cmd == "Turn On":
-            mqtt_publish(s.get("mqtt_topic","ampx-cloud/device/cmd"), "ON")
+            mqtt_publish(s.get("mqtt_topic","hearth-cloud/device/cmd"), "ON")
         elif cmd == "Turn Off":
-            mqtt_publish(s.get("mqtt_topic","ampx-cloud/device/cmd"), "OFF")
+            mqtt_publish(s.get("mqtt_topic","hearth-cloud/device/cmd"), "OFF")
 
         await sb_patch("automations", f"id=eq.{a['id']}", {"last_fired": datetime.now().isoformat()})
         msg = f"Rule fired: {a['name']} → {cmd} (import={ip:.1f}c, FiT={fip:.1f}c, SoC={soc:.0f}%)"
@@ -815,7 +815,7 @@ scheduler = AsyncIOScheduler()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    log.info(f"AmpX Backend v2 — poll every {POLL_INTERVAL}s, advisor every {ADVISOR_INTERVAL}s")
+    log.info(f"Hearth Backend v2 — poll every {POLL_INTERVAL}s, advisor every {ADVISOR_INTERVAL}s")
     if not SUPABASE_URL: log.warning("⚠  SUPABASE_URL not set")
     if not SUPABASE_KEY: log.warning("⚠  SUPABASE_SERVICE_KEY not set")
     if SUNGROW_MQTT_TOPIC: _start_sungrow_mqtt_sub()
@@ -831,7 +831,7 @@ async def lifespan(app: FastAPI):
     scheduler.shutdown()
     await _http.aclose()
 
-app = FastAPI(title="AmpX API v2",version="2.0.0",lifespan=lifespan)
+app = FastAPI(title="Hearth API v2",version="2.0.0",lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,          # the web app is served from the same origin; list others here
@@ -1058,7 +1058,7 @@ async def advisor(price: float = 0, feedin: float = 0, soc: float = 0,
 async def advisor_run(user: dict = Depends(current_user)):
     """Run the advisor now for the signed-in user (Pro)."""
     if not billing.limits(await plan_for(user["id"]))["advisor"]:
-        raise HTTPException(402, "The advisor is part of AmpX Pro")
+        raise HTTPException(402, "The advisor is part of Hearth Pro")
     await advisor_cron_job(only_uid=user["id"])
     return {"ok": True}
 
@@ -1178,7 +1178,7 @@ async def billing_webhook(request: Request):
             stored = found[0] if found else None
             row["user_id"] = stored["user_id"] if stored else None
         if not row["user_id"]:
-            log.warning(f"stripe event {event.get('id')}: no AmpX user for customer")
+            log.warning(f"stripe event {event.get('id')}: no Hearth user for customer")
             return {"ok": True}
         if billing.is_newer(row, stored):
             await sb_upsert("subscriptions", row | {"updated_at": datetime.now(timezone.utc).isoformat()}, "user_id")
@@ -1196,7 +1196,7 @@ async def ws_ep(ws:WebSocket):
         if ws in ws_clients: ws_clients.remove(ws)
 
 # ─── HOME ASSISTANT LINK ──────────────────────────────────────
-# Each Home Assistant install gets its own token (shown once, stored hashed). The AmpX integration
+# Each Home Assistant install gets its own token (shown once, stored hashed). The Hearth integration
 # posts a snapshot to /api/sync with it; nothing in Home Assistant is opened to the internet.
 class HomeReq(BaseModel):
     name: str = "Home"
@@ -1232,7 +1232,7 @@ async def delete_home(home_id: str, user: dict = Depends(current_user)):
     return {"ok": True}
 
 class SyncReq(BaseModel):
-    """A snapshot from the AmpX Home Assistant integration. Powers in kW, prices in c/kWh, energy in kWh."""
+    """A snapshot from the Hearth Home Assistant integration. Powers in kW, prices in c/kWh, energy in kWh."""
     integration_version: Optional[str] = None
     soc:          Optional[float] = None
     solar_kw:     Optional[float] = None
@@ -1262,7 +1262,7 @@ async def sync(req: SyncReq, authorization: str = Header(default="")):
         raise HTTPException(401, "Link token required")
     rows = await sb_get("homes", {"token_hash": f"eq.{billing.hash_token(token)}", "select": "id,user_id"})
     if not rows:
-        raise HTTPException(401, "This link was removed. Create a new one in AmpX Cloud.")
+        raise HTTPException(401, "This link was removed. Create a new one in Hearth Cloud.")
     home, uid = rows[0]["id"], rows[0]["user_id"]
     plan = await plan_for(uid)
     ok, wait = billing.sync_allowed(_last_sync.get(home), plan, _time.time())
@@ -1305,7 +1305,7 @@ async def account_export(user: dict = Depends(current_user)):
     since = (datetime.now(timezone.utc) - timedelta(days=30)).isoformat()
     out["price_history"] = await sb_get("price_history", {"user_id": f"eq.{uid}", "recorded_at": f"gte.{since}", "select": "*"})
     out["homes"] = await list_homes(user)
-    return JSONResponse(out, headers={"Content-Disposition": 'attachment; filename="ampx-cloud-export.json"'})
+    return JSONResponse(out, headers={"Content-Disposition": 'attachment; filename="hearth-cloud-export.json"'})
 
 class DeleteReq(BaseModel):
     confirm: str

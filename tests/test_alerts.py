@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from custom_components.ampx.alerts import Battery, Sustain, evaluate
+from custom_components.hearth.alerts import Battery, Sustain, evaluate
 
 NIGHT = datetime(2026, 12, 3, 21, 0)
 NOON = datetime(2026, 12, 3, 11, 0)
@@ -77,7 +77,7 @@ def test_big_load_ignores_ev():
 
 
 def test_offer_ev_schedule():
-    from custom_components.ampx.alerts import offer_ev_schedule
+    from custom_components.hearth.alerts import offer_ev_schedule
     assert offer_ev_schedule(40, True, False, NIGHT, (10, 14), 80, None)
     assert not offer_ev_schedule(40, True, True, NIGHT, (10, 14), 80, None)          # car schedule already on
     assert not offer_ev_schedule(78, True, False, NIGHT, (10, 14), 80, None)         # near target

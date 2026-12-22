@@ -3,10 +3,10 @@
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.ampx import ladder
-from custom_components.ampx.const import DEFAULTS, DOMAIN
-from custom_components.ampx.diagnostics import async_get_config_entry_diagnostics, private_keys
-from custom_components.ampx.migrate import SCHEMA
+from custom_components.hearth import ladder
+from custom_components.hearth.const import DEFAULTS, DOMAIN
+from custom_components.hearth.diagnostics import async_get_config_entry_diagnostics, private_keys
+from custom_components.hearth.migrate import SCHEMA
 
 from .home import HOME
 
@@ -20,7 +20,7 @@ def test_private_keys():
 async def test_diagnostics_redacts(hass: HomeAssistant):
     hass.states.async_set(HOME["battery_soc"], "80", {"unit_of_measurement": "%"})
     hass.states.async_set(HOME["dispatch_mode"], ladder.NORMAL)
-    entry = MockConfigEntry(domain=DOMAIN, title="AmpX", data={"schema": SCHEMA}, options={
+    entry = MockConfigEntry(domain=DOMAIN, title="Hearth", data={"schema": SCHEMA}, options={
         **DEFAULTS, **HOME, "gateway_api_key": "sk-secret", "gateway_url": "http://10.0.0.5:4000/v1"})
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)

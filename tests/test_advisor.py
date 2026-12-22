@@ -2,7 +2,7 @@
 
 from datetime import datetime, timedelta
 
-from custom_components.ampx.advisor import tips
+from custom_components.hearth.advisor import tips
 
 NOW = datetime(2026, 11, 3, 15, 0)
 
@@ -80,6 +80,6 @@ def test_face_mode_gives_no_battery_steering_tips():
     shoulder = snap(period="shoulder", import_rate=11.11, next_period="off_peak", next_change=NOW.replace(hour=14),
                     ev_plugged=True, ev_room=30.0, battery_soc=50.0, pv_shortfall=12.0)
     texts = " ".join(t["text"] for t in tips(shoulder, {}, NOW.replace(hour=11), mode="face"))
-    assert "Top up" not in texts and "start charging" in texts  # the EV is still AmpX's to talk about
+    assert "Top up" not in texts and "start charging" in texts  # the EV is still Hearth's to talk about
     dull = tips(snap(pv_tomorrow=5.0, next_change=NOW + timedelta(hours=8)), {}, NOW.replace(hour=19), mode="face")
     assert not any("top-up" in t["text"] for t in dull)

@@ -1,7 +1,7 @@
 {
-  "name": "ampx-cloud",
+  "name": "hearth-cloud",
   "version": "2.0.0",
-  "description": "AmpX Cloud — web dashboard and backend for AmpX, with Supabase auth and real-time data",
+  "description": "Hearth Cloud — web dashboard and backend for Hearth, with Supabase auth and real-time data",
   "private": true,
   "scripts": {
     "start": "vite",

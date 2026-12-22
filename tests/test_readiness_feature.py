@@ -1,11 +1,11 @@
 from types import SimpleNamespace
 
-from custom_components.ampx.backtest import day_load  # noqa: F401
-from custom_components.ampx.consumption_feature import Consumption
-from custom_components.ampx.planner import BatterySpec
-from custom_components.ampx.readiness_feature import Readiness
-from custom_components.ampx.tariff import FixedTOU
-from custom_components.ampx.tariff import Plan as Tariff
+from custom_components.hearth.backtest import day_load  # noqa: F401
+from custom_components.hearth.consumption_feature import Consumption
+from custom_components.hearth.planner import BatterySpec
+from custom_components.hearth.readiness_feature import Readiness
+from custom_components.hearth.tariff import FixedTOU
+from custom_components.hearth.tariff import Plan as Tariff
 
 
 def _brain(n=20):

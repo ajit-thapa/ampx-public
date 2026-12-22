@@ -1,9 +1,9 @@
-"""First install: AmpX finds the home's entities, then asks the four setup pages with them filled in."""
+"""First install: Hearth finds the home's entities, then asks the four setup pages with them filled in."""
 
 from homeassistant.core import HomeAssistant
 
-from custom_components.ampx.config_flow import SETUP_PAGES
-from custom_components.ampx.const import (
+from custom_components.hearth.config_flow import SETUP_PAGES
+from custom_components.hearth.const import (
     CONF_OBSERVE,
     CONF_PRICE_BUY,
     CONF_SOC,

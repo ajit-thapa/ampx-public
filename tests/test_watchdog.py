@@ -1,5 +1,5 @@
 """Health checks for the inverter-schedule setup: the battery must follow its own
-schedule, and AmpX's own energy sensors must be reporting."""
+schedule, and Hearth's own energy sensors must be reporting."""
 
 from datetime import timedelta
 
@@ -7,14 +7,14 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_mock_service
 
-from custom_components.ampx.const import DEFAULTS, DOMAIN, ENGINE_INVERTER
+from custom_components.hearth.const import DEFAULTS, DOMAIN, ENGINE_INVERTER
 
 from .home import HOME
 
 
 async def _setup(hass: HomeAssistant, **opts):
     async_mock_service(hass, "notify", "send_message")
-    entry = MockConfigEntry(domain=DOMAIN, title="AmpX", data={}, options={**DEFAULTS, **HOME, **opts})
+    entry = MockConfigEntry(domain=DOMAIN, title="Hearth", data={}, options={**DEFAULTS, **HOME, **opts})
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
@@ -39,7 +39,7 @@ async def test_battery_off_its_schedule_is_a_health_issue(hass: HomeAssistant):
 
 
 async def test_schedule_watchdog_only_runs_for_the_inverter_engine(hass: HomeAssistant):
-    brain = await _setup(hass, decision_engine="ampx")
+    brain = await _setup(hass, decision_engine="hearth")
     mode = brain.opts["dispatch_mode"]
     hass.states.async_set(mode, "Force Discharge")
     _backdate(brain, mode, 60)
@@ -76,8 +76,8 @@ async def test_dead_sensor_shows_on_the_repairs_page_and_clears(hass: HomeAssist
     _backdate(brain, pv, 15)
     await brain.run_health()
     registry = ir.async_get(hass)
-    ours = [i for (dom, _), i in registry.issues.items() if dom == "ampx"]
+    ours = [i for (dom, _), i in registry.issues.items() if dom == "hearth"]
     assert len(ours) == 1 and pv in ours[0].translation_placeholders["detail"]
     hass.states.async_set(pv, "2.5", {"unit_of_measurement": "kW"})
     await brain.run_health()
-    assert not [1 for (dom, _) in registry.issues if dom == "ampx"]
+    assert not [1 for (dom, _) in registry.issues if dom == "hearth"]

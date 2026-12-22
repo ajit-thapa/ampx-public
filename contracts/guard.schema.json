@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "ampx/guard",
-  "title": "Grid and storm guard status (ampx/guard)",
+  "$id": "hearth/guard",
+  "title": "Grid and storm guard status (hearth/guard)",
   "x-api-version": "1.0.0",
   "type": "object",
   "required": ["mode", "ev_mode", "has_grid_status", "has_weather"],

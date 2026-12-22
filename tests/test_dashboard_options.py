@@ -1,4 +1,4 @@
-from custom_components.ampx.dashboard import DASH_FIELDS, flatten, unflatten
+from custom_components.hearth.dashboard import DASH_FIELDS, flatten, unflatten
 
 
 def test_every_dashboard_setting_has_one_dotted_key():

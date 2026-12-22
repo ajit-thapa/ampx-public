@@ -1,6 +1,6 @@
-"""Face mode: the inverter's own schedule is the brain, AmpX only shows.
+"""Face mode: the inverter's own schedule is the brain, Hearth only shows.
 
-AmpX writes nothing to the battery or the car, plans nothing, judges nothing,
+Hearth writes nothing to the battery or the car, plans nothing, judges nothing,
 and the panel and options can no longer change energy-control settings."""
 
 import pytest
@@ -9,8 +9,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_mock_service
 
-from custom_components.ampx import config_flow as cf
-from custom_components.ampx.const import (
+from custom_components.hearth import config_flow as cf
+from custom_components.hearth.const import (
     CONF_AUTO_EXPORT,
     CONF_ENGINE,
     CONF_EXPORT_KW,
@@ -31,7 +31,7 @@ async def _setup(hass: HomeAssistant, **opts):
         async def rec(call, d=domain, s=svc):
             sent.append((d, s, dict(call.data)))
         hass.services.async_register(domain, svc, rec)
-    entry = MockConfigEntry(domain=DOMAIN, title="AmpX", data={}, options={**DEFAULTS, **HOME, **opts})
+    entry = MockConfigEntry(domain=DOMAIN, title="Hearth", data={}, options={**DEFAULTS, **HOME, **opts})
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
@@ -49,7 +49,7 @@ async def test_inverter_engine_blocks_every_write(hass: HomeAssistant):
 
 
 async def test_face_mode_does_not_judge_the_external_plan(hass: HomeAssistant):
-    """The inverter may buy grid power on purpose; AmpX raises no house-rule breach."""
+    """The inverter may buy grid power on purpose; Hearth raises no house-rule breach."""
     brain, sent = await _setup(hass, decision_engine=ENGINE_INVERTER, house_off_grid=True)
     o = brain.opts
     hass.states.async_set(o["studio_grid"], "3.0", {"unit_of_measurement": "kW"})
@@ -63,17 +63,17 @@ async def test_face_mode_does_not_judge_the_external_plan(hass: HomeAssistant):
 async def test_face_mode_refuses_energy_actions_and_control_options(hass: HomeAssistant, hass_ws_client):
     await _setup(hass, decision_engine=ENGINE_INVERTER)
     ws = await hass_ws_client(hass)
-    await ws.send_json({"id": 1, "type": "ampx/action", "action": "manual_export", "kw": 5})
+    await ws.send_json({"id": 1, "type": "hearth/action", "action": "manual_export", "kw": 5})
     r = await ws.receive_json()
     assert not r["success"] and r["error"]["code"] == "external_engine"
-    await ws.send_json({"id": 2, "type": "ampx/set_options", "options": {"export_kw": 4}})
+    await ws.send_json({"id": 2, "type": "hearth/set_options", "options": {"export_kw": 4}})
     r = await ws.receive_json()
     assert not r["success"] and r["error"]["code"] == "external_engine"
     # display and house options still change, and the engine can be handed back
-    await ws.send_json({"id": 3, "type": "ampx/set_options", "options": {"mute_push": ["health"]}})
+    await ws.send_json({"id": 3, "type": "hearth/set_options", "options": {"mute_push": ["health"]}})
     assert (await ws.receive_json())["success"]
     await hass.async_block_till_done()
-    await ws.send_json({"id": 4, "type": "ampx/set_options", "options": {"decision_engine": "ampx"}})
+    await ws.send_json({"id": 4, "type": "hearth/set_options", "options": {"decision_engine": "hearth"}})
     assert (await ws.receive_json())["success"]
 
 
@@ -81,7 +81,7 @@ async def test_overview_flags_face_mode_without_an_outside_plan(hass: HomeAssist
     await _setup(hass, decision_engine=ENGINE_INVERTER)
     hass.states.async_set("sensor.optim_status", "Optimal")  # an outside optimiser's sensors are ignored
     ws = await hass_ws_client(hass)
-    await ws.send_json({"id": 1, "type": "ampx/overview"})
+    await ws.send_json({"id": 1, "type": "hearth/overview"})
     result = (await ws.receive_json())["result"]
     assert result["control"]["face"] is True
     assert "optimiser" not in result
@@ -102,17 +102,17 @@ def _keys(schema) -> set[str]:
 def test_options_flow_hides_control_settings_in_face_mode():
     face = {CONF_ENGINE: ENGINE_INVERTER}
     keys = _keys(cf.section_schema("energy", face))
-    assert CONF_SOC in _keys(cf.section_schema("studio", face)) and CONF_ENGINE in keys  # what AmpX shows, and the way back
+    assert CONF_SOC in _keys(cf.section_schema("studio", face)) and CONF_ENGINE in keys  # what Hearth shows, and the way back
     assert CONF_MODE not in keys and CONF_EXPORT_KW not in keys and CONF_AUTO_EXPORT not in keys
-    assert CONF_MODE in _keys(cf.section_schema("energy", {}))  # AmpX decides: battery control is asked
+    assert CONF_MODE in _keys(cf.section_schema("energy", {}))  # Hearth decides: battery control is asked
     assert "automation" not in cf.menu(face) and "automation" in cf.menu({})
     assert cf.group_menu("automation", face) == [] and cf.group_menu("automation", {}) == ["autopilot", "price_rules", "guard"]
 
 
-def test_engine_validator_takes_only_ampx_or_inverter():
-    from custom_components.ampx.websocket import CONTROL_OPTIONS
+def test_engine_validator_takes_only_hearth_or_inverter():
+    from custom_components.hearth.websocket import CONTROL_OPTIONS
     check = CONTROL_OPTIONS[CONF_ENGINE]
-    assert check("inverter") == "inverter" and check("ampx") == "ampx"
+    assert check("inverter") == "inverter" and check("hearth") == "hearth"
     for retired in ("emhass", "hermes", "both"):
         with pytest.raises(vol.Invalid):
             check(retired)
@@ -128,8 +128,8 @@ async def test_energy_actions_say_who_drives(hass: HomeAssistant):
 
 
 async def test_inverter_schedule_engine_is_face_mode(hass: HomeAssistant):
-    """The inverter's own schedule (Neovolt app/settings) drives the battery: AmpX only shows it."""
-    from custom_components.ampx.const import ENGINE_INVERTER
+    """The inverter's own schedule (Neovolt app/settings) drives the battery: Hearth only shows it."""
+    from custom_components.hearth.const import ENGINE_INVERTER
 
     brain, sent = await _setup(hass, decision_engine=ENGINE_INVERTER, autopilot_mode="auto")
     assert brain.face() and brain.autopilot.mode == "off"
@@ -140,6 +140,6 @@ async def test_inverter_schedule_engine_is_face_mode(hass: HomeAssistant):
 
 
 def test_engine_validator_accepts_inverter():
-    from custom_components.ampx.websocket import CONTROL_OPTIONS
+    from custom_components.hearth.websocket import CONTROL_OPTIONS
 
     assert CONTROL_OPTIONS[CONF_ENGINE]("inverter") == "inverter"

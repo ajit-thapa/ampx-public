@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-AmpX Device Simulator — D5
+Hearth Device Simulator — D5
 Mocks Neovolt battery REST API and a basic Sungrow Modbus TCP server.
 
 Usage:

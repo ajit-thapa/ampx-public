@@ -1,6 +1,6 @@
 """Sensor directions are learnt from how the sensors move."""
 
-from custom_components.ampx.signs import SignLearner
+from custom_components.hearth.signs import SignLearner
 
 
 def _charge(learner, raw, start=50.0, steps=6):

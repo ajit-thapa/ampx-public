@@ -1,6 +1,6 @@
-# AmpX Cloud
+# Hearth Cloud
 
-Web dashboard and backend for AmpX, brought over from Voltiq and renamed. It is separate from the Home Assistant integration in `custom_components/ampx` and is not installed by HACS.
+Web dashboard and backend for Hearth, brought over from Voltiq and renamed. It is separate from the Home Assistant integration in `custom_components/hearth` and is not installed by HACS.
 
 - `src/`, `index.html`, `vite.config.ts`: React web app (Vite, Supabase auth, live updates).
 - `backend/`: FastAPI service. Polls prices and devices, runs automations, writes to Supabase, and serves the built web app.
@@ -12,11 +12,11 @@ Setup: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Local development: [docs/LOCAL_
 
 ## Linking Home Assistant
 
-Home Assistant stays the only thing that talks to devices. The AmpX integration pushes a small snapshot to AmpX Cloud over HTTPS; nothing in Home Assistant is opened to the internet.
+Home Assistant stays the only thing that talks to devices. The Hearth integration pushes a small snapshot to Hearth Cloud over HTTPS; nothing in Home Assistant is opened to the internet.
 
 1. In the web app, Settings → Home Assistant → **Link a home**. The backend creates a token for that home, shows it once and stores only its SHA-256 hash (`homes` table, service role only).
-2. In Home Assistant, AmpX → Configure → Cloud sync: paste the URL and token. Sync is off until you do this.
-3. The integration posts to `POST /api/sync` with `Authorization: Bearer ampx_…`. The body is the snapshot (all optional): `soc`, `solar_kw`, `load_kw`, `grid_kw` (+ import), `battery_kw` (+ charging), `import_price`, `feedin_price` (c/kWh), `mode`, `battery_soh`, `battery_temp`, `earned_today`, `cost_today` (dollars), `solar_kwh_today`, `exported_kwh_today`, `imported_kwh_today`, `integration_version`. Values are clamped to sane ranges.
+2. In Home Assistant, Hearth → Configure → Cloud sync: paste the URL and token. Sync is off until you do this.
+3. The integration posts to `POST /api/sync` with `Authorization: Bearer hearth_…`. The body is the snapshot (all optional): `soc`, `solar_kw`, `load_kw`, `grid_kw` (+ import), `battery_kw` (+ charging), `import_price`, `feedin_price` (c/kWh), `mode`, `battery_soh`, `battery_temp`, `earned_today`, `cost_today` (dollars), `solar_kwh_today`, `exported_kwh_today`, `imported_kwh_today`, `integration_version`. Values are clamped to sane ranges.
 4. The reply carries `next_sync_seconds` (Free 300, Pro 30). Syncing faster returns 429 with the same field. A removed link returns 401.
 5. While a home has synced in the last 15 minutes, the backend stops writing device fields for that user and only keeps prices fresh.
 
@@ -26,7 +26,7 @@ Without a linked home, the backend reads prices itself, and devices only for `DE
 
 ## Plans and billing
 
-AmpX Cloud has a Free and a Pro plan, billed through Stripe. The backend enforces the limits; the web app only shows them.
+Hearth Cloud has a Free and a Pro plan, billed through Stripe. The backend enforces the limits; the web app only shows them.
 
 | | Free | Pro |
 |---|---|---|

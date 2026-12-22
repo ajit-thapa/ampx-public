@@ -5,11 +5,11 @@ import { JSDOM } from "jsdom";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
-const FRONT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../custom_components/ampx/frontend");
+const FRONT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../custom_components/hearth/frontend");
 const EVIL = `"><img src=x onerror="window.__pwned=1"><script>window.__pwned=1</script>`;
 
 function boot() {
-  const dom = new JSDOM("<!doctype html><body></body>", { url: "http://ha.local/ampx", pretendToBeVisual: true, runScripts: "outside-only" });
+  const dom = new JSDOM("<!doctype html><body></body>", { url: "http://ha.local/hearth", pretendToBeVisual: true, runScripts: "outside-only" });
   const w = dom.window;
   w.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
   w.ResizeObserver = class { observe() {} disconnect() {} unobserve() {} };
@@ -42,9 +42,9 @@ function hostileHass() {
 test("hostile entity names never become markup or run script", async () => {
   const dom = boot();
   const w = dom.window;
-  const src = await import("node:fs").then((fs) => fs.readFileSync(path.join(FRONT, "ampx-home.js"), "utf8"));
-  w.eval(src.replace(/import\.meta\.url/g, `"http://ha.local/ampx_static/ampx-home.js"`));
-  const el = w.document.createElement("ampx-home");
+  const src = await import("node:fs").then((fs) => fs.readFileSync(path.join(FRONT, "hearth-home.js"), "utf8"));
+  w.eval(src.replace(/import\.meta\.url/g, `"http://ha.local/hearth_static/hearth-home.js"`));
+  const el = w.document.createElement("hearth-home");
   w.document.body.append(el);
   el.setConfig({ title: "x", load_font: false });
   el.hass = hostileHass();

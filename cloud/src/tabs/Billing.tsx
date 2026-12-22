@@ -53,7 +53,7 @@ export default function Billing() {
 
   if (!billing) return (
     <div style={{ color: T.muted, fontSize: 13, fontFamily: T.sans, padding: '40px 0', textAlign: 'center' }}>
-      Can't reach the AmpX Cloud server to load your plan.
+      Can't reach the Hearth Cloud server to load your plan.
     </div>
   );
 

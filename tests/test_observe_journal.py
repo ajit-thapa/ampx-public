@@ -6,10 +6,10 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_mock_service
 
-from custom_components.ampx import ladder
-from custom_components.ampx.const import CONF_OBSERVE, DEFAULTS, DOMAIN
-from custom_components.ampx.journal import KEEP
-from custom_components.ampx.migrate import SCHEMA, upgrade
+from custom_components.hearth import ladder
+from custom_components.hearth.const import CONF_OBSERVE, DEFAULTS, DOMAIN
+from custom_components.hearth.journal import KEEP
+from custom_components.hearth.migrate import SCHEMA, upgrade
 
 from .home import HOME
 
@@ -26,7 +26,7 @@ def _record(hass: HomeAssistant) -> list:
 
 
 async def _setup(hass: HomeAssistant, data: dict | None = None, **opts):
-    entry = MockConfigEntry(domain=DOMAIN, title="AmpX", data={} if data is None else data, options={**DEFAULTS, **HOME, **opts})
+    entry = MockConfigEntry(domain=DOMAIN, title="Hearth", data={} if data is None else data, options={**DEFAULTS, **HOME, **opts})
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
@@ -44,7 +44,7 @@ def test_upgrade_keeps_older_installs_in_control():
 
 async def test_new_install_starts_in_observe_mode(hass: HomeAssistant):
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"name": "AmpX"})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"name": "Hearth"})
     assert result["step_id"] == "found"  # what setup found; start with it
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {"next_step_id": "quick"})
     await hass.async_block_till_done()

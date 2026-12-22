@@ -1,4 +1,4 @@
-from custom_components.ampx import price_rules as pr
+from custom_components.hearth import price_rules as pr
 
 S = pr.Settings(spike_c=100, negative_charge=True, curtail_negative=True)
 
@@ -114,7 +114,7 @@ def test_to_slots_carries_last_price_and_dates():
 
 
 def test_ladder_lets_a_price_rule_export_but_keeps_the_reserve():
-    from custom_components.ampx import ladder as L
+    from custom_components.hearth import ladder as L
 
     base = dict(period="peak", mode=L.DISCHARGE, soc=60, reserve=20, house_rule=False, export_pays=False)
     v = L.evaluate(L.Inputs(source=L.PRICE_RULE, **base))

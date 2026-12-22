@@ -1,6 +1,6 @@
 """Grid and storm guard, and solar EV charging: the pure decisions."""
 
-from custom_components.ampx import powerguard as pg
+from custom_components.hearth import powerguard as pg
 
 ONE = pg.Charger(volts=230, phases=1, min_a=6, max_a=32)
 
@@ -40,7 +40,7 @@ def test_import_cap_trims_ev_first_then_battery():
     t = pg.import_cap(10, 13.0, ev_kw=0.0, ev_amps_now=None, charger=ONE, topup_kw=2.5)
     assert t.ev_amps is None and t.batt_kw == 0.0             # 2.5 - 3 < 0.5: the top-up stops
     t = pg.import_cap(10, 13.0, ev_kw=0.0, ev_amps_now=None, charger=ONE, topup_kw=None)
-    assert t.ev_amps is None and t.batt_kw is None and "nothing AmpX runs" in t.reason
+    assert t.ev_amps is None and t.batt_kw is None and "nothing Hearth runs" in t.reason
 
 
 def test_storm_from_weather_or_warning():

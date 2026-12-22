@@ -1,4 +1,4 @@
-"""Plans, limits and Stripe webhook handling for AmpX Cloud.
+"""Plans, limits and Stripe webhook handling for Hearth Cloud.
 
 Pure functions only (standard library), so they can be tested without
 FastAPI, Supabase or Stripe installed. main.py does the network calls.
@@ -149,7 +149,7 @@ def trial_days(sub: dict | None, configured: int) -> int:
 
 
 # ─── HOME ASSISTANT LINK TOKENS ───────────────────────────────
-TOKEN_PREFIX = "ampx_"
+TOKEN_PREFIX = "hearth_"
 
 
 def new_home_token() -> str:

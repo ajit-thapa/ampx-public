@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime
 
-from custom_components.ampx import history_feature as h
+from custom_components.hearth import history_feature as h
 
 
 def test_mean_row_averages_and_keeps_unknown_as_none():
@@ -31,7 +31,7 @@ def test_fill_load_from_flows_only_when_all_known():
 def test_influx_lines_skip_unknown_and_empty_rows():
     rows = [[3600, 1.5, None, -0.2, None, 55.0, 32.1, 3.0], [7200, None, None, None, None, None, None, None]]
     lines = h.to_lines(rows).splitlines()
-    assert lines == ["ampx_hourly pv=1.5,grid=-0.2,soc=55.0,import_c=32.1,feed_in_c=3.0 3600"]
+    assert lines == ["hearth_hourly pv=1.5,grid=-0.2,soc=55.0,import_c=32.1,feed_in_c=3.0 3600"]
 
 
 def test_daily_rolls_up_kwh_and_soc():
@@ -64,7 +64,7 @@ def test_daily_keeps_only_the_latest_days():
 import asyncio  # noqa: E402
 from types import SimpleNamespace  # noqa: E402
 
-from custom_components.ampx.consumption_feature import Consumption  # noqa: E402
+from custom_components.hearth.consumption_feature import Consumption  # noqa: E402
 
 
 def _hist(opts=None):

@@ -285,7 +285,7 @@ export default function Auth() {
               <Zap size={17} color="#000" />
             </div>
             <div>
-              <div style={{ color: T.amber, fontSize: 15, fontWeight: 800, fontFamily: T.font, letterSpacing: '.05em' }}>AMPX</div>
+              <div style={{ color: T.amber, fontSize: 15, fontWeight: 800, fontFamily: T.font, letterSpacing: '.05em' }}>HEARTH</div>
               <div style={{ color: T.muted, fontSize: 10, fontFamily: T.font }}>Energy Manager</div>
             </div>
           </div>

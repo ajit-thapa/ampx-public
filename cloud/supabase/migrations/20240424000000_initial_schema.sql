@@ -1,5 +1,5 @@
 -- ============================================================
---  AmpX — Supabase Database Schema
+--  Hearth — Supabase Database Schema
 --  Run this in Supabase Dashboard → SQL Editor
 -- ============================================================
 

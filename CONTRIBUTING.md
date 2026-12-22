@@ -1,11 +1,11 @@
-# Contributing to AmpX
+# Contributing to Hearth
 
 Thanks for helping. Bug reports, tested fixes and clear feature ideas are all welcome.
 
 ## Before you start
 
 - Open an issue first for anything bigger than a small fix, so we can agree on the approach.
-- AmpX must stay brand-neutral: no entity ids, names, rates or photos from one home in code or defaults.
+- Hearth must stay brand-neutral: no entity ids, names, rates or photos from one home in code or defaults.
 - Anything that writes to a battery, charger or car must respect observe only, the reserve, the house rule and the peak guard, and must start off or in shadow mode.
 
 ## Setting up

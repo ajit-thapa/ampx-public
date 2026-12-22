@@ -2,7 +2,7 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from custom_components.ampx import ev_control as ec
+from custom_components.hearth import ev_control as ec
 
 NOW = datetime(2026, 12, 14, 9, 0)
 

@@ -1,6 +1,6 @@
 import pytest
 
-from custom_components.ampx import load_model as lm
+from custom_components.hearth import load_model as lm
 
 
 def _synth():

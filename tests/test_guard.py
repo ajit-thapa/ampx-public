@@ -6,9 +6,9 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_mock_service
 
-from custom_components.ampx import ladder
-from custom_components.ampx.const import DEFAULTS, DOMAIN
-from custom_components.ampx.migrate import SCHEMA
+from custom_components.hearth import ladder
+from custom_components.hearth.const import DEFAULTS, DOMAIN
+from custom_components.hearth.migrate import SCHEMA
 
 from .home import HOME
 
@@ -32,7 +32,7 @@ def _record(hass: HomeAssistant) -> list:
 
 async def _setup(hass: HomeAssistant, data: dict | None = None, **opts):
     async_mock_service(hass, "notify", "send_message")
-    entry = MockConfigEntry(domain=DOMAIN, title="AmpX", data={} if data is None else data, options={**DEFAULTS, **HOME, **opts})
+    entry = MockConfigEntry(domain=DOMAIN, title="Hearth", data={} if data is None else data, options={**DEFAULTS, **HOME, **opts})
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
@@ -117,7 +117,7 @@ async def test_export_outside_the_paying_window_is_capped_unless_the_owner_start
     _record(hass)
     brain = await _setup(hass, autopilot_mode="auto")
     hass.states.async_set(SOC, "90")
-    hass.states.async_set(MODE, ladder.DISCHARGE)  # started by something AmpX did not see
+    hass.states.async_set(MODE, ladder.DISCHARGE)  # started by something Hearth did not see
     assert await brain.energy.house_guard(when(22, 0)) == "export_capped"
     assert hass.states.get(MODE).state == ladder.NORMAL and brain.journal.last["rule"] == ladder.EXPORT_CAP
     # the owner's own export from the panel is left alone

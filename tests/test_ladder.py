@@ -2,11 +2,11 @@
 
 from dataclasses import replace
 
-from custom_components.ampx import ladder as L
-from custom_components.ampx.safety import DWELL_S
-from custom_components.ampx.tariff import OFF_PEAK, PEAK, SHOULDER
+from custom_components.hearth import ladder as L
+from custom_components.hearth.safety import DWELL_S
+from custom_components.hearth.tariff import OFF_PEAK, PEAK, SHOULDER
 
-# Off-peak evening, inverter in Normal, plenty in the battery, AmpX in charge of it.
+# Off-peak evening, inverter in Normal, plenty in the battery, Hearth in charge of it.
 BASE = L.Inputs(period=OFF_PEAK, mode=L.NORMAL, soc=80.0, reserve=20.0, house_rule=True,
                 spare_kwh=10.0, ev_kw=0.0, acting=True, export_pays=False)
 
@@ -38,7 +38,7 @@ def test_ev_on_the_grid_with_nothing_to_spare_puts_battery_on_house_only():
     out = v(ev_kw=7.0, spare_kwh=0.2)
     assert (out.rule, out.action) == (L.EV_GRID, L.HOUSE_ONLY)
     assert v(ev_kw=7.0, spare_kwh=5.0).action == L.NONE  # battery has spare: it may feed the car
-    assert v(ev_kw=7.0, spare_kwh=0.2, acting=False).action == L.NONE  # AmpX is not running the battery
+    assert v(ev_kw=7.0, spare_kwh=0.2, acting=False).action == L.NONE  # Hearth is not running the battery
     assert v(ev_kw=7.0, spare_kwh=0.2, house_rule=False).action == L.NONE
     assert v(ev_kw=7.0, spare_kwh=0.2, period=SHOULDER).action == L.NONE
 
@@ -84,8 +84,8 @@ def test_scheduled_stops_get_to_run_first_at_a_window_edge():
     assert v(mode=L.DISCHARGE, soc=20.0, export_pays=False, edge=True).rule == L.RESERVE
 
 
-def test_someone_elses_dispatch_is_left_alone_when_ampx_only_advises():
-    """In Manual or Advise AmpX does not run the battery: it polices only what it started itself."""
+def test_someone_elses_dispatch_is_left_alone_when_hearth_only_advises():
+    """In Manual or Advise Hearth does not run the battery: it polices only what it started itself."""
     theirs = dict(mode=L.DISCHARGE, acting=False, source=None)
     assert v(stale="battery level missing for 10 min", **theirs).action == L.NONE
     assert v(export_pays=False, **theirs).rule == L.MANUAL

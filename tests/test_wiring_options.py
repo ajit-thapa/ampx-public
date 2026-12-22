@@ -1,7 +1,7 @@
 import pytest
 import voluptuous as vol
 
-from custom_components.ampx.websocket import CONTROL_OPTIONS, WIRING_OPTIONS
+from custom_components.hearth.websocket import CONTROL_OPTIONS, WIRING_OPTIONS
 
 
 def test_every_entity_amp_x_reads_is_settable_from_the_panel():

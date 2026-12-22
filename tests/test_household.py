@@ -5,14 +5,14 @@ Every part finds its own entities and stays empty when the house has none."""
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_mock_service
 
-from custom_components.ampx.const import DEFAULTS, DOMAIN
+from custom_components.hearth.const import DEFAULTS, DOMAIN
 
 from .home import HOME
 
 
 async def _setup(hass: HomeAssistant, **opts):
     pushes = async_mock_service(hass, "notify", "phone")
-    entry = MockConfigEntry(domain=DOMAIN, title="AmpX", data={}, options={**DEFAULTS, **HOME, "notify": "notify.phone", **opts})
+    entry = MockConfigEntry(domain=DOMAIN, title="Hearth", data={}, options={**DEFAULTS, **HOME, "notify": "notify.phone", **opts})
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
@@ -77,5 +77,5 @@ async def test_overview_carries_household(hass: HomeAssistant, hass_ws_client):
     hass.states.async_set("sensor.red_bin", "Tomorrow", {"daysTo": 1, "friendly_name": "Red bin"})
     await _setup(hass)
     ws = await hass_ws_client(hass)
-    await ws.send_json({"id": 1, "type": "ampx/overview"})
+    await ws.send_json({"id": 1, "type": "hearth/overview"})
     assert (await ws.receive_json())["result"]["household"]["bins"][0]["name"] == "Red bin"

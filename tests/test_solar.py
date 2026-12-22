@@ -1,4 +1,4 @@
-from custom_components.ampx.solar import Day, accuracy, blend, corrected, scale
+from custom_components.hearth.solar import Day, accuracy, blend, corrected, scale
 
 # forecast was high: actual ~0.8x forecast on sunny days
 DAYS = [Day(f"2026-11-{d:02d}", forecast=60.0, actual=48.0) for d in range(1, 15)]
@@ -38,7 +38,7 @@ def test_accuracy_is_mean_absolute_percentage_error():
 
 
 def test_score_day_is_scored_on_the_planned_forecast_and_rejects_silly_readings():
-    from custom_components.ampx.solar import score_day
+    from custom_components.hearth.solar import score_day
 
     ok = score_day(20.0, 15.0)
     assert ok and ok["err_pct"] == 33.3 and ok["ratio"] == 0.75
@@ -46,7 +46,7 @@ def test_score_day_is_scored_on_the_planned_forecast_and_rejects_silly_readings(
 
 
 def test_running_bias_moves_slowly():
-    from custom_components.ampx.solar import MAX_DAY_MOVE, running_bias
+    from custom_components.hearth.solar import MAX_DAY_MOVE, running_bias
 
     assert running_bias([]) is None
     out = running_bias([1.0, 3.0, 3.0])

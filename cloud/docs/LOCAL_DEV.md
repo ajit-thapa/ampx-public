@@ -1,4 +1,4 @@
-# AmpX — Local Development
+# Hearth — Local Development
 
 Run the frontend and backend locally against your Supabase project.
 

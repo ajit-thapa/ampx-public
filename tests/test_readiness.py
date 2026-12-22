@@ -1,6 +1,6 @@
 import pytest
 
-from custom_components.ampx import readiness
+from custom_components.hearth import readiness
 
 OK = dict(days_telemetry=95, load_mape_7d=0.12, backtest_weeks=9, mpc_beats_rules_pct=0.18, soc_min_violations=0)
 

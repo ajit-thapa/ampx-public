@@ -1,4 +1,4 @@
-from custom_components.ampx.appliances import guess_spike
+from custom_components.hearth.appliances import guess_spike
 
 # delta is the step change in whole-home power, in kW
 

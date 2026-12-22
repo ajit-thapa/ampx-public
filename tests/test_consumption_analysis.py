@@ -1,7 +1,7 @@
 import pytest
 
-from custom_components.ampx import consumption_analysis as ca
-from custom_components.ampx import load_model as lm
+from custom_components.hearth import consumption_analysis as ca
+from custom_components.hearth import load_model as lm
 
 
 def _days():

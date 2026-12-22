@@ -8,7 +8,7 @@ interface Home { id: string; name: string; token_prefix: string; created_at: str
 
 const when = (iso: string | null) => iso ? new Date(iso).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : 'never';
 
-// Link a Home Assistant install running the AmpX integration. The token is shown once.
+// Link a Home Assistant install running the Hearth integration. The token is shown once.
 export function HomeAssistantLink({ base }: { base: string }) {
   const [homes, setHomes] = useState<Home[] | null>(null);
   const [name, setName] = useState('Home');
@@ -40,7 +40,7 @@ export function HomeAssistantLink({ base }: { base: string }) {
   };
 
   return (
-    <Card title="HOME ASSISTANT" sub="Link the AmpX integration">
+    <Card title="HOME ASSISTANT" sub="Link the Hearth integration">
       <div style={{ color: T.muted, fontSize: 12, fontFamily: T.sans, marginBottom: 12 }}>
         Your Home Assistant sends readings here over HTTPS. Nothing in your home is opened to the internet, and you can unlink at any time.
       </div>
@@ -48,7 +48,7 @@ export function HomeAssistantLink({ base }: { base: string }) {
         <div key={h.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderTop: `1px solid ${T.border}` }}>
           <div style={{ fontFamily: T.sans }}>
             <div style={{ color: T.text, fontSize: 13 }}>{h.name} <span style={{ color: T.muted, fontFamily: T.font, fontSize: 11 }}>{h.token_prefix}…</span></div>
-            <div style={{ color: T.muted, fontSize: 11 }}>Last sync {when(h.last_seen_at)}{h.integration_version ? ` · AmpX ${h.integration_version}` : ''}</div>
+            <div style={{ color: T.muted, fontSize: 11 }}>Last sync {when(h.last_seen_at)}{h.integration_version ? ` · Hearth ${h.integration_version}` : ''}</div>
           </div>
           <Btn small variant="danger" onClick={() => remove(h)}>Unlink</Btn>
         </div>
@@ -56,7 +56,7 @@ export function HomeAssistantLink({ base }: { base: string }) {
       {token ? (
         <div style={{ background: T.bg, border: `1px solid ${T.amber}`, borderRadius: 8, padding: 12, marginTop: 8 }}>
           <div style={{ color: T.text, fontSize: 12, fontFamily: T.sans, marginBottom: 6 }}>
-            In Home Assistant open AmpX → Configure → Cloud sync, and paste these. The token is shown only now.
+            In Home Assistant open Hearth → Configure → Cloud sync, and paste these. The token is shown only now.
           </div>
           <div style={{ color: T.muted, fontSize: 11, fontFamily: T.font }}>URL</div>
           <div style={{ color: T.text, fontSize: 12, fontFamily: T.font, wordBreak: 'break-all', marginBottom: 6 }}>{cloudUrl}</div>
@@ -86,7 +86,7 @@ export function AccountData({ base }: { base: string }) {
     const r = await apiFetch('/api/account/export', {}, base);
     if (!r.ok) { setError(`Export failed (${r.status})`); return; }
     const url = URL.createObjectURL(await r.blob());
-    const a = document.createElement('a'); a.href = url; a.download = 'ampx-cloud-export.json'; a.click();
+    const a = document.createElement('a'); a.href = url; a.download = 'hearth-cloud-export.json'; a.click();
     URL.revokeObjectURL(url);
   };
 

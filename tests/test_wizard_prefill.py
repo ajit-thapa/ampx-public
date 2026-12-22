@@ -3,7 +3,7 @@
 import voluptuous as vol
 from homeassistant.core import HomeAssistant
 
-from custom_components.ampx.const import DOMAIN
+from custom_components.hearth.const import DOMAIN
 
 
 def _prefilled(schema: vol.Schema) -> dict:

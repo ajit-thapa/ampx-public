@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from custom_components.ampx.ev_plan import cheapest_window
+from custom_components.hearth.ev_plan import cheapest_window
 
 # flat 32c except a cheap 10-14 window at 11c
 RATES = [(h, 11.0 if 10 <= h < 14 else 32.0) for h in range(24)]

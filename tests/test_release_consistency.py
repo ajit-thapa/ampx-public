@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PKG = ROOT / "custom_components" / "ampx"
+PKG = ROOT / "custom_components" / "hearth"
 
 
 def test_manifest_frontend_and_changelog_agree():

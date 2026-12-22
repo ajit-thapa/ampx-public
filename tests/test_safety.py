@@ -2,7 +2,7 @@
 
 from datetime import datetime, timedelta
 
-from custom_components.ampx.safety import DEADBAND_KW, DWELL_S, MISSING_AFTER_S, STALE_AFTER_S, CommandGate, FreezeWatch
+from custom_components.hearth.safety import DEADBAND_KW, DWELL_S, MISSING_AFTER_S, STALE_AFTER_S, CommandGate, FreezeWatch
 
 T0 = datetime(2026, 11, 10, 18, 0)
 

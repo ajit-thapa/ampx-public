@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta, timezone
 
-from custom_components.ampx import tariff as t
+from custom_components.hearth import tariff as t
 
 TZ = timezone(timedelta(hours=11))
 NOW = datetime(2026, 12, 14, 10, 10, tzinfo=TZ)

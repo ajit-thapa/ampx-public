@@ -1,7 +1,7 @@
 import pytest
 
-from custom_components.ampx import battery
-from custom_components.ampx.planner import BatterySpec
+from custom_components.hearth import battery
+from custom_components.hearth.planner import BatterySpec
 
 
 def test_soc_kwh_roundtrip():
