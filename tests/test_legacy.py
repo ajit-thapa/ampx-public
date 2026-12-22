@@ -63,3 +63,20 @@ async def test_adopt_moves_entities_devices_and_removes_the_old_entry(hass):
     assert dr.async_get(hass).async_get_device(identifiers={(DOMAIN, "home")}) is not None
     assert hass.config_entries.async_get_entry(old.entry_id) is None
     assert legacy.MARK not in new.data
+
+
+def test_leftover_data_is_found_and_copied_when_the_old_entry_is_gone(tmp_path):
+    from custom_components.hearth import legacy
+
+    storage = tmp_path / ".storage"
+    storage.mkdir()
+    old_id = "01M9RB9YDKVD3DBDTGPHZP7TZZ"
+    (storage / f"ampx.{old_id}").write_text('{"data": {"k": 1}}', encoding="utf-8")
+    (storage / f"ampx.{old_id}.memory").write_text('{"data": {}}', encoding="utf-8")
+    (storage / "ampx.notanid").write_text("{}", encoding="utf-8")
+    new_id = "01NEWENTRYIDXXXXXXXXXXXXXX"
+
+    assert legacy._find_leftover(tmp_path, new_id) == old_id
+    assert legacy._copy_files(tmp_path, old_id, new_id) == 2
+    assert (storage / f"hearth.{new_id}.memory").exists()
+    assert legacy._find_leftover(tmp_path, new_id) is None  # already has its own data

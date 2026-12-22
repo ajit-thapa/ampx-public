@@ -1,5 +1,9 @@
 # Hearth — changelog
 
+## 0.86.2
+
+- Fix: adding Hearth after the old AmpX entry was removed now restores the data AmpX left behind (memory, journal, learning, photos, backups).
+
 ## 0.86.1
 
 - Fix: Home orb ring chart now shows on phones (full-width ring with greeting, date and plan readout bent round the orb).

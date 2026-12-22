@@ -66,10 +66,36 @@ def _copy_files(config_dir: Path, old_id: str, new_id: str) -> int:
     return moved
 
 
+def _find_leftover(config_dir: Path, new_id: str) -> str | None:
+    """Entry id of the newest AmpX data left in .storage, when this entry has none of its own."""
+    storage = config_dir / ".storage"
+    if any(storage.glob(f"{DOMAIN}.{new_id}*")):
+        return None
+    found: dict[str, float] = {}
+    for path in storage.glob(f"{OLD_DOMAIN}.*"):
+        m = re.match(rf"^{OLD_DOMAIN}\.([0-9A-Za-z]{{26}})(?:\.|$)", path.name)
+        if m:
+            found[m.group(1)] = max(found.get(m.group(1), 0.0), path.stat().st_mtime)
+    return max(found, key=found.__getitem__) if found else None
+
+
+async def _restore_leftovers(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """The old entry was removed before Hearth was added: take over the data files it left behind."""
+    config_dir = Path(hass.config.config_dir)
+    try:
+        old_id = await hass.async_add_executor_job(_find_leftover, config_dir, entry.entry_id)
+        if old_id:
+            moved = await hass.async_add_executor_job(_copy_files, config_dir, old_id, entry.entry_id)
+            _LOGGER.warning("Hearth restored data left by the removed AmpX entry (%s files and folders copied)", moved)
+    except Exception:
+        _LOGGER.exception("Restoring data left by AmpX failed; Hearth starts fresh")
+
+
 async def async_adopt(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Called at the start of setup of an entry made from an old one."""
     old_id = entry.data.get(MARK)
     if not old_id:
+        await _restore_leftovers(hass, entry)
         return
     old = hass.config_entries.async_get_entry(old_id)
     try:
