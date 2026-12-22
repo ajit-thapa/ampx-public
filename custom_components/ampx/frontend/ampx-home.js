@@ -229,9 +229,7 @@ button svg{flex:none}
 .date{font-size:11px;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;display:flex;align-items:center;gap:9px}
 .date::before{content:'';width:21px;height:1px;background:var(--signal);box-shadow:0 0 12px var(--signal)}
 .clock{font-size:clamp(60px,8.6vw,100px);font-weight:350;letter-spacing:-.045em;line-height:1.04;font-variant-numeric:tabular-nums;margin:5px 0 4px}
-.orb-zone .clock{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;margin:0;pointer-events:none;font-size:clamp(25px,3.3vw,40px);font-weight:500;letter-spacing:-.03em;color:#1c2330;text-shadow:0 1px 0 #fff8;white-space:nowrap}
-.orb-zone .clock[data-plan]::after{content:attr(data-plan);display:block;text-align:center;font-size:9px;font-weight:600;letter-spacing:.16em;opacity:.6;margin-top:-2px}
-.stage[data-awake=true] .orb-zone .clock{opacity:0}.hearth[data-theme=dark] .orb-zone .clock{color:#0b101a;text-shadow:0 1px 0 #fff5}
+.stage-copy.is-event .clock{display:none}
 .headline{font-size:clamp(26px,3.8vw,46px);font-weight:480;letter-spacing:-.03em;line-height:1.1;max-width:17ch;overflow-wrap:anywhere}
 .stage-copy:not(.is-event) .headline{font-size:clamp(22px,2.8vw,31px);letter-spacing:-.02em}
 .stage-copy.is-event .headline{margin-top:12px}
@@ -429,10 +427,8 @@ button.tile:active,.tile:has(> .room-hit:active){transform:scale(.982)}
 .entity[data-off=true]{opacity:.45;filter:grayscale(1)}.entity[data-off=true] .toggle,.entity[data-off=true] .dim{pointer-events:none;opacity:.5}
 .entity-stale{font-size:9px;letter-spacing:.04em;text-transform:uppercase;padding:1px 5px;border-radius:6px;background:color-mix(in srgb,var(--warn,#E9A23B) 22%,transparent);color:var(--warn,#E9A23B);vertical-align:middle}
 .pr{position:absolute;width:min(80%,360px);aspect-ratio:1;overflow:visible;z-index:1;pointer-events:none;color:var(--muted);transition:opacity .5s}.pr-hit{fill:none;stroke:transparent;stroke-width:46;pointer-events:stroke;cursor:grab;touch-action:none}.pr:focus-visible{outline:2px solid var(--accent);outline-offset:6px;border-radius:50%}
-.stage[data-ring]:not([data-awake=true]) .orbit{opacity:.18}.stage[data-awake=true] .pr{opacity:0;pointer-events:none}.stage[data-awake=true] .pr-hit{pointer-events:none}
-.pr-t{fill:var(--ink);font-size:11.5px;font-weight:600;letter-spacing:.03em}.pr-t.sub{fill:var(--muted);font-weight:450;font-size:10.5px}
-@media(min-width:731px){.stage[data-ring]{grid-template-columns:.62fr 1.38fr;min-height:480px}.stage[data-ring] .orb-zone{min-height:480px;padding-bottom:46px;box-sizing:border-box}.stage[data-ring] .orb{width:clamp(104px,14vw,156px)}.stage[data-ring] .orbit,.stage[data-ring] .orbit-halo,.stage[data-ring] .pr{width:min(94%,410px)}.stage[data-ring]:not([data-awake=true]) .orb-caption{display:none}.stage[data-ring]:not([data-awake=true]):not([data-note="1"]) #summary{display:none}
-.stage[data-ring] .stage-copy:not(.is-event) .headline{font-size:clamp(22px,2.6vw,30px)}}
+.stage[data-ring]:not([data-awake=true]) .orbit{opacity:.18}.stage[data-awake=true] .pr,.stage[data-awake=true] .pr-read{opacity:0;pointer-events:none}.stage[data-awake=true] .pr-hit{pointer-events:none}
+.pr-read{display:flex;flex-direction:column;gap:2px;margin:10px 0 0;font-size:12.5px;line-height:1.4;color:var(--muted);max-width:34ch}.pr-read b{color:var(--ink);font-weight:600}
 .pr-knob{fill:var(--high);stroke:var(--ink)}.pr-hand[data-k=topup] .pr-knob{fill:#3C78D8;stroke:#3C78D8}.pr-hand[data-k=export] .pr-knob{fill:#EE8A2E;stroke:#EE8A2E}.pr-hand[data-k=topup] .pr-knob,.pr-hand[data-k=export] .pr-knob{animation:pr-pulse 2.4s ease-in-out infinite}@keyframes pr-pulse{50%{opacity:.45}}@media(prefers-reduced-motion:reduce){.pr-knob{animation:none!important}}
 .pl-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}#pl{display:flex;flex-direction:column;gap:12px}.pl-sub{margin:0;font-size:14px;flex:1;min-width:200px}.pl-pills{display:flex;gap:6px;flex-wrap:wrap}
 .pl-pill,.pl-lg{font:inherit;font-size:12.5px;border-radius:99px;border:1px solid color-mix(in srgb,var(--muted) 30%,transparent);background:transparent;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;gap:6px}.pl-pill{padding:6px 13px}.pl-lg{padding:4px 10px;font-size:11px;letter-spacing:.05em;text-transform:uppercase}.pl-lg i{width:12px;height:3px;border-radius:2px}.pl-pill[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}.pl-lg[aria-pressed=false]{opacity:.4;text-decoration:line-through}.pl-pill:focus-visible,.pl-lg:focus-visible,.pl-svg:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -440,7 +436,7 @@ button.tile:active,.tile:has(> .room-hit:active){transform:scale(.982)}
 .pl-tk{stroke:var(--symbol);opacity:.55}.pl-tk[data-s=topup]{stroke:#3C78D8;opacity:1}.pl-tk[data-s=export]{stroke:#EE8A2E;opacity:1}.pl-bar{fill:var(--symbol);opacity:.5}.pl-bar[data-s=topup]{fill:#3C78D8;opacity:1}.pl-bar[data-s=export]{fill:#EE8A2E;opacity:1}
 #pl[data-hide~=topup] [data-s=topup]:is(.pl-arc,.pl-pill-bar),#pl[data-hide~=export] [data-s=export]:is(.pl-arc,.pl-pill-bar),#pl[data-hide~=cheap] [data-s=cheap].pl-arc,#pl[data-hide~=sun] [data-s=sun].pl-arc{display:none}
 #pl[data-hide~=topup] .pl-tk[data-s=topup],#pl[data-hide~=export] .pl-tk[data-s=export]{stroke:var(--symbol);opacity:.55}#pl[data-hide~=topup] .pl-bar[data-s=topup],#pl[data-hide~=export] .pl-bar[data-s=export]{fill:var(--symbol);opacity:.5}
-.pl-sunb{stroke:color-mix(in srgb,var(--sun-neon) 78%,transparent);filter:drop-shadow(0 0 5px var(--sun-neon))}:host{--sun-neon:#FFE53B}.pl-hr{fill:var(--muted);font-size:13.5px;letter-spacing:.06em}.pl-hl{stroke:var(--ink)}.pl-hc{fill:var(--high);stroke:var(--ink)}.pl-hd{fill:var(--ink)}.pl-mid{fill:var(--low);opacity:.7}.pl-lab{fill:var(--muted);font-size:11.5px;font-weight:600;letter-spacing:.16em}.pl-time{fill:var(--ink);font-size:38px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.pl-rate{fill:var(--muted);font-size:12.5px;font-weight:500;letter-spacing:.08em}.pl-st{fill:var(--ink);font-size:12px;font-weight:700;letter-spacing:.09em}.pl-note{fill:var(--muted);font-size:12.5px}
+.pl-sunb{stroke:color-mix(in srgb,#E8B378 40%,transparent)}.pl-hr{fill:var(--muted);font-size:13.5px;letter-spacing:.06em}.pl-hl{stroke:var(--ink)}.pl-hc{fill:var(--high);stroke:var(--ink)}.pl-hd{fill:var(--ink)}.pl-mid{fill:var(--low);opacity:.7}.pl-lab{fill:var(--muted);font-size:11.5px;font-weight:600;letter-spacing:.16em}.pl-time{fill:var(--ink);font-size:38px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.pl-rate{fill:var(--muted);font-size:12.5px;font-weight:500;letter-spacing:.08em}.pl-st{fill:var(--ink);font-size:12px;font-weight:700;letter-spacing:.09em}.pl-note{fill:var(--muted);font-size:12.5px}
 .pl-area{fill:color-mix(in srgb,#3C78D8 14%,transparent)}.pl-curve{stroke:#3C78D8}.pl-skl{stroke:var(--ink)}.pl-nb{fill:var(--high);stroke:var(--ink)}.pl-xl{fill:var(--muted);font-size:10.5px;font-weight:600;letter-spacing:.08em}
 .pl-ban{background:color-mix(in srgb,var(--aqua) 12%,transparent);border-radius:16px;padding:12px 16px;font-size:14px;line-height:1.5}.pl-ban .b1{font-weight:700}.pl-sh{display:flex;justify-content:space-between;font-size:11.5px;font-weight:600;letter-spacing:.09em;color:var(--muted)}.pl-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 10px}
 .ax-plan-foot{display:flex;align-items:center;gap:12px;margin-top:10px}.ax-plan-foot .ax-plan-msg{font-size:12px;color:var(--muted)}
@@ -742,7 +738,7 @@ button.tile:active,.tile:has(> .room-hit:active){transform:scale(.982)}
 @media(max-width:730px){.rooms{grid-template-columns:repeat(2,minmax(0,1fr))}.activity{grid-template-columns:1fr}.stage{min-height:300px}.orb-zone{min-height:298px}.stage-copy{padding-left:24px}.stage-foot{left:24px}.clock{font-size:clamp(54px,12vw,78px)}}
 @media(max-width:480px){
   .hearth{padding-inline:13px}.top{flex-wrap:wrap;gap:0;padding:10px 0 6px;min-height:0;margin-bottom:12px}.top-right{order:1}.nav{order:2;width:100%;margin-top:8px}.nav button{flex:1;padding-inline:8px}
-  .stage{border-radius:22px;grid-template-columns:1fr 112px;min-height:0}.orb-zone{min-height:132px;margin-right:4px}.stage-copy{padding:14px 0 14px 15px}.orb-zone .clock{font-size:15px}.orb-zone .clock[data-plan]::after{display:none}.stage-foot{display:none!important}.orbit{opacity:.45}.date{font-size:9px;gap:5px;letter-spacing:.07em}.date::before{width:10px}
+  .stage{border-radius:22px;grid-template-columns:1fr 112px;min-height:0}.orb-zone{min-height:132px;margin-right:4px}.stage-copy{padding:14px 0 14px 15px}.clock{font-size:44px;margin:2px 0 1px}.stage-foot{display:none!important}.orbit{opacity:.45}.date{font-size:9px;gap:5px;letter-spacing:.07em}.date::before{width:10px}
   .stage-copy:not(.is-event) .headline{font-size:20px}.headline{font-size:clamp(22px,6vw,30px)}#summary{gap:5px;margin-top:9px}.state-chip{padding:3px 7px;font-size:10px}.state-chip svg{width:11px;height:11px}
   .stage-foot{left:14px;right:11px;min-height:36px;font-size:10px}.stage-foot button{min-height:27px;font-size:10px;padding:4px 9px}.weather svg{width:12px;height:12px}
   .orb{width:64px}.orbit,.orbit-halo,.pr{width:150px}.orb-caption{display:none}.orb-contact{top:76%;width:52px;height:10px}.scene{inset:6% -6%}.stage[data-awake=true] .orb{--orb-x:-60%;--orb-y:55%;--orb-size:.4}.stage-copy.is-event .headline{font-size:22px;margin-top:6px}
@@ -1478,7 +1474,7 @@ class AmpxHome extends HTMLElement {
     const rmin = sorted[0], rmax = sorted[N - 1], span = Math.max(rmax - rmin, 1e-6);
     const meta = this._planMeta = {lo: rmin + span * .25, hi: rmin + span * .66, rmin, span, flat: rmax - rmin < .5};
     this._planRows = rows;
-    const COL = {topup: '#3C78D8', export: '#EE8A2E', cheap: '#3FA77A', sun: '#FFE53B'};
+    const COL = {topup: '#3C78D8', export: '#EE8A2E', cheap: '#3FA77A', sun: '#F3C694'};
     const hrs = rows.map(r => this.planHour(Date.parse(r.t)));
     const tag = (r, i) => { const k = this.planKind(r); return k === 'topup' || k === 'export' ? k : !meta.flat && rates[i] <= meta.lo ? 'cheap' : ''; };
     const lane = test => { const out = []; rows.forEach((r, i) => { if (!test(r, i)) return; const l = out[out.length - 1]; if (l && l.e === i - 1) l.e = i; else out.push({s: i, e: i}); }); return out; };
@@ -1498,11 +1494,7 @@ class AmpxHome extends HTMLElement {
     const sunKw = r => (+r.pv || 0) * 2;
     const arcs = [['sun', 176, 7, r => sunKw(r) >= .3], ['topup', 134, 5, (r, i) => tag(r, i) === 'topup'], ['export', 126, 5, (r, i) => tag(r, i) === 'export'], ['cheap', 118, 5, (r, i) => tag(r, i) === 'cheap']]
       .map(([k, rad, w, test]) => lane(test).map(g => `<path class="pl-arc${k === 'sun' ? ' pl-sunb' : ''}" data-s="${k}" d="${arc(hrs[g.s], (g.e - g.s + 1) * .5, rad)}" fill="none"${k === 'sun' ? '' : ` stroke="${COL[k]}"`} stroke-width="${w}" stroke-linecap="round"/>`).join('')).join('');
-    // readout bent round the orb: rates on the top arc, what the battery does and what comes next on the bottom arcs
-    const half = r => `M${cx - r} ${cy}A${r} ${r} 0 0 ${r === 92 ? 1 : 0} ${cx + r} ${cy}`;
-    const bent = (id, r, cls) => `<path id="${id}" d="${half(r)}" fill="none"/><text class="pr-t${cls}" text-anchor="middle"><textPath href="#${id}" startOffset="50%" id="${id}-t"></textPath></text>`;
-    const words = `${bent('pr-a1', 92, '')}${bent('pr-a2', 114, '')}${bent('pr-a3', 91, ' sub')}`;
-    return `<circle class="pr-hit" cx="${cx}" cy="${cy}" r="156"/>${words}${ticks}${arcs}
+    return `<circle class="pr-hit" cx="${cx}" cy="${cy}" r="156"/>${ticks}${arcs}
       <g id="pr-hand" class="pr-hand" style="transform-origin:${cx}px ${cy}px"><line x1="${cx}" y1="${cy - 112}" x2="${cx}" y2="${cy - 166}" class="pl-hl" stroke-width="2" stroke-linecap="round" opacity=".7"/><circle class="pr-knob" cx="${cx}" cy="${cy - 168}" r="7.5" stroke-width="2.2"/></g>`;
   }
   ampxPlan(d) {
@@ -1516,7 +1508,7 @@ class AmpxHome extends HTMLElement {
     const arcs = lanes.map(([k, rad, test]) => lane(test).map(g => {
       const h = hrs[g.s], len = (g.e - g.s + 1) * .5;
       return k === 'sun'
-        ? `<path class="pl-arc pl-sunb" data-s="sun" d="${arc(h, len, rad)}" fill="none" stroke-width="14" stroke-linecap="round"/><path class="pl-arc" data-s="sun" d="${arc(h, len, rad)}" fill="none" stroke="#FFE53B" stroke-width="2" stroke-dasharray="1.5 5.5" stroke-linecap="round"/>`
+        ? `<path class="pl-arc pl-sunb" data-s="sun" d="${arc(h, len, rad)}" fill="none" stroke-width="14" stroke-linecap="round"/><path class="pl-arc" data-s="sun" d="${arc(h, len, rad)}" fill="none" stroke="#E8B378" stroke-width="2" stroke-dasharray="1.5 5.5" stroke-linecap="round"/>`
         : `<path class="pl-arc" data-s="${k}" d="${arc(h, len, rad)}" fill="none" stroke="${COL[k]}" stroke-width="7.5" stroke-linecap="round"/>`;
     }).join('')).join('');
     const slotAt = new Map(rows.map((r, i) => [Math.round(hrs[i] * 2) % 48, i]));
@@ -1581,13 +1573,11 @@ class AmpxHome extends HTMLElement {
     let j = i + 1; while (j < N && this.planKind(rows[j]) === k) j++;
     const nxt = j < N ? `${T('Next')} ${this.time(Date.parse(rows[j].t))} · ${(names[this.planKind(rows[j])] || names[''])[1]}` : T('No change in the next 24 h');
     const clock = this.time(ts), rate = `${(+r.rate).toFixed(1)}c`, fit = `${(+r.fit).toFixed(1)}c`;
-    const orbClock = this.$('.clock');
-    if (orbClock && hand) { const t = this.clockText(ts); if (orbClock.textContent !== t) orbClock.textContent = t; if (live) delete orbClock.dataset.plan; else orbClock.dataset.plan = T('PLAN'); }
     const set = (id, v) => { const e = this.$(id); if (e && e.textContent !== v) e.textContent = v; };
     const rot = `rotate(${(this.planHour(ts) / 24 * 360).toFixed(1)}deg)`, f = (ts - t0) / len;
     if (hand) {
       hand.style.transform = rot; hand.dataset.k = k;
-      set('#pr-a1-t', `${rate} ${T('in')} · ${fit} ${T('out')}`); set('#pr-a2-t', `${names[k][1]} · ${tier.toLowerCase()}`); set('#pr-a3-t', nxt);
+      set('#pr-r1', `${live ? '' : T('PLAN') + ' '}${clock} · ${rate} ${T('in')} · ${fit} ${T('out')}`); set('#pr-r2', `${names[k][1]} · ${tier.toLowerCase()}`); set('#pr-r3', nxt);
       this.$('#plan-ring')?.setAttribute('aria-valuetext', `${clock}, ${names[k][1]}`);
     }
     if (!box) return;
@@ -2517,13 +2507,13 @@ class AmpxHome extends HTMLElement {
         <div class="top-right"><span class="connection" id="connection"></span><div class="ax-menuwrap"><button class="theme" data-act="menu" aria-label="Menu" aria-haspopup="true" aria-expanded="false">${icon('settings')}</button>
           <div class="ax-menu" role="menu" hidden><button role="menuitem" data-act="theme"><span class="mi"></span><span class="ml"></span></button><button role="menuitem" data-act="ambient">${icon('moon')}<span class="ml">${T('Ambient screen')}</span></button><span class="ax-adm"><button role="menuitem" data-act="builder">${icon('rooms')}<span class="ml">${T('Widgets')}</span></button><button role="menuitem" data-act="hub">${icon('settings')}<span class="ml">${T('Settings')}</span></button></span></div></div></div>
       </header>
-      <section id="home"><div class="stage" aria-label="${T('Home status')}"><div class="stage-copy"><span class="date"></span><h1 class="headline">${T('Home')}</h1><p id="summary" aria-live="polite"></p></div>
+      <section id="home"><div class="stage" aria-label="${T('Home status')}"><div class="stage-copy"><span class="date"></span><time class="clock" aria-label="${T('Current time')}"></time><h1 class="headline">${T('Home')}</h1><p id="summary" aria-live="polite"></p><p class="pr-read" id="pr-read" hidden><b id="pr-r1"></b><span id="pr-r2"></span><span id="pr-r3"></span></p></div>
         <div class="orb-zone"><div class="orbit-halo" aria-hidden="true"></div><svg class="orbit" viewBox="0 0 360 360" aria-hidden="true" fill="none" stroke="currentColor" stroke-width=".65">
           <circle cx="180" cy="180" r="97" opacity=".43"/><circle cx="180" cy="180" r="119" opacity=".86"/><circle cx="180" cy="180" r="139" class="track"/><circle cx="180" cy="180" r="153" opacity=".37"/>
           <ellipse cx="180" cy="180" rx="158" ry="75" transform="rotate(-32 180 180)" opacity=".66"/><ellipse cx="180" cy="180" rx="157" ry="86" transform="rotate(33 180 180)" opacity=".32"/>
           <g class="ring-calibration"><circle cx="180" cy="180" r="165" stroke-dasharray="1 10" opacity=".78"/><path d="M180 13v16m0 302v17M13 180h16m302 0h17M62 62l13 13m210 210 13 13M298 62l-13 13M75 285l-13 13" opacity=".55"/></g>
           <path class="trace" pathLength="1" d="M180 61a119 119 0 1 1-119 119"/><circle cx="180" cy="61" r="3.5" class="point"/><circle cx="180" cy="319" r="2.1" class="point secondary"/><g id="room-signals"></g>
-        </svg><svg class="pr" id="plan-ring" viewBox="0 0 360 360" role="slider" tabindex="0" aria-label="${T('Plan ring: drag or use arrow keys to move through the next 24 hours')}" data-plan-scrub="clock"></svg><div class="orb-contact" aria-hidden="true"></div><div class="scene" aria-hidden="true">${signalScenes}</div><button class="orb" data-act="orb" aria-label="${T('Show event or home status')}" aria-pressed="false"></button><time class="clock" aria-label="${T('Current time')}"></time><span class="orb-caption"></span></div>
+        </svg><svg class="pr" id="plan-ring" viewBox="0 0 360 360" role="slider" tabindex="0" aria-label="${T('Plan ring: drag or use arrow keys to move through the next 24 hours')}" data-plan-scrub="clock"></svg><div class="orb-contact" aria-hidden="true"></div><div class="scene" aria-hidden="true">${signalScenes}</div><button class="orb" data-act="orb" aria-label="${T('Show event or home status')}" aria-pressed="false"></button><span class="orb-caption"></span></div>
         <div class="stage-foot"><span id="stage-weather" class="weather"></span><button data-act="power" class="quiet" hidden>${T('Power draw')}</button><button data-act="close-event" class="quiet" hidden>${T('Close preview')}</button></div><button class="close-x" data-act="close-event" aria-label="${T('Close event preview')}">×</button><span class="signal-progress" aria-hidden="true" hidden></span></div>
         <div class="presets" id="presets" role="group" aria-label="${T('Scenes')}" hidden></div>
         <div id="ax-advice"></div>
@@ -2686,13 +2676,10 @@ class AmpxHome extends HTMLElement {
     } else right.innerHTML = '';
   }
 
-  clockText(ms) {
-    return new Intl.DateTimeFormat(loc(),{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:this._hass?.config?.time_zone}).format(new Date(ms));
-  }
   tick() {
     const now = new Date();
     const timeZone = this._hass?.config?.time_zone;
-    if (this._planAt == null) this.$('.clock').textContent = this.clockText(now.getTime());
+    this.$('.clock').textContent = new Intl.DateTimeFormat(loc(),{hour:'2-digit',minute:'2-digit',hour12:false,timeZone}).format(now);
     if (!this.ui.event) this.$('.date').textContent = new Intl.DateTimeFormat(loc(),{weekday:'long',day:'numeric',month:'long',timeZone}).format(now);
   }
 
@@ -3325,7 +3312,7 @@ class AmpxHome extends HTMLElement {
     const status = evt?.text || (this._hass?.connected === false ? T('No connection to Home Assistant') : '');
     const chips = s.chips.map(([glyph,text,html])=>html ? `<span class="state-chip ax-binchip">${escapeHTML(text)}${html}</span>` : `<span class="state-chip">${icon(glyph)}${escapeHTML(text)}</span>`).join('');
     this.setHTML('#summary',status ? escapeHTML(status) : chips || escapeHTML(s.ai ? s.ai.headline : s.vibe ? `${s.vibe.label} · ${s.vibe.why}` : s.brief));
-    { const ring = this.planRing(); this.setHTML('#plan-ring', ring); stage.dataset.ring = ring ? '1' : ''; stage.dataset.note = status ? '1' : ''; this.planShow(); }
+    { const ring = this.planRing(); this.setHTML('#plan-ring', ring); this.$('#pr-read').hidden = !ring; stage.dataset.ring = ring ? '1' : ''; this.planShow(); }
     this.setHTML('#stage-weather',s.weather ? `${icon('weather')}${escapeHTML(s.weather)}` : '');
     if (evt) this.$('.date').textContent = evt.at ? `${T('Event')} · ${this.time(evt.at)}` : T(evt.kind === 'energy' ? 'Energy · live' : 'Home status');
     const progress = this.$('.signal-progress');
