@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from dataclasses import replace
 from datetime import date, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
@@ -424,7 +425,7 @@ class EnergyBrain:
 
     def spec(self) -> planner.BatterySpec:
         o = self.brain.opts
-        return planner.BatterySpec(
+        spec = planner.BatterySpec(
             capacity_kwh=float(o[CONF_BATTERY_KWH]), reserve_pct=float(o[CONF_RESERVE]),
             max_kw=float(o.get(CONF_BATT_MAX_KW) or 10), topup_kw=float(o[CONF_TOPUP_KW]),
             export_kw=float(o[CONF_EXPORT_KW]), min_export_floor=float(o[CONF_EXPORT_FLOOR]),
@@ -432,6 +433,9 @@ class EnergyBrain:
             efficiency=min(max(float(o.get(CONF_EFFICIENCY) or 90) / 100, 0.5), 1.0),
             house_rule=bool(o.get(CONF_HOUSE_RULE)),
         )
+        real = getattr(self.brain, "evidence", None)
+        learnt = real.applied() if real else None  # only a high-confidence calibration changes planning values
+        return replace(spec, capacity_kwh=learnt[0], efficiency=learnt[1]) if learnt else spec
 
     def run_planner(self, now: datetime | None = None) -> dict[str, Any] | None:
         """Search the next 48 hours for the cheapest battery plan."""
@@ -582,18 +586,23 @@ class EnergyBrain:
         freezes every reading: so when battery power is known, it must be stuck as well."""
         o = self.brain.opts
         mins = self.watch.after_s // 60
+        gone = self.watch.missing_after_s // 60
         if o.get(CONF_SOC):
             self.watch.update("soc", self._num(CONF_SOC), now)
             if self.watch.state("soc", now, may_hold=True):
-                return f"battery level missing for {mins} min"
+                return f"battery level missing for {gone} min"
         if not (forced and o.get(CONF_ST_GRID)):
             self.watch.clear("grid")
             self.watch.clear("batt")
             return None
         self.watch.update("grid", self._num(CONF_ST_GRID), now)
         grid = self.watch.state("grid", now)
+        if grid == "missing":
+            return f"grid reading missing for {gone} min"
         if o.get(CONF_ST_BATT):
             self.watch.update("batt", self._num(CONF_ST_BATT), now)
+            if self.watch.state("batt", now) == "missing":
+                return f"battery power reading missing for {gone} min"
             if grid == "stuck" and self.watch.state("batt", now) is None:
                 return None
         return f"grid reading {grid} for {mins} min" if grid else None

@@ -35,3 +35,19 @@ def test_accuracy_is_mean_absolute_percentage_error():
     days = [Day("a", 100.0, 90.0), Day("b", 100.0, 110.0)]
     assert accuracy(days) == 10.0
     assert accuracy([]) is None
+
+
+def test_score_day_is_scored_on_the_planned_forecast_and_rejects_silly_readings():
+    from custom_components.ampx.solar import score_day
+
+    ok = score_day(20.0, 15.0)
+    assert ok and ok["err_pct"] == 33.3 and ok["ratio"] == 0.75
+    assert score_day(20.0, 100.0) is None and score_day(1.0, 1.0) is None and score_day(None, 5.0) is None
+
+
+def test_running_bias_moves_slowly():
+    from custom_components.ampx.solar import MAX_DAY_MOVE, running_bias
+
+    assert running_bias([]) is None
+    out = running_bias([1.0, 3.0, 3.0])
+    assert out is not None and out - 1.0 <= 2 * MAX_DAY_MOVE + 1e-6

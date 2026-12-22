@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from datetime import datetime
 
-STALE_AFTER_S = 600  # a reading missing, or stuck on one value, this long is not trusted
+STALE_AFTER_S = 600  # a reading stuck on one value this long is not trusted
+MISSING_AFTER_S = 300  # a needed meter that is missing this long hands the battery back (as HECS does)
 DWELL_S = 300        # least time between automatic power changes made for the same reason
 DEADBAND_KW = 0.2    # smaller power changes are not sent
 
@@ -12,8 +13,9 @@ DEADBAND_KW = 0.2    # smaller power changes are not sent
 class FreezeWatch:
     """Remembers when each reading last changed, and says when one is missing or stuck too long."""
 
-    def __init__(self, after_s: int = STALE_AFTER_S) -> None:
+    def __init__(self, after_s: int = STALE_AFTER_S, missing_after_s: int = MISSING_AFTER_S) -> None:
         self.after_s = after_s
+        self.missing_after_s = min(missing_after_s, after_s)
         self._seen: dict[str, tuple[float | None, datetime]] = {}
 
     def update(self, key: str, value: float | None, now: datetime) -> None:
@@ -30,10 +32,11 @@ class FreezeWatch:
         if last is None:
             return None
         value, since = last
-        if (now - since).total_seconds() < self.after_s:
-            return None
+        age = (now - since).total_seconds()
         if value is None:
-            return "missing"
+            return "missing" if age >= self.missing_after_s else None
+        if age < self.after_s:
+            return None
         return None if may_hold else "stuck"
 
 

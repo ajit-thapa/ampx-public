@@ -56,8 +56,8 @@ async def test_missing_battery_level_hands_the_battery_back(hass: HomeAssistant)
     hass.states.async_set(MODE, ladder.DISCHARGE)
     hass.states.async_set(SOC, "unavailable")
     assert await brain.energy.house_guard(when(18, 0)) is None  # not yet: a blip is not a fault
-    assert await brain.energy.house_guard(when(18, 5)) is None
-    assert await brain.energy.house_guard(when(18, 10)) == "handed_back"
+    assert await brain.energy.house_guard(when(18, 4)) is None
+    assert await brain.energy.house_guard(when(18, 5)) == "handed_back"
     assert hass.states.get(MODE).state == ladder.NORMAL
     assert any(d == "button" for d, _, _ in sent)
     last = brain.journal.last

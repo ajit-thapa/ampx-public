@@ -70,3 +70,23 @@ test("week-vs-week scorecard shows price per kWh and says which way is better", 
   assert.match(el._scoreCard(), /Needs the energy sensors/);
   w.close();
 });
+
+test("evidence card shows calibration, plan-vs-metered and forecast score, and escapes text", () => {
+  const dom = new JSDOM("<!doctype html><body></body>", { url: "http://ha.local/ampx", pretendToBeVisual: true, runScripts: "outside-only" });
+  const w = dom.window;
+  w.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
+  w.eval(fs.readFileSync(path.join(FRONT, "ampx-studio.js"), "utf8").replace(/import\.meta\.url/g, `"http://ha.local/ampx_static/ampx-studio.js"`));
+  const el = w.document.createElement("ampx-studio");
+  assert.match(el._evidenceCard(), /Loading/);
+  el._evid = { calibration: { confidence: "high", apply: true, capacity_kwh: 48.9, efficiency_pct: 90.1, configured_kwh: 50, configured_eff_pct: 90, reason: "<b>x</b>" },
+    compare: { days: 12, saving_c_per_day: 85, ampx_days: 5, other_days: 7, ampx_saving_c_per_day: 120, other_saving_c_per_day: 60 },
+    hindsight: { days: 9, avg_gap_c_per_day: 40 }, forecast: { primary: { mape_pct: 18.2, bias: 0.93, days: 9 } } };
+  const html = el._evidenceCard();
+  assert.match(html, /48\.9 kWh · 90\.1%/);
+  assert.match(html, /0\.85/);
+  assert.match(html, /1\.20 \/ 0\.60/);
+  assert.match(html, /0\.40/);
+  assert.match(html, /primary 18\.2% off, bias 0\.93/);
+  el._evid = { ...el._evid, calibration: { ...el._evid.calibration, apply: false } };
+  assert.ok(!/<b>x<\/b>/.test(el._evidenceCard()), "reason text is escaped");
+});

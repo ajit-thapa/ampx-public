@@ -14,6 +14,7 @@ READS = [
     {"type": "ampx/analysis", "period": "week"},
     {"type": "ampx/orb"},
     {"type": "ampx/readiness"},
+    {"type": "ampx/evidence"},
     {"type": "ampx/history", "days": 30},
     {"type": "ampx/guard"},
     {"type": "ampx/ev_timer", "action": "status"},
@@ -72,3 +73,12 @@ async def test_command_says_not_loaded_when_amp_x_is_off(hass: HomeAssistant, ha
     assert await async_setup_component(hass, DOMAIN, {})
     reply = await _ask(hass_ws_client, hass, msg)
     assert reply["success"] is False and reply["error"]["code"] in {"not_loaded", "unknown_command", "invalid_format"}
+
+
+async def test_evidence_reports_all_four_parts(hass: HomeAssistant, hass_ws_client):
+    await _setup(hass)
+    reply = await _ask(hass_ws_client, hass, {"type": "ampx/evidence"})
+    assert reply["success"]
+    out = reply["result"]
+    assert {"calibration", "compare", "forecast", "hindsight", "recent_days"} <= set(out)
+    assert out["calibration"]["confidence"] == "none" and out["calibration"]["apply"] is False

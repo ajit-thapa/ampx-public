@@ -55,3 +55,31 @@ def accuracy(days: Iterable[Day]) -> float | None:
     errs = [abs(d.actual - d.forecast) / d.forecast * 100
             for d in days if d.forecast and d.actual is not None and d.forecast > 0]
     return round(sum(errs) / len(errs), 1) if errs else None
+
+
+SANE_RATIO = (0.2, 3.0)   # an actual/forecast ratio outside this is a faulty reading, not a bad forecast
+MAX_DAY_MOVE = 0.10       # one day moves the running bias at most this much
+
+
+def score_day(predicted: float | None, actual: float | None, min_forecast: float = 3.0) -> dict[str, float] | None:
+    """How far one day's forecast sat from the panels, scored from the forecast AmpX really planned
+    with (before the day is learnt from). Silly readings return None."""
+    if not predicted or actual is None or predicted < min_forecast:
+        return None
+    ratio = actual / predicted
+    if not SANE_RATIO[0] <= ratio <= SANE_RATIO[1]:
+        return None
+    return {"err_pct": round((predicted - actual) / actual * 100, 1) if actual else 0.0,
+            "abs_pct": round(abs(predicted - actual) / predicted * 100, 1), "ratio": round(ratio, 3)}
+
+
+def running_bias(ratios: Iterable[float], alpha: float = 0.2) -> float | None:
+    """Running actual/forecast ratio. Each day pulls it by alpha, and by no more than MAX_DAY_MOVE."""
+    avg: float | None = None
+    for r in ratios:
+        if avg is None:
+            avg = r
+            continue
+        step = max(-MAX_DAY_MOVE, min(MAX_DAY_MOVE, alpha * (r - avg)))
+        avg += step
+    return None if avg is None else round(avg, 3)

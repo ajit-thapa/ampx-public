@@ -1,5 +1,14 @@
 # AmpX — changelog
 
+## 0.82.0
+
+- New: Battery calibration. AmpX watches long steady charge and discharge runs and works out the real capacity and round-trip efficiency. It never asks the battery to move. Only a high-confidence result (enough runs, dates and agreement, sensible figures) changes planning values.
+- New: Solar forecasts are scored before they are learnt from, per forecast source, with a slow-moving bias and silly readings ignored.
+- New: Plan vs metered. Every clean five-minute window is costed twice: what the house really paid, and what a virtual battery following the plan would have paid. Includes a stock credit so the model cannot win by spending stored energy, a wear adjustment, and a split of days AmpX ran against days it did not. Watch-only evidence, not a verified bill saving.
+- New: Nightly hindsight. The newest finished day is re-planned with perfect knowledge to show what a better forecast would have saved.
+- New: Studio plan page has an Evidence card, and `ampx/evidence` returns the same data.
+- Change: A needed meter (battery level, grid or battery power) missing for 5 minutes now hands the battery back to the inverter. Before it waited 10 minutes. A reading stuck on one value still waits 10 minutes.
+
 ## 0.81.0
 
 - New: the Home orb now has the plan clock round it: the next 24 hours as ticks, with the battery top-up, export, cheap-rate and sun windows, and a hand that sits on the current time.

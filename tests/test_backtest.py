@@ -57,3 +57,11 @@ def test_days_without_inputs_are_skipped():
 def test_empty_run_is_safe():
     r = _run([])
     assert r["days"] == 0 and r["backtest_weeks"] == 0 and r["rules_vs_self_use_pct"] is None
+
+
+def test_hindsight_gap_is_never_negative_and_needs_a_complete_day():
+    tar = FixedTOU(Tariff())
+    day = _day(3, pv=30.0, fc=45.0, kwh=24.0)
+    out = backtest.hindsight(day, SHAPE, 20.0, tar, BatterySpec())
+    assert out and out["gap_c"] >= 0 and out["oracle_c"] <= out["rules_c"] and out["d"] == day["d"]
+    assert backtest.hindsight({**day, "pv": None}, SHAPE, 20.0, tar, BatterySpec()) is None

@@ -19,12 +19,14 @@ class Readiness(Feature):
         super().__init__(brain)
         self.backtest: dict[str, Any] | None = None
         self.solver: dict[str, Any] | None = None  # HiGHS install check, see optimizer_lp.probe
+        self.hindsight: list[dict[str, Any]] = []  # nightly: what a perfect forecast would have saved
 
     def load(self, data) -> None:
         self.backtest = (data or {}).get("backtest")
+        self.hindsight = list((data or {}).get("hindsight", []))[-60:]
 
     def dump(self) -> dict[str, Any]:
-        return {"backtest": self.backtest}
+        return {"backtest": self.backtest, "hindsight": self.hindsight[-60:]}
 
     async def start(self) -> None:
         self._unsubs.append(async_track_time_change(self.hass, self._nightly, hour=3, minute=30, second=0))
@@ -38,7 +40,26 @@ class Readiness(Feature):
         tar = tariff_mod.FixedTOU(energy.plan(), energy.is_holiday)
         # replaying every stored day takes a few seconds: keep it off the event loop
         await self.hass.async_add_executor_job(self.run_backtest, tar, energy.spec(), optimizer.backtest_strategy())
+        await self.hass.async_add_executor_job(self.run_hindsight, tar, energy.spec())
         self.brain.save()
+
+    def run_hindsight(self, tar, spec) -> dict[str, Any] | None:
+        """Re-plan the newest finished day with perfect knowledge (see backtest.hindsight)."""
+        shape = self.brain.consumption.hour_shape
+        days = [d for d in self.build_days() if d.get("kwh") is not None and d.get("pv") is not None and d.get("pv_fc") is not None]
+        if not days or not any(shape):
+            return None
+        avg = sum(d["kwh"] for d in days) / len(days)
+        out = backtest.hindsight(days[-1], shape, avg, tar, spec)
+        if out and out["d"] not in {h["d"] for h in self.hindsight}:
+            self.hindsight = (self.hindsight + [out])[-60:]
+        return out
+
+    def hindsight_summary(self) -> dict[str, Any]:
+        rows = self.hindsight[-30:]
+        gaps = [r["gap_c"] for r in rows]
+        return {"days": len(rows), "last": rows[-1] if rows else None,
+                "avg_gap_c_per_day": round(sum(gaps) / len(gaps), 1) if gaps else None}
 
     def build_days(self) -> list[dict[str, Any]]:
         """Days with both a recorded house load and a solar forecast/actual pair."""
@@ -65,4 +86,5 @@ class Readiness(Feature):
             mpc_beats_rules_pct=bt.get("mpc_beats_rules_pct"),
             soc_min_violations=bt.get("soc_min_violations"),
         )
-        return {**res, "state": readiness.state(res), "solver": self.solver, "backtest": self.backtest}
+        return {**res, "state": readiness.state(res), "solver": self.solver, "backtest": self.backtest,
+                "hindsight": self.hindsight_summary()}

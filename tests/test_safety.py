@@ -2,7 +2,7 @@
 
 from datetime import datetime, timedelta
 
-from custom_components.ampx.safety import DEADBAND_KW, DWELL_S, STALE_AFTER_S, CommandGate, FreezeWatch
+from custom_components.ampx.safety import DEADBAND_KW, DWELL_S, MISSING_AFTER_S, STALE_AFTER_S, CommandGate, FreezeWatch
 
 T0 = datetime(2026, 11, 10, 18, 0)
 
@@ -31,8 +31,8 @@ def test_reading_stuck_on_one_value_is_reported_after_the_limit():
 def test_missing_reading_is_reported_after_the_limit():
     w = FreezeWatch()
     w.update("soc", None, at(0))
-    assert w.state("soc", at(STALE_AFTER_S - 1)) is None
-    assert w.state("soc", at(STALE_AFTER_S)) == "missing"
+    assert w.state("soc", at(MISSING_AFTER_S - 1)) is None
+    assert w.state("soc", at(MISSING_AFTER_S)) == "missing"
 
 
 def test_battery_level_may_hold_one_value_but_not_go_missing():

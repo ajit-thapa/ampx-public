@@ -78,3 +78,22 @@ def run(days: list[dict], shape: list[float], tariff, spec: BatterySpec, *,
         "mpc_beats_rules_pct": rel(cost["rules"], cost["mpc"]) if ok and mpc else None,
         "soc_min_violations": violations,
     }
+
+
+def hindsight(day: dict, shape: list[float], avg_kwh: float, tariff, spec: BatterySpec, soc0: float = SOC0) -> dict[str, Any] | None:
+    """Re-plan one finished day with perfect knowledge and measure what a better forecast would have saved.
+
+    ``rules`` plans from the forecast load (``avg_kwh``) and forecast solar, ``oracle`` from what really
+    happened; both are scored on the actuals. The gap is the most a better forecast could have been worth
+    (cents, comparative like the rest of the backtest, not a bill)."""
+    if day.get("kwh") is None or day.get("pv") is None or day.get("pv_fc") is None:
+        return None
+    now = datetime.fromisoformat(day["d"])
+    slots = tariff.slots(now, 48, 30)
+    actual_hourly = day_load(shape, day["kwh"])
+    load, pv = _slots_inputs(slots, actual_hourly, day["pv"])
+    rules = _score(_pick(now, tariff, soc0, spec, day_load(shape, avg_kwh), day["pv_fc"]), slots, load, pv, soc0, spec)
+    best = _score(_pick(now, tariff, soc0, spec, actual_hourly, day["pv"]), slots, load, pv, soc0, spec)
+    oracle = min(rules.cost, best.cost)
+    return {"d": day["d"], "rules_c": round(rules.cost, 1), "oracle_c": round(oracle, 1),
+            "gap_c": round(rules.cost - oracle, 1)}

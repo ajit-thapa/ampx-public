@@ -97,7 +97,12 @@ class Solar(Feature):
         if raw is None:
             return
         key = now.date().isoformat()
-        self.days.setdefault(key, {})["forecast"] = round(raw, 2)
+        day = self.days.setdefault(key, {})
+        day["forecast"] = round(raw, 2)
+        planned = solar.corrected(raw, self.factor)  # what AmpX plans with, before today is learnt from
+        if planned is not None:
+            day["planned"] = round(planned, 2)
+        day["src"] = str(self.brain.opts.get(CONF_PV_SOURCE) or "primary")
         self.brain.save()
 
     async def _record_actual(self, now: datetime) -> None:
@@ -105,8 +110,26 @@ class Solar(Feature):
         if made is None:
             return
         key = now.date().isoformat()
-        self.days.setdefault(key, {})["actual"] = round(made, 2)
+        day = self.days.setdefault(key, {})
+        scored = solar.score_day(day.get("planned"), made)  # score first, learn after
+        if scored:
+            day["err_pct"] = scored["err_pct"]
+            day["ratio"] = scored["ratio"]
+        day["actual"] = round(made, 2)
         self.brain.save()
+
+    def score(self) -> dict[str, Any]:
+        """Forecast error per solar source (scored before learning) and its running bias."""
+        by: dict[str, list[float]] = {}
+        errs: dict[str, list[float]] = {}
+        for _, d in sorted(self.days.items()):
+            if d.get("ratio") is None:
+                continue
+            src = d.get("src") or "primary"
+            by.setdefault(src, []).append(d["ratio"])
+            errs.setdefault(src, []).append(abs(d.get("err_pct") or 0.0))
+        return {src: {"days": len(r), "bias": solar.running_bias(r), "mape_pct": round(sum(errs[src]) / len(errs[src]), 1)}
+                for src, r in by.items()}
 
     # ---- dashboard -------------------------------------------------------
     def snapshot(self) -> dict[str, Any]:
@@ -125,5 +148,6 @@ class Solar(Feature):
             "factor": factor,
             "auto": bool(self.brain.opts.get(CONF_PV_AUTO_SCALE, True)) and not float(self.brain.opts.get(CONF_PV_SCALE) or 0),
             "accuracy": solar.accuracy(hist),
+            "score": self.score(),
             "days": recent,
         }

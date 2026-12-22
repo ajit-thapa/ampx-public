@@ -111,6 +111,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_consumption_report)
     websocket_api.async_register_command(hass, ws_history)
     websocket_api.async_register_command(hass, ws_readiness)
+    websocket_api.async_register_command(hass, ws_evidence)
     websocket_api.async_register_command(hass, ws_memory_add)
     websocket_api.async_register_command(hass, ws_memory_delete)
     websocket_api.async_register_command(hass, ws_hush)
@@ -1252,6 +1253,17 @@ async def ws_readiness(hass: HomeAssistant, connection, msg) -> None:
         connection.send_error(msg["id"], "not_loaded", "AmpX is not set up")
         return
     connection.send_result(msg["id"], brain.readiness.status())
+
+
+@websocket_api.websocket_command({vol.Required("type"): "ampx/evidence"})
+@websocket_api.async_response
+async def ws_evidence(hass: HomeAssistant, connection, msg) -> None:
+    """Watch-only evidence: real battery calibration, forecast scores, metered vs modelled cost, hindsight."""
+    brain = _brain(hass)
+    if brain is None:
+        connection.send_error(msg["id"], "not_loaded", "AmpX is not set up")
+        return
+    connection.send_result(msg["id"], brain.evidence.status())
 
 
 # ---- grid and storm guard ---------------------------------------------------------

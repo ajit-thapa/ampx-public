@@ -1705,6 +1705,7 @@ class AmpXStudio extends HTMLElement {
       ${face ? "" : this._schedCard()}
       ${face ? "" : this._clockCard()}
       ${face ? "" : this._scoreCard()}
+      ${face ? "" : this._evidenceCard()}
       <div class="card wide"><h2>Today's rates <span class="legend"><b style="color:${C.shoulder}">■</b> shoulder <b style="color:${C.off_peak}">■</b> off-peak <b style="color:${C.peak}">■</b> peak <b style="color:#2e7d32">━</b> feed-in</span></h2>
         <div class="chart"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${grid}${bars}
         <path d="${pts}" fill="none" stroke="#2e7d32" stroke-width="2.5"/>${labels}</svg></div></div>
@@ -1859,6 +1860,30 @@ class AmpXStudio extends HTMLElement {
     }).join("");
     return `<div class="card score" id="score"><h2>This week vs last week <span class="muted">solid bar this week, faint bar last week</span></h2>${bars}</div>`;
   }
+  /** What the battery really does and what the plan would have cost. Watch-only evidence, never a bill. */
+  _evidenceCard() {
+    const ev = this._evid;
+    if (!ev) return `<div class="card score" id="evid"><h2>Evidence</h2><div class="muted">${ev === null ? "Not available yet." : "Loading…"}</div></div>`;
+    const cal = ev.calibration || {}, cmp = ev.compare || {}, hs = ev.hindsight || {}, fc = ev.forecast || {};
+    const conf = { high: C.batt, medium: C.off_peak, low: "#8a8279", none: "#8a8279" }[cal.confidence] || "#8a8279";
+    const rows = [];
+    rows.push(`<div class="sc-row"><span class="muted">Battery, learnt from real runs</span><b>${cal.capacity_kwh != null ? `${cal.capacity_kwh} kWh · ${cal.efficiency_pct}%` : "–"}</b><span class="pill" style="--pc:${conf}">${esc(cal.confidence || "none")}</span></div>`);
+    rows.push(`<div class="sc-row"><span class="muted">Configured</span><b>${esc(cal.configured_kwh ?? "–")} kWh · ${esc(cal.configured_eff_pct ?? "–")}%</b><span class="muted">${cal.apply ? "learnt values in use" : esc(cal.reason || "")}</span></div>`);
+    rows.push(`<div class="sc-row"><span class="muted">Plan vs metered (per day, ${cmp.days || 0} days)</span><b>${cmp.saving_c_per_day != null ? (cmp.saving_c_per_day / 100).toFixed(2) : "–"}</b><span class="muted">$ positive = plan would have cost less</span></div>`);
+    if (cmp.ampx_days && cmp.other_days) rows.push(`<div class="sc-row"><span class="muted">AmpX days vs other days</span><b>${(cmp.ampx_saving_c_per_day / 100).toFixed(2)} / ${(cmp.other_saving_c_per_day / 100).toFixed(2)}</b><span class="muted">$ per day</span></div>`);
+    rows.push(`<div class="sc-row"><span class="muted">A better forecast would save</span><b>${hs.avg_gap_c_per_day != null ? (hs.avg_gap_c_per_day / 100).toFixed(2) : "–"}</b><span class="muted">$ per day (${hs.days || 0} days)</span></div>`);
+    const srcs = Object.entries(fc);
+    if (srcs.length) rows.push(`<div class="sc-row"><span class="muted">Solar forecast</span><b>${srcs.map(([k, v]) => `${esc(k)} ${v.mape_pct}% off, bias ${v.bias}`).join(" · ")}</b><span class="muted"></span></div>`);
+    return `<div class="card score" id="evid"><h2>Evidence <span class="muted">watch-only, never a verified bill saving</span></h2>${rows.join("")}</div>`;
+  }
+  async _loadEvidence() {
+    if (this._evidBusy || !this._hass) return;
+    this._evidBusy = true;
+    try { this._evid = await this._hass.callWS({ type: "ampx/evidence" }); } catch (e) { this._evid = null; }
+    this._evidBusy = false;
+    const el = this._root && this._root.querySelector("#evid");
+    if (el) el.outerHTML = this._evidenceCard();
+  }
   async _loadScore() {
     if (this._scoreBusy || !this._hass) return;
     this._scoreBusy = true;
@@ -1959,6 +1984,7 @@ class AmpXStudio extends HTMLElement {
   _wirePlan() {
     this._wireSched();
     if (!this._face() && this._score === undefined) this._loadScore();
+    if (!this._face() && this._evid === undefined) this._loadEvidence();
     if (this._face()) return;
     this._root.querySelectorAll("[data-optplan]").forEach(i => i.onchange = () => this._saveOpts({ autopilot_planner: i.checked }, "#plan-msg"));
     this._root.querySelectorAll("[data-optmpc]").forEach(i => i.onchange = () => this._saveOpts({ mpc_enabled: i.checked }, "#plan-msg"));
