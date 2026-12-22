@@ -1,5 +1,10 @@
 # Hearth — changelog
 
+## 0.90.0
+
+- Change: the price is shown by the time indicator itself, green when cheap, blue when middling and amber when dear. The inner cost ring and the green middle lane are gone.
+- New: daylight on the ring has rays, longer when the sun forecast is stronger, and a line at sunrise and at sunset.
+
 ## 0.89.0
 
 - New: Vehicle card on the Car page. Four tyre pressures drawn round the car and coloured against a target you set, advice naming the low tyre, lock, doors, windows and boot status, and how old the car reading is. Information only: it never locks or opens anything.
