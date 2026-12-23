@@ -239,6 +239,13 @@ button svg{flex:none}
 .clock{font-size:clamp(60px,8.6vw,100px);font-weight:350;letter-spacing:-.045em;line-height:1.04;font-variant-numeric:tabular-nums;margin:5px 0 4px}
 .orb-zone .clock{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;margin:0;pointer-events:none;font-size:clamp(25px,3.3vw,40px);font-weight:500;letter-spacing:-.03em;color:#1c2330;text-shadow:0 1px 0 #fff8;white-space:nowrap}
 
+.orb-wx{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:clamp(115px,18vw,207px);aspect-ratio:1;container-type:size;z-index:4;pointer-events:none;transition:opacity .4s}.orb-wx[hidden]{display:none}.stage[data-awake=true] .orb-wx{opacity:0}
+.orb-wx svg{position:absolute;left:50%;top:7%;width:28cqw;height:28cqw;transform:translateX(-50%);overflow:visible}.orb-wx b{position:absolute;left:50%;bottom:11%;transform:translateX(-50%);font-size:max(9px,11.5cqw);font-weight:600;letter-spacing:-.02em;color:#1c2330;opacity:.78;white-space:nowrap;font-variant-numeric:tabular-nums}
+.orb-wx .wx-cloud{fill:#fff;stroke:#6b7588;stroke-width:1.4;stroke-linejoin:round}.orb-wx .wx-sun circle{fill:#F5B301;stroke:#D98F00;stroke-width:1}.orb-wx .wx-rays line{stroke:#F0A400;stroke-width:1.7;stroke-linecap:round}.orb-wx .wx-moon{fill:#C9CEF5;stroke:#7480CC;stroke-width:1.3;stroke-linejoin:round}
+.orb-wx .wx-drop{stroke:#3C78D8;stroke-width:1.8;stroke-linecap:round}.orb-wx .wx-flake{fill:#fff;stroke:#7FB6EA;stroke-width:1}.orb-wx .wx-hail{fill:#DDEBFA;stroke:#7FB6EA;stroke-width:1}.orb-wx .wx-bolt{fill:#F5C400;stroke:#C99A00;stroke-width:1;stroke-linejoin:round}.orb-wx .wx-fog line{stroke:#8993A6;stroke-width:2;stroke-linecap:round}.orb-wx .wx-wind path{fill:none;stroke:#6b7588;stroke-width:2;stroke-linecap:round}
+@media(prefers-reduced-motion:no-preference){.orb-wx .wx-rays{animation:wxspin 28s linear infinite}.orb-wx .wx-drop{animation:wxdrop 1.1s linear infinite}.orb-wx .wx-flake,.orb-wx .wx-hail{animation:wxdrop 2.2s ease-in infinite}.orb-wx .wx-bolt{animation:wxflash 3.2s ease-in-out infinite}.orb-wx .wx-wind{animation:wxsway 3.4s ease-in-out infinite}}
+@keyframes wxspin{to{transform:rotate(360deg)}}@keyframes wxdrop{0%{transform:translateY(-2px);opacity:0}25%{opacity:1}100%{transform:translateY(2.5px);opacity:0}}@keyframes wxflash{0%,86%,100%{opacity:1}90%{opacity:.35}94%{opacity:1}}@keyframes wxsway{50%{transform:translateX(1.6px)}}
+@media(min-width:731px){.stage[data-ring] .orb-wx{width:clamp(104px,12.5vw,148px)}}
 .stage[data-tier=cheap] .orb-zone .clock,.stage[data-tier=cheap] .orb-zone .clock *{color:var(--t-cheap-ink)}.stage[data-tier=mid] .orb-zone .clock,.stage[data-tier=mid] .orb-zone .clock *{color:var(--t-mid-ink)}.stage[data-tier=dear] .orb-zone .clock,.stage[data-tier=dear] .orb-zone .clock *{color:var(--t-dear-ink)}.orb-zone .clock{transition:color .6s ease}.stage[data-awake=true] .orb-zone .clock{opacity:0}.hearth[data-theme=dark] .orb-zone .clock{color:#0b101a;text-shadow:0 1px 0 #fff5}
 .headline{font-size:clamp(26px,3.8vw,46px);font-weight:480;letter-spacing:-.03em;line-height:1.1;max-width:17ch;overflow-wrap:anywhere}
 .stage-copy:not(.is-event) .headline{font-size:clamp(22px,2.8vw,31px);letter-spacing:-.02em}
@@ -768,6 +775,7 @@ button.tile:active,.tile:has(> .room-hit:active){transform:scale(.982)}
   .stage[data-ring] .orbit,.stage[data-ring] .orbit-halo{width:min(86vw,386px)}
   .stage[data-ring] .pr{width:min(95.6vw,429px)}
   .stage[data-ring] .orb{width:clamp(84px,24vw,118px)}
+  .stage[data-ring] .orb-wx{width:clamp(84px,24vw,118px)}
   .stage[data-ring] .orb-zone .clock{font-size:clamp(20px,6.4vw,27px)}
   .stage[data-ring] .orb-zone .clock[data-plan]::before{display:block;font-size:8px}
   .stage[data-ring] .pr-t{font-size:12.5px}.stage[data-ring] .pr-t.sub{font-size:11.5px}.stage[data-ring] .pr-t.hd{font-size:16px}.stage[data-ring] .pr-hr{font-size:13px}
@@ -914,6 +922,35 @@ const binArt = (k,i = 0) => `<svg viewBox="0 0 64 86" fill="none" stroke="curren
   <circle cx="20" cy="79" r="5" fill="var(--base)"/><circle cx="20" cy="79" r="1.4" fill="currentColor"/></svg>`;
 const weatherLabels = {'clear-night':'Clear night',cloudy:'Cloudy',exceptional:'Exceptional',fog:'Fog',hail:'Hail',lightning:'Thunderstorm','lightning-rainy':'Thunderstorm with rain',partlycloudy:'Partly cloudy',pouring:'Pouring',rainy:'Rain',snowy:'Snow','snowy-rainy':'Sleet',sunny:'Sunny',windy:'Windy','windy-variant':'Windy and cloudy'};
 const weatherGlyph = {'clear-night':'moon',cloudy:'weather',exceptional:'spark',fog:'fog',hail:'snow',lightning:'storm','lightning-rainy':'storm',partlycloudy:'partly',pouring:'rain',rainy:'rain',snowy:'snow','snowy-rainy':'snow',sunny:'sun',windy:'wind','windy-variant':'wind'};
+// A drawn weather glyph for the orb: one scene per condition, a sun or a moon by day and night, with small motion.
+function weatherIconSVG(state, night) {
+  const sun = (x, y, r) => `<g class="wx-sun"><g class="wx-rays" style="transform-origin:${x}px ${y}px">${[0,45,90,135,180,225,270,315].map(a => `<line x1="${x}" y1="${y - r - 2.4}" x2="${x}" y2="${y - r - 5}" transform="rotate(${a} ${x} ${y})"/>`).join('')}</g><circle cx="${x}" cy="${y}" r="${r}"/></g>`;
+  const moon = (x, y) => `<path class="wx-moon" transform="translate(${x - 16} ${y - 16})" d="M21 5.5A10.5 10.5 0 1 0 26.5 21 8.5 8.5 0 0 1 21 5.5z"/>`;
+  const cloud = (t = '') => `<path class="wx-cloud" ${t ? `transform="${t}"` : ''} d="M9.5 25a5.5 5.5 0 0 1-.9-10.9A7.5 7.5 0 0 1 22.8 12.6 6.2 6.2 0 0 1 22.5 25z"/>`;
+  const drops = (n, dy = 0) => Array.from({length: n}, (_, i) => { const x = 11 + i * (n > 3 ? 4.2 : 5); return `<line class="wx-drop" style="animation-delay:${(i * .23).toFixed(2)}s" x1="${x}" y1="${24 + dy}" x2="${x - 1.6}" y2="${28.5 + dy}"/>`; }).join('');
+  const flakes = [[11, 27], [16, 28.5], [21, 27]].map(([x, y], i) => `<circle class="wx-flake" style="animation-delay:${(i * .5).toFixed(1)}s" cx="${x}" cy="${y}" r="1.8"/>`).join('');
+  const bolt = `<path class="wx-bolt" d="M17.5 19 12.5 26.5h3.6l-1.2 5L21 23.6h-3.6z"/>`;
+  const up = cloud('translate(0 -5)');
+  const night_ = !!night;
+  const art = {
+    sunny: night_ ? moon(16, 16) : sun(16, 16, 6.2),
+    'clear-night': moon(16, 16),
+    partlycloudy: (night_ ? moon(12, 11) : sun(12, 11, 4.6)) + cloud('translate(4.5 3.5) scale(.86)'),
+    cloudy: cloud('translate(0 -1)'),
+    fog: up + `<g class="wx-fog"><line x1="7" y1="23" x2="25" y2="23"/><line x1="10" y1="27" x2="28" y2="27"/></g>`,
+    rainy: up + drops(3),
+    pouring: up + drops(5),
+    lightning: up + bolt,
+    'lightning-rainy': up + bolt + `<line class="wx-drop" x1="9" y1="24" x2="7.6" y2="28"/><line class="wx-drop" style="animation-delay:.3s" x1="24" y1="24" x2="22.6" y2="28"/>`,
+    snowy: up + flakes,
+    'snowy-rainy': up + drops(2) + `<circle class="wx-flake" cx="21.5" cy="27" r="1.35"/>`,
+    hail: up + [[11, 27], [16, 28.5], [21, 27]].map(([x, y], i) => `<circle class="wx-hail" style="animation-delay:${(i * .3).toFixed(1)}s" cx="${x}" cy="${y}" r="1.7"/>`).join(''),
+    windy: `<g class="wx-wind"><path d="M5 12h14a3.2 3.2 0 1 0-3.2-3.2"/><path d="M5 17.5h19a3.4 3.4 0 1 1-3.4 3.4"/><path d="M5 23h8"/></g>`,
+    'windy-variant': cloud('translate(2 -7) scale(.9)') + `<g class="wx-wind"><path d="M6 21h15a3 3 0 1 1-3 3"/><path d="M6 26h9"/></g>`,
+    exceptional: `<path class="wx-cloud" d="M16 4.5 29 27H3z"/><line class="wx-fog" x1="16" y1="12.5" x2="16" y2="19.5"/><circle class="wx-bolt" cx="16" cy="23.2" r="1.3"/>`
+  }[state] || cloud('translate(0 -1)');
+  return `<svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">${art}</svg>`;
+}
 const windDirs = ['N','NE','E','SE','S','SW','W','NW'];
 const stl = state => stateLabels[state] ? T(stateLabels[state]) : state;
 const country = c => c;
@@ -2622,7 +2659,7 @@ class HearthHome extends HTMLElement {
           <ellipse cx="180" cy="180" rx="158" ry="75" transform="rotate(-32 180 180)" opacity=".66"/><ellipse cx="180" cy="180" rx="157" ry="86" transform="rotate(33 180 180)" opacity=".32"/>
           <g class="ring-calibration"><circle cx="180" cy="180" r="165" stroke-dasharray="1 10" opacity=".78"/><path d="M180 13v16m0 302v17M13 180h16m302 0h17M62 62l13 13m210 210 13 13M298 62l-13 13M75 285l-13 13" opacity=".55"/></g>
           <path class="trace" pathLength="1" d="M180 61a119 119 0 1 1-119 119"/><circle cx="180" cy="61" r="3.5" class="point"/><circle cx="180" cy="319" r="2.1" class="point secondary"/><g id="room-signals"></g>
-        </svg><svg class="pr" id="plan-ring" viewBox="-20 -20 400 400" role="slider" tabindex="0" aria-label="${T('Plan ring: drag or use arrow keys to move through the next 24 hours')}" data-plan-scrub="clock"></svg><div class="orb-contact" aria-hidden="true"></div><div class="scene" aria-hidden="true">${signalScenes}</div><button class="orb" data-act="orb" aria-label="${T('Show event or home status')}" aria-pressed="false"></button><time class="clock" aria-label="${T('Current time')}"></time><span class="orb-caption"></span></div>
+        </svg><svg class="pr" id="plan-ring" viewBox="-20 -20 400 400" role="slider" tabindex="0" aria-label="${T('Plan ring: drag or use arrow keys to move through the next 24 hours')}" data-plan-scrub="clock"></svg><div class="orb-contact" aria-hidden="true"></div><div class="scene" aria-hidden="true">${signalScenes}</div><button class="orb" data-act="orb" aria-label="${T('Show event or home status')}" aria-pressed="false"></button><time class="clock" aria-label="${T('Current time')}"></time><div class="orb-wx" id="orb-wx" hidden></div><span class="orb-caption"></span></div>
         <div class="stage-foot"><span id="stage-weather" class="weather"></span><button data-act="power" class="quiet" hidden>${T('Power draw')}</button><button data-act="close-event" class="quiet" hidden>${T('Close preview')}</button></div><button class="close-x" data-act="close-event" aria-label="${T('Close event preview')}">×</button><span class="signal-progress" aria-hidden="true" hidden></span></div>
         <div class="presets" id="presets" role="group" aria-label="${T('Scenes')}" hidden></div>
         <div id="ax-advice"></div>
@@ -3433,6 +3470,15 @@ class HearthHome extends HTMLElement {
     { const ring = this.planRing(); this.setHTML('#plan-ring', ring); stage.dataset.ring = ring ? '1' : ''; stage.dataset.note = status ? '1' : ''; this.planShow(); }
     this.ringWords();
     this.setHTML('#stage-weather',s.weather ? `${icon('weather')}${escapeHTML(s.weather)}` : '');
+    { const box = this.$('#orb-wx'), w = this.weatherRow();
+      if (box) {
+        const night = this.isNight(), t = w?.attrs?.temperature, tx = t != null && Number.isFinite(Number(t)) ? format(Math.round(toC(t, w.attrs.temperature_unit)), '°') : '', key = w ? `${w.state}|${night ? 1 : 0}|${tx}` : '';
+        if (box.dataset.k !== key) {
+          box.dataset.k = key; box.hidden = !w;
+          if (w) { const label = T(weatherLabels[w.state] || w.state); box.setAttribute('role', 'img'); box.setAttribute('aria-label', tx ? `${label}, ${tx}` : label); box.title = label; box.innerHTML = weatherIconSVG(w.state, night) + (tx ? `<b>${escapeHTML(tx)}</b>` : ''); } else box.innerHTML = '';
+        }
+      }
+    }
     if (evt) this.$('.date').textContent = evt.at ? `${T('Event')} · ${this.time(evt.at)}` : T(evt.kind === 'energy' ? 'Energy · live' : 'Home status');
     const progress = this.$('.signal-progress');
     progress.hidden = !awake;

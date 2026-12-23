@@ -1,5 +1,9 @@
 # Hearth — changelog
 
+## 0.91.0
+
+- New: the Home orb shows a drawn weather icon above the time and the temperature below it. 15 conditions, sun or moon by day and night, with soft motion (turning rays, falling rain, drifting wind, lightning flash) that stops under reduced motion.
+
 ## 0.90.5
 
 - Change: the energy flow card is shorter on phones (canvas 420x520, was 420x660); orbs sit closer together.
