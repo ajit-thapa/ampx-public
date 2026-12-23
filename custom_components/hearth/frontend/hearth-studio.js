@@ -320,9 +320,9 @@ class HearthStudio extends HTMLElement {
   _themePref() { try { return localStorage.getItem("hearth-studio-theme") || "auto"; } catch (e) { return "auto"; } }
   _applyLook() {
     if (this.hasAttribute("bare")) return; // inside the Home panel, the panel sets data-look
-    let look = "soft";
-    try { look = localStorage.getItem("hearth-look") || "soft"; } catch (e) { /* private mode */ }
-    this.setAttribute("data-look", /^(liquid|aurora|flat)$/.test(look) ? look : "soft");
+    let look = "liquid";
+    try { look = localStorage.getItem("hearth-look") || "liquid"; } catch (e) { /* private mode */ }
+    this.setAttribute("data-look", /^(soft|liquid|aurora|flat)$/.test(look) ? look : "liquid");
   }
   _applyTheme() {
     this._applyLook();

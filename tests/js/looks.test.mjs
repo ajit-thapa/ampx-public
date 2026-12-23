@@ -27,17 +27,20 @@ async function mount(cfg = {}, store = {}) {
 }
 const root = (el) => el.shadowRoot.querySelector("main.hearth");
 
-test("default look is soft, and a card config look is the fallback", async () => {
+test("default look is liquid, and a card config look is the fallback", async () => {
   let { w, el } = await mount();
-  assert.equal(root(el).dataset.look, "soft");
+  assert.equal(root(el).dataset.look, "liquid");
   w.close();
   ({ w, el } = await mount({ look: "aurora" }));
   assert.equal(root(el).dataset.look, "aurora");
   w.close();
 });
 
-test("an unknown stored look falls back to soft; this device's choice beats the card config", async () => {
+test("an unknown stored look falls back to liquid; this device's choice, soft included, beats the card config", async () => {
   let { w, el } = await mount({}, { "hearth-look": "<script>" });
+  assert.equal(root(el).dataset.look, "liquid");
+  w.close();
+  ({ w, el } = await mount({ look: "aurora" }, { "hearth-look": "soft" }));
   assert.equal(root(el).dataset.look, "soft");
   w.close();
   ({ w, el } = await mount({ look: "aurora" }, { "hearth-look": "flat" }));
@@ -53,12 +56,12 @@ test("the Settings picker lists four looks and saves the choice on this device",
   await wait(40);
   const buttons = [...el.shadowRoot.querySelectorAll("button[data-act=look]")];
   assert.deepEqual(buttons.map((b) => b.dataset.look), ["soft", "liquid", "aurora", "flat"]);
-  assert.equal(buttons[0].getAttribute("aria-pressed"), "true");
-  buttons[1].click();
+  assert.equal(buttons[1].getAttribute("aria-pressed"), "true");
+  buttons[0].click();
   await wait(40);
-  assert.equal(root(el).dataset.look, "liquid");
-  assert.equal(w.localStorage.getItem("hearth-look"), "liquid");
-  assert.equal(el.shadowRoot.querySelector("button[data-look=liquid]").getAttribute("aria-pressed"), "true");
+  assert.equal(root(el).dataset.look, "soft");
+  assert.equal(w.localStorage.getItem("hearth-look"), "soft");
+  assert.equal(el.shadowRoot.querySelector("button[data-look=soft]").getAttribute("aria-pressed"), "true");
   w.close();
 });
 

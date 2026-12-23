@@ -32,7 +32,7 @@ const ENERGY_MENU = [['today','Today'],['energy/plan','Plan'],['energy/history',
 const ENERGY_DEVICES = ENERGY_VIEWS.filter(x => x[0].startsWith('devices/'));
 // Looks: Soft is the original raised-clay surface. The names under light and dark are what each one is called in that mode.
 const LOOKS = [
-  {id:'soft',name:'Soft',light:'Soft',dark:'Soft',note:'Raised clay surfaces. The original look.',sw:['#e8ebef','#f6f8fa','#9d4935','#15181e'],sd:['#15181e','#242932','#f6ab8e','#eef0f2']},
+  {id:'soft',name:'Soft',light:'Soft',dark:'Soft',note:'Raised clay surfaces. The earlier look.',sw:['#e8ebef','#f6f8fa','#9d4935','#15181e'],sd:['#15181e','#242932','#f6ab8e','#eef0f2']},
   {id:'liquid',name:'Liquid',light:'Liquid White',dark:'Liquid Glass',note:'Frosted glass over a soft colour wash.',sw:['#eef2f9','#ffffff','#2457d6','#0a1020'],sd:['#070b16','#1f3578','#a9d4ff','#4a2266']},
   {id:'aurora',name:'Aurora',light:'Aurora light',dark:'Aurora dark',note:'Glass over a violet, rose and mint mesh.',sw:['#f4eefe','#d9c6ff','#6234e0','#ffc4d8'],sd:['#0b0618','#4a2299','#dfcaff','#7e1c57']},
   {id:'flat',name:'Flat',light:'Paper',dark:'Midnight',note:'No blur, no shadow. Sharp contrast for sunlight and OLED.',sw:['#f4f5f7','#ffffff','#1b4fd1','#0d0f12'],sd:['#000000','#0e0f12','#ffb454','#f2f4f7']},
@@ -1510,7 +1510,7 @@ class HearthHome extends HTMLElement {
       ext.replaceChildren(this._studio);
     }
     this._studio.setAttribute('data-theme', this.theme);
-    this._studio.setAttribute('data-look', this.look || 'soft');
+    this._studio.setAttribute('data-look', this.look || 'liquid');
     if (this._hass) this._studio.hass = this._hass;
     if (this._studio._key?.() !== v) this._studio.go?.(v);  // the view keys are Studio's own
   }
@@ -3461,7 +3461,7 @@ class HearthHome extends HTMLElement {
     const {page} = this.ui;
     this.theme = this.themeMode === 'auto' ? (this.darkQuery.matches ? 'dark' : 'light') : this.themeMode;
     this.root.dataset.theme = this.theme;
-    this.look = LOOKS.some(l => l.id === this.lookPick) ? this.lookPick : (LOOKS.some(l => l.id === this.config?.look) ? this.config.look : 'soft');
+    this.look = LOOKS.some(l => l.id === this.lookPick) ? this.lookPick : (LOOKS.some(l => l.id === this.config?.look) ? this.config.look : 'liquid');
     this.root.dataset.look = this.look;
     this._studio?.setAttribute('data-theme', this.theme);
     this._studio?.setAttribute('data-look', this.look);
@@ -4265,8 +4265,8 @@ class HearthHome extends HTMLElement {
     const mode = (key,label,glyph) => `<button class="preset" data-act="theme-mode" data-mode="${key}" aria-pressed="${this.themeMode === key}">${icon(glyph)}${T(label)}</button>`;
     const row = (k,v) => `<div><span>${escapeHTML(T(k))}</span><b>${escapeHTML(v)}</b></div>`;
     const tile = (glyph,title,body) => `<article class="tile"><span class="label">${icon(glyph)}${escapeHTML(T(title))}</span><div class="card-body">${body}</div></article>`;
-    const looks = LOOKS.map(l => `<button class="preset look-pick" data-act="look" data-look="${l.id}" aria-pressed="${(this.look || 'soft') === l.id}"><span class="look-sw" aria-hidden="true">${(this.theme === 'dark' ? l.sd : l.sw).map(c => `<i style="background:${c}"></i>`).join('')}</span>${escapeHTML(T(l.name))}<small>${escapeHTML(T(this.theme === 'dark' ? l.dark : l.light))}</small></button>`).join('');
-    const screen = tile('sun','This screen',`<p class="note-line">Look and theme are remembered on this device. Other screens keep their own choice.</p><div class="modes">${mode('light','Light','sun')}${mode('dark','Dark','moon')}${mode('auto','System','spark')}</div><p class="note-line">${T('Look')}</p><div class="modes looks">${looks}</div><p class="note-line">${escapeHTML(T((LOOKS.find(l => l.id === (this.look || 'soft')) || LOOKS[0]).note))}</p>`);
+    const looks = LOOKS.map(l => `<button class="preset look-pick" data-act="look" data-look="${l.id}" aria-pressed="${(this.look || 'liquid') === l.id}"><span class="look-sw" aria-hidden="true">${(this.theme === 'dark' ? l.sd : l.sw).map(c => `<i style="background:${c}"></i>`).join('')}</span>${escapeHTML(T(l.name))}<small>${escapeHTML(T(this.theme === 'dark' ? l.dark : l.light))}</small></button>`).join('');
+    const screen = tile('sun','This screen',`<p class="note-line">Look and theme are remembered on this device. Other screens keep their own choice.</p><div class="modes">${mode('light','Light','sun')}${mode('dark','Dark','moon')}${mode('auto','System','spark')}</div><p class="note-line">${T('Look')}</p><div class="modes looks">${looks}</div><p class="note-line">${escapeHTML(T((LOOKS.find(l => l.id === (this.look || 'liquid')) || LOOKS[0]).note))}</p>`);
     const dash = tile('rooms','Dashboard',`<div class="device-rows">${row('Rooms',String(rooms.length))}${row('Lights',String(lights))}${row('Devices',String(devices))}</div>
       <p class="note-line">${T(admin ? 'Rooms and devices are set in the card configuration (the “rooms” list).' : 'Only an administrator can change the dashboard.')}</p>
       <div class="device-actions">${admin ? `<button class="mini" data-act="ha-nav" data-to="${escapeHTML(here)}?disable_km&edit=1">${icon('arrow')}${T('Edit dashboard')}</button>` : ''}<button class="mini" data-act="ha-nav" data-to="${escapeHTML(here)}?disable_km">${icon('arrow')}${T('Show HA menu')}</button></div>`);
@@ -4381,7 +4381,7 @@ class HearthHome extends HTMLElement {
     if (act === 'hist') { this._histDays = Number(button.dataset.step) || 7; this.render(); return; }
     if (act === 'snooze') { try { const m = JSON.parse(localStorage.getItem('hearth-alert-snooze') || '{}'); m[button.dataset.id] = Date.now() + 4 * 3600e3; localStorage.setItem('hearth-alert-snooze', JSON.stringify(m)); } catch (e) { /* storage blocked: hide until reload */ this._snoozeMem = {...(this._snoozeMem || {}), [button.dataset.id]: 1}; button.closest('.ax-al')?.remove(); } this.invalidate?.(); this.render(); return; }
     if (act === 'look') {
-      this.lookPick = LOOKS.some(l => l.id === button.dataset.look) ? button.dataset.look : 'soft';
+      this.lookPick = LOOKS.some(l => l.id === button.dataset.look) ? button.dataset.look : 'liquid';
       try { localStorage.setItem('hearth-look',this.lookPick); } catch {}
       this.queue();
       return;

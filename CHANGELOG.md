@@ -2,6 +2,12 @@
 
 ## 0.94.0
 
+- Change: Liquid is now the default look (Liquid White in light, Liquid Glass in dark) on every screen that has not picked one, including the Studio.
+- Change: a look you already picked on a device (Soft included) is kept. Cards that set `look:` in their config keep it too.
+- Fix: Studio no longer ignores a stored Soft look.
+
+## 0.94.0
+
 - New: looks for the whole panel, picked per device in Settings, This screen: Soft (the original), Liquid (Liquid White in light, Liquid Glass in dark), Aurora (glass over a colour mesh) and Flat (Paper in light, Midnight in dark: no blur, sharp contrast, for sunlight and OLED).
 - New: Studio and the energy flow card follow the same look. A standalone flow card can also set `look: liquid | aurora | flat`; this device's choice wins.
 - Change: Reduced transparency in the device settings turns the blur off.
