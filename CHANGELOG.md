@@ -1,5 +1,9 @@
 # Hearth — changelog
 
+## 0.90.2
+
+- Change: the orb clock digits (hour and minute) take the price tier colour, green cheap, blue mid, amber dear, matching the ring hand.
+
 ## 0.90.1
 
 - Fix: the orb keeps its clock chart when there is no plan yet (no price source found): dial, hour labels, hand and a "Waiting for prices" line.

@@ -239,7 +239,7 @@ button svg{flex:none}
 .clock{font-size:clamp(60px,8.6vw,100px);font-weight:350;letter-spacing:-.045em;line-height:1.04;font-variant-numeric:tabular-nums;margin:5px 0 4px}
 .orb-zone .clock{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;margin:0;pointer-events:none;font-size:clamp(25px,3.3vw,40px);font-weight:500;letter-spacing:-.03em;color:#1c2330;text-shadow:0 1px 0 #fff8;white-space:nowrap}
 
-.stage[data-awake=true] .orb-zone .clock{opacity:0}.hearth[data-theme=dark] .orb-zone .clock{color:#0b101a;text-shadow:0 1px 0 #fff5}
+.stage[data-tier=cheap] .orb-zone .clock,.stage[data-tier=cheap] .orb-zone .clock *{color:#1F8A5B}.stage[data-tier=mid] .orb-zone .clock,.stage[data-tier=mid] .orb-zone .clock *{color:#2A62C0}.stage[data-tier=dear] .orb-zone .clock,.stage[data-tier=dear] .orb-zone .clock *{color:#B47A00}.orb-zone .clock{transition:color .6s ease}.stage[data-awake=true] .orb-zone .clock{opacity:0}.hearth[data-theme=dark] .orb-zone .clock{color:#0b101a;text-shadow:0 1px 0 #fff5}
 .headline{font-size:clamp(26px,3.8vw,46px);font-weight:480;letter-spacing:-.03em;line-height:1.1;max-width:17ch;overflow-wrap:anywhere}
 .stage-copy:not(.is-event) .headline{font-size:clamp(22px,2.8vw,31px);letter-spacing:-.02em}
 .stage-copy.is-event .headline{margin-top:12px}

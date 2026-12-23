@@ -121,6 +121,7 @@ test("the orb has the plan ring round it, and the ring follows the clock and the
   assert.ok(ring.querySelectorAll(".pr-ray").length >= 8, "rays mark the hours of sun");
   assert.ok(ring.querySelector("#pr-rise") && ring.querySelector("#pr-set"), "lines at sunrise and sunset");
   assert.equal(root.querySelector("#pr-hand").dataset.t, "dear", "19:00 is the dear rate: amber indicator");
+  assert.equal(root.querySelector(".stage").dataset.tier, "dear", "the orb clock digits take the tier colour from stage[data-tier]");
   assert.equal(root.querySelector(".stage").dataset.tier, "dear", "19:00 is the dear rate, so the orb goes amber");
   const calm = !["night", "alert"].includes(root.querySelector(".stage").dataset.mood); // the clock of the machine running the test decides
   if (calm) assert.equal(root.querySelector(".stage").style.getPropertyValue("--orb-hue"), "40");
