@@ -1,5 +1,13 @@
 # Hearth — changelog
 
+## 0.95.0
+
+- Change: Home below the orb is calmer. Alerts and Hearth's tips are one "Needs a look" card: alerts first, then tips, three shown and the rest folded under "+ more". Alerts can still be hidden for 4 hours.
+- Change: device faults (stale readings, offline plugs) no longer stack on Home. They stay in the house-issues chip on the orb.
+- Change: "How Hearth decides" is one status line: what Hearth is doing with the battery, when, and the next move. Tap it for the reason, the plan and the full rule list.
+- Change: Now keeps Energy, Climate, Lights, Security, Calendar and To-do, in shorter tiles. The weather tile is gone from Home (the orb already shows it; the Weather tab is unchanged). The internet tile shows only when the connection is down, obstructed or losing packets.
+- The clock chart and orb are untouched.
+
 ## 0.94.0
 
 - Change: Liquid is now the default look (Liquid White in light, Liquid Glass in dark) on every screen that has not picked one, including the Studio.

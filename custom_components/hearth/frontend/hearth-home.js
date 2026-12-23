@@ -383,7 +383,19 @@ button svg{flex:none}
 .overview,.rooms{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:17px;padding:3px 0 10px}
 .overview{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
 .tile{--tilt-x:0deg;--tilt-y:0deg;position:relative;isolation:isolate;overflow:hidden;text-align:left;min-width:0;border-radius:24px;padding:17px 19px 19px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:10px;color:var(--ink);transition:transform .24s ease,box-shadow .24s ease,background .3s}
-.overview .tile{min-height:206px}
+.overview .tile{min-height:172px}
+.hf{padding:4px 20px 6px;border-radius:26px;background:var(--convex);border:1px solid var(--edge);box-shadow:var(--raised-sm)}
+.hf-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 0 4px;font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}.hf-h .ax-gear{position:static}
+.hf-row{position:relative;display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:13px;align-items:start;padding:11px 0;border-top:1px solid var(--edge)}.hf-h+.hf-row{border-top:0}
+.hf-dot{width:9px;height:9px;border-radius:50%;margin-top:6px;background:var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 16%,transparent)}
+.hf-row.alert.warn{--c:var(--bad)}.hf-row.alert.info{--c:var(--warn)}.hf-row.tip.warn{--c:var(--warn)}.hf-row.tip.info{--c:var(--good)}
+.hf-t b{display:block;font-weight:500;font-size:15px;line-height:1.3}.hf-t span{display:block;margin-top:3px;font-size:13px;line-height:1.35;color:var(--muted)}
+.hf-row .ax-al-x{position:static;margin:-3px -8px 0 0}
+.hf-more{border-top:1px solid var(--edge)}.hf-more>summary{list-style:none;cursor:pointer;padding:12px 0;font-size:13px;color:var(--muted)}.hf-more>summary::-webkit-details-marker{display:none}.hf-more>summary::before{content:'+ '}.hf-more[open]>summary::before{content:'– '}.hf-more .hf-row:first-of-type{border-top:1px solid var(--edge)}
+.hs{margin-top:12px}.hs-d>summary{list-style:none;display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:13px 20px;border-radius:20px;background:var(--convex);border:1px solid var(--edge);box-shadow:var(--raised-xs);cursor:pointer;font-size:13.5px}.hs-d>summary::-webkit-details-marker{display:none}
+.hs-dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--good);box-shadow:0 0 0 4px color-mix(in srgb,var(--good) 16%,transparent)}.hs-dot.obs{background:var(--warn);box-shadow:0 0 0 4px color-mix(in srgb,var(--warn) 16%,transparent)}
+.hs-main{flex:1 1 220px;min-width:0}.hs-main b{font-weight:600}.hs-t,.hs-next{color:var(--muted)}.hs-next{font-size:12.5px;flex:1 0 100%;padding-left:23px}@media(min-width:560px){.hs-next{flex:none;margin-left:auto;padding-left:0}}.hs-d[open]>summary{margin-bottom:10px}
+
 .card[data-card]{cursor:pointer}
 .tile::after{content:'';position:absolute;inset:0;z-index:-2;pointer-events:none;background:radial-gradient(ellipse at var(--light-x,20%) var(--light-y,8%),var(--glint),transparent 56%);opacity:0;transition:opacity .27s}
 @media(hover:hover) and (pointer:fine){.tile:hover{transform:perspective(780px) translateY(-2px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y))}.tile:hover::after{opacity:1}}
@@ -2505,30 +2517,13 @@ class HearthHome extends HTMLElement {
     const toFull = ((0.5 - f + 1) % 1) * syn, toNew = (1 - f) * syn;
     return {name, emoji, illum, next: toFull < toNew ? `Full in ${Math.round(toFull)}d` : `New in ${Math.round(toNew)}d`};
   }
-  weatherTile() {
-    const wc = this.tcfg('weather',{weather:this.config?.weather_entity}), w0 = this.row(wc.weather), w = w0?.domain === 'weather' ? w0 : this.weatherRow(); if (!w) return '';
-    this.subscribeForecast(w);
-    const a = w.attrs, u = a.temperature_unit || '°C', today = (this.forecast?.daily || [])[0] || {};
-    const now = Date.now(), hourly = (this.forecast?.hourly || []).filter(h=>Date.parse(h.datetime) + 3600e3 > now).slice(0,12);
-    const rain = hourly.length ? Math.max(...hourly.map(h=>Number(h.precipitation_probability) || 0)) : today.precipitation_probability;
-    const m = this.moonPhase(), cond = T(weatherLabels[w.state] || w.state);
-    const hi = today.temperature, lo = today.templow;
-    const rows = [
-      ['High / low', hi != null ? `${Math.round(hi)}° / ${lo != null ? Math.round(lo) + '°' : '—'}` : null],
-      ['Rain next 12h', rain != null ? `${Math.round(rain)}%` : null],
-      ['UV · wind', `${a.uv_index != null ? Math.round(a.uv_index) : '—'} · ${a.wind_speed != null ? Math.round(a.wind_speed) + ' ' + (a.wind_speed_unit || '') : '—'}`],
-      ['Moon', `${m.emoji} ${m.name} · ${m.illum}%`],
-    ].filter(r=>r[1] != null && this.shown('weather',r[0]));
-    const body = `<span class="value">${a.temperature != null ? Math.round(a.temperature) : '—'}${escapeHTML(u)}</span><small>${icon(weatherGlyph[w.state] || 'weather')} ${escapeHTML(cond)} · ${a.humidity ?? '—'}% RH</small>
-      <div class="ax-mrows">${rows.map(([k,v])=>`<span>${escapeHTML(k)} <b>${escapeHTML(v)}</b></span>`).join('')}</div><small>${escapeHTML(m.next)}</small>`;
-    return this.card('weather', w.state === 'sunny' || w.state === 'clear-night', body, drawing(this.isNight() ? 'moon' : 'sun'), true, 'weather');
-  }
-  internetTile() {
+  internetTile(onlyIfBad = false) {
     const S = this._hass?.states || {}, c = this.tcfg('internet');
     if (!S[c.download] && !S[c.online] && !S[c.ping]) return '';
     const num = id => { const v = parseFloat(S[id]?.state); return isFinite(v) ? v : null; };
     const dl = num(c.download), ping = num(c.ping), drop = num(c.drop), use = num(c.in_use), pw = num(c.power);
     const offline = c.online && S[c.online]?.state === 'off', blocked = c.obstructed && S[c.obstructed]?.state === 'on';
+    if (onlyIfBad && !offline && !blocked && !(drop != null && drop >= 5)) return ''; // the home screen shows the connection only when it is a problem
     const status = offline ? 'Offline' : blocked ? 'Obstructed' : 'Online';
     const tested = S[c.download] ? this.time(Date.parse(S[c.download].last_updated)) : null;
     const rows = [
@@ -2644,10 +2639,6 @@ class HearthHome extends HTMLElement {
     return this.setupCard() + this.overrideNotice() + this.hearthAlerts(d) + this.block('Solar','sun',today + this.hearthSolar(d)) + this.hearthPlan(d) + this.hearthBill(d)
       + moreBlock + fold('Price rules and grid guard', this.hearthPriceRules() + this.hearthGuard()) + fold('What Hearth has learned', this.hearthNeeds() + this.hearthReadiness());
   }
-  hearthAdvice(d) {
-    const adv = [...(d.advice || []).map(a=>[a.level === 'warn' ? 'bad' : 'good', a.text + (a.why ? ` · ${a.why}` : '')]), ...(d.health || []).map(h=>['bad', h])];
-    return adv.length ? `<div class="ax-advice">${adv.slice(0,5).map(([c,t])=>`<div class="${c}">${icon(c === 'bad' ? 'shield' : 'spark')}<span>${escapeHTML(t)}</span></div>`).join('')}</div>` : '';
-  }
   /* Price / battery / EV cards sit next to the energy flow (flow card side panel is turned off). */
   placeNow() {
     const root = this.shadowRoot, slot = root && root.querySelector('#hearth-flow-slot'), html = this._nowHTML || '';
@@ -2714,14 +2705,13 @@ class HearthHome extends HTMLElement {
     ].filter(Boolean).join('');
     return `<div class="ax-solar-card"><div class="ax-solar-top"><div><span class="ax-live-k">${T('Now')}</span><b class="ax-live-v">${format(Math.round(live * 100) / 100,'kW')}</b></div><span class="ax-verdict">${escapeHTML(verdict)}</span></div>${chart}<div class="ax-stats">${stats}</div></div>`;
   }
-  hearthAlerts(d,compact = false) {
+  hearthAlerts(d) {
     let snoozed = {}; try { snoozed = JSON.parse(localStorage.getItem('hearth-alert-snooze') || '{}'); } catch (e) { snoozed = {}; }
     const now = Date.now(), list = (d.alerts || []).filter(a => !(snoozed[a.id] > now));
     if (!list.length) return '';
     const glyph = id => id === 'soc_ev' ? 'car' : id === 'soc_devices' ? 'sensor' : id === 'ai_gateway' ? 'wifi' : id === 'big_load' ? 'fire' : id.startsWith('grid') ? 'power' : 'bolt';
     const card = a => `<article class="ax-al ${a.level}"><span class="ax-al-ic">${icon(glyph(a.id))}</span><div><b>${escapeHTML(a.title)}</b><p>${escapeHTML(a.text)}</p><p class="ax-al-adv">${icon('spark')}${escapeHTML(a.advice)}</p></div><button class="ax-al-x" data-act="snooze" data-id="${escapeHTML(a.id)}" aria-label="Hide for 4 hours" title="Hide for 4 hours">×</button></article>`;
     const warn = list.filter(a => a.level === 'warn').length;
-    if (compact) return `<section class="section ax-alerts"><details class="ax-al-sum"${this._alOpen ? ' open' : ''}><summary><span class="ax-al-dot ${warn ? 'warn' : 'info'}"></span><b>${list.length} alert${list.length > 1 ? 's' : ''}</b><span class="ax-al-peek">${escapeHTML(list.map(a => a.title).join(' · '))}</span>${this.gear('alerts')}</summary><div class="ax-al-list">${list.map(card).join('')}</div></details></section>`;
     return `<section class="section ax-alerts"><div class="section-head"><h2>Alerts</h2>${this.gear('alerts')}</div><div class="ax-al-list">${list.map(card).join('')}</div></section>`;
   }
   /* Home: the decision logic in plain view: who is in charge, the rule ladder with the rule that is deciding now,
@@ -2743,14 +2733,31 @@ class HearthHome extends HTMLElement {
     const lastTxt = last ? `<b>${escapeHTML(pretty(last.action))}</b> · ${escapeHTML(pretty(last.rule))} · ${this.time(Date.parse(last.time))}${last.observe ? ' · advice only' : ''}<br><span style="color:var(--muted)">${escapeHTML(last.reason || '')}</span>` : 'No decision yet.';
     const rows = [['In charge', who], ['Last decision', lastTxt], ['Next move', next], ...(plan.summary ? [['Plan', `${escapeHTML(plan.summary)}${plan.saving != null ? ` · saves $${Number(plan.saving).toFixed(2)}` : ''}`]] : [])]
       .map(([k, v]) => `<div style="display:grid;grid-template-columns:96px 1fr;gap:10px;padding:6px 0;font-size:13px"><span style="color:var(--muted)">${k}</span><span>${v}</span></div>`).join('');
-    const peek = last ? `${escapeHTML(pretty(last.action))} · ${this.time(Date.parse(last.time))}` : 'no decision yet';
-    const lead = c.face ? escapeHTML(c.engine_label || 'External engine') : c.observe ? 'Hearth advises' : 'Hearth in charge';
-    return `<section class="section ax-logic"><details class="ax-more ax-logic-d"${this._logicOpen ? ' open' : ''}><summary>How Hearth decides<span style="margin-left:auto;font-size:12px;opacity:.8">${lead} · ${peek}</span></summary><div class="cv-card">${rows}<details class="ax-more ax-rules"${this._rulesOpen ? ' open' : ''}><summary>All ${LADDER.length} rules, top to bottom</summary><p class="ax-note" style="margin:6px 0 4px">The first rule that applies decides. ● marks the one deciding now.</p>${ladder}</details></div></details></section>`;
+    const SAY = {'top up':'Topping up the battery','top-up':'Topping up the battery','export':'Selling to the grid','self use':'Running on solar and battery','self-use':'Running on solar and battery','hold':'Holding the battery','charge':'Charging the battery','discharge':'Discharging the battery'};
+    const say = x => { const k = pretty(x).toLowerCase(); return SAY[k] || (k ? k.charAt(0).toUpperCase() + k.slice(1) : ''); };
+    const lead = c.face ? escapeHTML(c.engine_label || 'External engine') : 'Hearth';
+    const now2 = last ? `${escapeHTML(say(last.action))}<span class="hs-t"> · ${this.time(Date.parse(last.time))}${last.observe ? ' · advice only' : ''}</span>` : 'Waiting for the first decision';
+    const nxt = nextRow ? `Next: ${escapeHTML(pretty(nextRow.action))} ${this.time(Date.parse(nextRow.t))}` : '';
+    return `<section class="section ax-logic hs"><details class="ax-logic-d hs-d"${this._logicOpen ? ' open' : ''}><summary><i class="hs-dot${c.observe ? ' obs' : ''}" aria-hidden="true"></i><span class="hs-main"><b>${lead}</b><span class="hs-t"> · </span>${now2}</span>${nxt ? `<span class="hs-next">${nxt}</span>` : ''}</summary><div class="cv-card">${rows}<details class="ax-more ax-rules"${this._rulesOpen ? ' open' : ''}><summary>All ${LADDER.length} rules, top to bottom</summary><p class="ax-note" style="margin:6px 0 4px">The first rule that applies decides. ● marks the one deciding now.</p>${ladder}</details></div></details></section>`;
+  }
+  /* Home, below the orb: one card for what needs a look (alerts first, then Hearth's tips, three at most)
+     and one line for what Hearth is doing with the battery. Device faults stay in the orb chip. */
+  hearthFocus(d) {
+    let snoozed = {}; try { snoozed = JSON.parse(localStorage.getItem('hearth-alert-snooze') || '{}'); } catch (e) { snoozed = {}; }
+    const now = Date.now();
+    const alerts = (d.alerts || []).filter(a => !(snoozed[a.id] > now)).map(a => ({alert:true, id:a.id, level:a.level === 'warn' ? 'warn' : 'info', title:a.title, line:a.advice || a.text}));
+    const tips = (d.advice || []).map(a => ({alert:false, level:a.level === 'warn' ? 'warn' : 'info', title:a.text, line:a.why || ''}));
+    const rank = x => (x.alert ? 0 : 2) + (x.level === 'warn' ? 0 : 1);
+    const list = [...alerts,...tips].map((x,i) => [x,i]).sort((a,b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(x => x[0]);
+    if (!list.length) return '';
+    const row = x => `<div class="hf-row ${x.alert ? 'alert' : 'tip'} ${x.level}"><i class="hf-dot" aria-hidden="true"></i><div class="hf-t"><b>${escapeHTML(x.title)}</b>${x.line ? `<span>${escapeHTML(x.line)}</span>` : ''}</div>${x.alert ? `<button class="ax-al-x" data-act="snooze" data-id="${escapeHTML(x.id)}" aria-label="Hide for 4 hours" title="Hide for 4 hours">×</button>` : ''}</div>`;
+    const head = alerts.some(x => x.level === 'warn') ? 'Needs a look' : alerts.length ? 'Heads up' : 'Suggestions';
+    const more = list.slice(3);
+    return `<section class="section"><div class="hf"><div class="hf-h"><span>${T(head)}</span>${this.gear('alerts')}</div>${list.slice(0,3).map(row).join('')}${more.length ? `<details class="hf-more" data-dd="hf"${this._ddOpen?.has('hf') ? ' open' : ''}><summary>${more.length} more</summary>${more.map(row).join('')}</details>` : ''}</div></section>`;
   }
   hearthHome() {
     const d = this.hearth(); if (!d) return '';
-    const advice = this.hearthAdvice(d), al = this.hearthAlerts(d,true);
-    return al + (advice ? `<section class="section ax-advice-sec">${advice}</section>` : '') + this.hearthLogic(d);
+    return this.hearthFocus(d) + this.hearthLogic(d);
   }
 
   queue() {
@@ -3314,8 +3321,7 @@ class HearthHome extends HTMLElement {
 
     // tiles for tabs turned off (Settings → Menu tabs, or hidden_tabs) stay off the home screen too
     return [
-      this.weatherTile(),
-      this.internetTile(),
+      this.internetTile(true),
       ...this.agendaTiles(),
       this.tabVisible('rooms') && lights.length > 0 && this.card('lights',lightsOn.length > 0,lightsBody,drawing('light'),true),
       this.tabVisible('climate') && climateRow && this.card('climate',heating,this.climateBody(climateRow),'',false),
