@@ -1,5 +1,9 @@
 # Hearth — changelog
 
+## 0.90.3
+
+- Change: ring ticks (hour and minute marks) are coloured by the price tier of their half hour: green cheap, blue mid, amber dear.
+
 ## 0.90.2
 
 - Change: the orb clock digits (hour and minute) take the price tier colour, green cheap, blue mid, amber dear, matching the ring hand.

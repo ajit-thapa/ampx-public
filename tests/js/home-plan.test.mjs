@@ -107,6 +107,7 @@ test("the orb has the plan ring round it, and the ring follows the clock and the
   el.renderStage();
   const ring = root.querySelector("#plan-ring");
   assert.equal(ring.querySelectorAll(".pl-tk").length, 96, "a tick every quarter hour");
+  assert.ok(ring.querySelectorAll(".pl-tk[data-t=cheap]").length && ring.querySelectorAll(".pl-tk[data-t=dear]").length, "ticks carry the price tier of their slot");
   assert.ok(ring.querySelector(".pl-arc[data-s=topup]") && ring.querySelector(".pl-arc[data-s=export]"), "top-up and export lanes");
   assert.equal(root.querySelector("#pr-read"), null);
   assert.equal(root.querySelector(".stage-copy .clock"), null, "time lives in the orb");
