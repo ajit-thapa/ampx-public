@@ -105,6 +105,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_ui_set)
     websocket_api.async_register_command(hass, ws_orb)
     websocket_api.async_register_command(hass, ws_orb_ask)
+    websocket_api.async_register_command(hass, ws_care_ask)
     websocket_api.async_register_command(hass, ws_bins_note)
     websocket_api.async_register_command(hass, ws_solar_seed)
     websocket_api.async_register_command(hass, ws_load_seed)
@@ -1156,6 +1157,22 @@ async def ws_orb_ask(hass: HomeAssistant, connection, msg) -> None:
         connection.send_result(msg["id"], {"answer": await brain.orb_ask(msg["question"], msg.get("vibe"))})
     except Exception as err:
         connection.send_error(msg["id"], "orb_failed", str(err))
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "hearth/care_ask", vol.Required("pack"): vol.In(("home", "car")), vol.Optional("force", default=False): bool}
+)
+@websocket_api.async_response
+async def ws_care_ask(hass: HomeAssistant, connection, msg) -> None:
+    """The AI agent's plain-language read of one battery's care score."""
+    brain = _brain(hass)
+    if brain is None:
+        connection.send_error(msg["id"], "not_loaded", "Hearth is not set up")
+        return
+    try:
+        connection.send_result(msg["id"], await brain.care.coach(msg["pack"], msg["force"]))
+    except Exception as err:
+        connection.send_error(msg["id"], "care_failed", str(err))
 
 
 @websocket_api.websocket_command({vol.Required("type"): "hearth/bins_note", vol.Optional("force", default=False): bool})

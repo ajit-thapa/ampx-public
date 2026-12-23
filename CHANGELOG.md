@@ -1,5 +1,10 @@
 # Hearth — changelog
 
+## 0.93.0
+
+- New: "Explain with AI" on the Battery care card. The AI agent reads the score and findings and says in plain words what to change. Needs any AI agent in Home Assistant (Google Gemini works); Hearth picks one up by itself.
+- Change: answers are kept for 6 hours and count against the hourly AI budget. Only numbers go to the AI, never entity ids or addresses.
+
 ## 0.92.0
 
 - New: Battery care. Scores how gently the home battery and the car battery are used (0 to 100), with short advice, from the battery's chemistry: LFP, NMC, NCA, LTO or lead-acid. Read-only: it never changes a setting on a device.

@@ -73,3 +73,28 @@ test("changing the chemistry saves the option and reloads the overview", async (
   assert.deepEqual(JSON.parse(JSON.stringify(calls[2].options)), { care_home_chem: "lfp" });
   w.close();
 });
+
+test("Explain with AI button asks the backend and shows the answer, errors stay quiet", async () => {
+  const calls = [];
+  const { w, el } = await mount(calls);
+  el._hearthData = { care: { packs: [pack()], profiles: PROFILES } };
+  let d = w.document.createElement("div");
+  d.innerHTML = el.careCards();
+  const btn = d.querySelector("button[data-act=care-ask]");
+  assert.equal(btn.textContent, "Explain with AI");
+  el._hass.callWS = async (m) => { calls.push(m); return { answer: "Charge to 100 less <b>often</b>." }; };
+  await el.careAsk_("home", false);
+  assert.deepEqual(JSON.parse(JSON.stringify(calls.at(-1))), { type: "hearth/care_ask", pack: "home", force: false });
+  d.innerHTML = el.careCards();
+  assert.equal(d.querySelector("button[data-act=care-ask]").textContent, "Ask again");
+  assert.match(d.querySelector(".care-ai p").textContent, /less <b>often<\/b>/);
+  assert.equal(d.querySelector(".care-ai p b"), null);
+  el._hass.callWS = async () => { throw new Error("No AI agent is set up in Home Assistant yet"); };
+  await el.careAsk_("home", true);
+  d.innerHTML = el.careCards();
+  assert.match(d.querySelector(".care-ai p").textContent, /No AI agent/);
+  el._hearthData = { care: { packs: [pack({ state: "learning", score: null })], profiles: PROFILES } };
+  d.innerHTML = el.careCards();
+  assert.equal(d.querySelector("button[data-act=care-ask]"), null);
+  w.close();
+});

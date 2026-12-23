@@ -121,3 +121,69 @@ async def test_briefing_includes_the_tip_only_when_there_is_one(hass: HomeAssist
     assert "Battery care" not in brain.briefing.build(["energy"])
     brain.care.last = {"home": {"name": "Home battery", "advice": [{"level": "warn", "text": "No full charge for 20 days."}]}}
     assert "Battery care: Home battery: No full charge for 20 days." in brain.briefing.build(["energy"])
+
+
+async def _scored(hass: HomeAssistant):
+    brain = await _setup(hass)
+    base = int(dt_util.utcnow().timestamp() // 3600 * 3600) - 48 * 3600
+    for i in range(48):
+        brain.history.rows[base + i * 3600] = [base + i * 3600, None, None, None, 0.0, 99.0, None, None]
+    brain.care.packs["home"]["bf"] = False
+    await brain.care._sample()
+    return brain
+
+
+async def test_coach_prompt_has_numbers_and_no_entity_ids(hass: HomeAssistant):
+    brain = await _scored(hass)
+    text = brain.care.coach_prompt("home")
+    assert "Care score" in text and "kWh" in text and "sensor." not in text
+    assert brain.care.coach_prompt("car") is None  # still learning
+
+
+async def test_coach_needs_readings(hass: HomeAssistant):
+    from homeassistant.exceptions import HomeAssistantError
+    import pytest
+    brain = await _setup(hass)
+    with pytest.raises(HomeAssistantError, match="Not enough readings"):
+        await brain.care.coach("home")
+
+
+async def test_coach_needs_an_agent_and_a_known_pack(hass: HomeAssistant):
+    from homeassistant.exceptions import HomeAssistantError
+    import pytest
+    brain = await _scored(hass)
+    brain.opts["agent"] = ""
+    brain.gateway_agent = None
+    brain.agent_id = lambda: None
+    with pytest.raises(HomeAssistantError, match="No AI agent"):
+        await brain.care.coach("home")
+    with pytest.raises(HomeAssistantError, match="Unknown battery"):
+        await brain.care.coach("garage")
+
+
+async def test_coach_asks_once_then_serves_the_cache_until_forced(hass: HomeAssistant):
+    brain = await _scored(hass)
+    calls = []
+
+    async def fake(prompt):
+        calls.append(prompt)
+        return "Charge to 100 less often."
+
+    brain.agent_id = lambda: "conversation.gemini"
+    brain.ask_agent = fake
+    first = await brain.care.coach("home")
+    again = await brain.care.coach("home")
+    assert first == {"answer": "Charge to 100 less often.", "cached": False} and again["cached"] is True
+    assert len(calls) == 1 and "typical ranges" in calls[0]
+    forced = await brain.care.coach("home", force=True)
+    assert forced["cached"] is False and len(calls) == 2
+
+
+async def test_coach_respects_the_hourly_ai_budget(hass: HomeAssistant):
+    from homeassistant.exceptions import HomeAssistantError
+    import pytest
+    brain = await _scored(hass)
+    brain.agent_id = lambda: "conversation.gemini"
+    brain.ai_allowed = lambda: False
+    with pytest.raises(HomeAssistantError, match="budget"):
+        await brain.care.coach("home")

@@ -6,6 +6,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from typing import Any
 
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
@@ -45,6 +46,7 @@ class Care(Feature):
         self.packs: dict[str, dict[str, Any]] = {k: _blank_pack() for k in PACKS}
         self._prev: dict[str, care.Sample | None] = dict.fromkeys(PACKS)
         self.last: dict[str, dict[str, Any]] = {}
+        self._coach: dict[str, dict[str, Any]] = {}
 
     # ---- persistence ----------------------------------------------------------------------
     def _dump(self) -> dict[str, Any]:
@@ -182,6 +184,54 @@ class Care(Feature):
                 if rank and (best is None or rank > best[0]):
                     best = (rank, f"{res.get('name') or kind}: {a['text']}")
         return best[1] if best else None
+
+    def coach_prompt(self, kind: str) -> str | None:
+        """What the AI is told about one pack: numbers from the assessment only, no entity ids or addresses."""
+        res = self.assess(kind)
+        if not res.get("configured") or res.get("score") is None:
+            return None
+        lines = [f"Battery: {res.get('name')} ({res.get('chem_name')}, {res.get('cap_kwh')} kWh)",
+                 f"Care score {res['score']} of 100 ({res.get('grade')}) over the last 14 days"]
+        for key, label, unit in (("days_since_full", "Days since last full charge", ""), ("aging_x", "Ageing rate vs 25 C", "x"),
+                                 ("efc_per_day", "Full cycles per day", ""), ("cycle_years", "Cycle life at this rate (years)", ""),
+                                 ("hours", "Hours of data", "")):
+            if res.get(key) is not None:
+                lines.append(f"{label}: {res[key]}{unit}")
+        if res.get("storage"):
+            lines.append(f"Best resting level: {res['storage'][0]} to {res['storage'][1]} percent")
+        if not res.get("has_temp"):
+            lines.append("No battery temperature sensor is set, so heat and cold are not scored.")
+        if res.get("penalties"):
+            lines.append("Score lost to: " + ", ".join(f"{k} {v}" for k, v in res["penalties"].items()))
+        for a in res.get("advice", []):
+            lines.append(f"Finding ({a['level']}): {a['text']}")
+        return "\n".join(lines)
+
+    async def coach(self, kind: str, force: bool = False) -> dict[str, Any]:
+        """A plain-language read of one pack from the AI agent. Cached 6 hours unless the advice changes."""
+        if kind not in PACKS:
+            raise HomeAssistantError("Unknown battery")
+        facts = self.coach_prompt(kind)
+        if facts is None:
+            raise HomeAssistantError("Not enough readings yet to coach this battery")
+        if not self.brain.agent_id():
+            raise HomeAssistantError("No AI agent is set up in Home Assistant yet")
+        now = dt_util.now()
+        hit = self._coach.get(kind)
+        if hit and not force and hit["facts"] == facts and now - hit["at"] < timedelta(hours=6):
+            return {"answer": hit["answer"], "cached": True}
+        if not self.brain.ai_allowed():
+            raise HomeAssistantError("AI call budget used up for this hour")
+        prompt = ("You are a careful battery health coach for a home. Using only the facts below, explain in plain words, "
+                  "in at most five short sentences, how this battery is being treated and the one or two changes that "
+                  "would help most. The chemistry limits are typical ranges, not the maker's datasheet, so say to check "
+                  "the manual or maker before acting on anything that touches a warranty. Do not invent numbers. "
+                  "No markdown.\n\n" + facts)
+        answer = await self.brain.ask_agent(prompt)
+        if not answer:
+            raise HomeAssistantError("The AI agent gave no answer")
+        self._coach[kind] = {"facts": facts, "answer": answer, "at": now}
+        return {"answer": answer, "cached": False}
 
     def score(self, kind: str) -> int | None:
         return (self.last.get(kind) or {}).get("score")
