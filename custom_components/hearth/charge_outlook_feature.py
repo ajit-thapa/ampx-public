@@ -1,0 +1,196 @@
+"""Battery full outlook: three phone messages a day about reaching 100% (see charge_outlook.py).
+
+Independent of Autopilot, so switching that off never silences them. Read-only: it never writes to a device."""
+
+from __future__ import annotations
+
+import logging
+import math
+from datetime import datetime, timedelta
+from typing import Any
+
+from homeassistant.const import SUN_EVENT_SUNRISE, SUN_EVENT_SUNSET
+from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers.sun import get_astral_event_date
+from homeassistant.util import dt as dt_util
+
+from . import charge_outlook as co
+from . import tariff
+from .const import (
+    CONF_BATT_MAX_KW,
+    CONF_CYCLE_COST,
+    CONF_EXPORT_FLOOR,
+    CONF_EXPORT_KW,
+    CONF_SOC,
+    CONF_ST_DAY_LOAD,
+    CONF_ST_DAY_PV,
+    CONF_TOPUP_KW,
+)
+from .feature import Feature
+
+_LOGGER = logging.getLogger(__name__)
+EVERY = timedelta(minutes=5)
+TITLE = "Hearth energy"
+HIDE = "Battery full outlook"  # its name in the panel's list of alerts to hide
+ARM_BELOW = 95.0  # "full" is news only after the battery was below this today
+
+
+class ChargeOutlook(Feature):
+    name = "charge_outlook"
+
+    def __init__(self, brain) -> None:
+        super().__init__(brain)
+        self.day: dict[str, Any] = {}
+
+    def load(self, data: dict[str, Any] | None) -> None:
+        self.day = dict(data or {})
+
+    def dump(self) -> dict[str, Any]:
+        return self.day
+
+    async def start(self) -> None:
+        self._unsubs.append(async_track_time_interval(self.hass, self._tick, EVERY))
+
+    def told(self, kind: str, now: datetime | None = None) -> bool:
+        now = now or dt_util.now()
+        return self.day.get("d") == now.date().isoformat() and bool(self.day.get(kind))
+
+    @property
+    def enabled(self) -> bool:
+        c = self.brain.ui.get("alerts") or {}
+        try:
+            push = float(c.get("push")) if c.get("push") not in (None, "") else 1.0
+        except (TypeError, ValueError):
+            push = 1.0
+        return HIDE not in (c.get("hide") or []) and push >= 1
+
+    def _sun(self, now: datetime) -> tuple[float, float]:
+        out = []
+        for event, default in ((SUN_EVENT_SUNRISE, 6.0), (SUN_EVENT_SUNSET, 18.0)):
+            at = get_astral_event_date(self.hass, event, now.date())
+            local = dt_util.as_local(at) if at else None
+            out.append(local.hour + local.minute / 60 if local else default)
+        return (out[0], out[1]) if out[1] > out[0] else (6.0, 18.0)
+
+    # ---- the outlook ------------------------------------------------------------------------------------
+    def outlook(self, now: datetime | None = None) -> dict[str, Any] | None:
+        """Today's expected peak, the top-up verdict and tonight's safe export. None without a level or a forecast."""
+        now = now or dt_util.now()
+        brain, energy, o = self.brain, self.brain.energy, self.brain.opts
+        soc, pv = energy._num(CONF_SOC), brain.solar.today()
+        spec, plan = energy.spec(), energy.plan()
+        if soc is None or pv is None or spec.capacity_kwh <= 0:
+            return None
+        profile = energy.profile or [energy.house_kwh_day / 24] * 24
+        rise, sets = self._sun(now)
+        ev_kw = brain.live_flows().get("ev") or 0.0
+        snap = brain.snapshot or {}
+        p = co.project(co.Inputs(
+            soc=soc, cap_kwh=spec.capacity_kwh, reserve=spec.reserve_pct, max_kw=float(o.get(CONF_BATT_MAX_KW) or 10),
+            pv_day=pv, profile=profile, sunrise=rise, sunset=sets, pv_made=energy._num(CONF_ST_DAY_PV),
+            ev_kw=ev_kw if ev_kw > 0.5 else 0.0, ev_kwh=float(snap.get("ev_room") or 0.0), efficiency=spec.efficiency,
+        ), now)
+
+        def need(at: datetime) -> dict[str, Any]:
+            return tariff.battery_budget(at, 100.0, spec.capacity_kwh, spec.reserve_pct, plan, energy.house_kwh_day,
+                                         0.0, energy.profile) or {"house": 0.0, "until": ""}
+
+        half, cap = math.sqrt(spec.efficiency), spec.capacity_kwh
+        (s0, s1), (f0, f1) = plan.shoulder_window, plan.fit_evening_window
+        at = lambda h: now.replace(hour=h % 24, minute=0, second=0, microsecond=0)
+        eve = max(now, at(f0))
+        tou = energy.tariff_now(now).deterministic and plan.kind == "tou"
+        export_kw = float(o[CONF_EXPORT_KW])
+        window_h = max((at(f1) - eve).total_seconds() / 3600, 0.0) if f1 > f0 else 0.0
+        sell_kwh = export_kw * window_h if tou else 0.0
+
+        def spare_at(level: float) -> tuple[float, float, dict[str, Any]]:
+            """kWh deliverable above what the house needs from the evening on (and the export floor), the floor, the need."""
+            n = need(eve)
+            floor = min(max(float(o[CONF_EXPORT_FLOOR]), spec.reserve_pct + n["house"] / half / cap * 100), 100.0)
+            return (level - floor) / 100 * cap * half, floor, n
+
+        spare, floor, n = spare_at(co.level_at(p, eve))
+        close = now.replace(hour=s1 % 24, minute=0, second=0, microsecond=0)
+        left_h = max((close - max(now, at(s0))).total_seconds() / 3600, 0.0) if s1 > s0 else 0.0
+        # the house alone, against its reserve rather than the export floor
+        after = max(now, close)
+        have = max(co.level_at(p, max(after, p["peak_at"])) - spec.reserve_pct, 0.0) / 100 * cap * half
+        short = need(max(after, p["peak_at"]))["house"] - have
+        top = co.topup((100 - p["peak"]) / 100 * cap, short / half, spare, buy=plan.shoulder, sell=plan.fit_evening,
+                       sell_kwh=sell_kwh, window_kwh=float(o[CONF_TOPUP_KW]) * left_h * half, half=half,
+                       wear=float(o.get(CONF_CYCLE_COST) or 0)) if tou else {"do": False, "why": "none", "kwh": 0.0}
+        kwh = max(min(spare, sell_kwh) if tou else spare, 0.0)
+        return {**p, "soc": soc, "pv": pv, "topup": top, "window": f"{s0:02d}:00 and {s1:02d}:00",
+                "export": {"kwh": round(kwh, 1), "floor": max(floor, co.level_at(p, eve) - kwh / half / cap * 100),
+                           "house": n["house"], "until": n["until"], "start": eve.strftime("%H:%M") if tou else "",
+                           "dollars": round(kwh * plan.fit_evening / 100, 2) if tou else None}}
+
+    # ---- the messages -----------------------------------------------------------------------------------
+    def _morning_at(self, now: datetime) -> datetime:
+        """Half an hour before a late-morning cheap window, so there is time to act; otherwise 09:00."""
+        start = self.brain.energy.plan().shoulder_window[0]
+        base = now.replace(minute=0, second=0, microsecond=0)
+        return base.replace(hour=start - 1, minute=30) if 8 <= start <= 12 else base.replace(hour=9)
+
+    def _extra_use(self, now: datetime) -> float | None:
+        """House and car use since the morning message, over the usual for those hours (kWh)."""
+        was, at, load = self.day.get("load"), self.day.get("at"), self.brain.energy._num(CONF_ST_DAY_LOAD)
+        profile = self.brain.energy.profile
+        start = dt_util.parse_datetime(at) if at else None
+        if was is None or load is None or start is None or not profile:
+            return None
+        usual, t = 0.0, start
+        while t < now:
+            step = min(timedelta(minutes=15), now - t)
+            usual += profile[dt_util.as_local(t).hour] * step.total_seconds() / 3600
+            t += step
+        return load - was - usual
+
+    async def _tell(self, kind: str, text: str) -> None:
+        self.day[kind] = True
+        self.brain.log("energy", text)
+        self.brain.save()
+        await self.brain.speaker.push(text, title=TITLE)
+
+    async def _tick(self, _now: datetime | None = None) -> None:
+        try:
+            await self.check(dt_util.now())
+        except Exception as err:
+            _LOGGER.warning("Battery full outlook failed: %s", err)
+
+    async def check(self, now: datetime) -> str | None:
+        """Send whichever message is due. Returns its kind."""
+        soc = self.brain.energy._num(CONF_SOC)
+        if soc is None:
+            return None
+        today = now.date().isoformat()
+        if self.day.get("d") != today:
+            self.day = {"d": today}
+        if soc < ARM_BELOW and not self.day.get("armed"):
+            self.day["armed"] = True
+            self.brain.save()
+        if not self.enabled:
+            return None
+        if soc >= co.FULL:
+            if self.day.get("armed") and not self.day.get("full") and (o := self.outlook(now)):
+                self.day["morning"] = self.day["midday"] = True  # it is full: nothing left to forecast
+                await self._tell("full", co.full_text(o))
+                return "full"
+            return None
+        if self.day.get("full"):
+            return None
+        due = self._morning_at(now)
+        if not self.day.get("morning"):
+            if due <= now < due + timedelta(hours=2) and (o := self.outlook(now)):
+                self.day.update(peak=o["peak"], at=now.isoformat(), load=self.brain.energy._num(CONF_ST_DAY_LOAD))
+                await self._tell("morning", co.morning_text(o))
+                return "morning"
+            return None
+        close = self.brain.energy.plan().shoulder_window[1]
+        last = now.replace(hour=close if 13 <= close <= 16 else 14, minute=0, second=0, microsecond=0) - timedelta(minutes=30)
+        if (not self.day.get("midday") and self.day.get("peak") is not None and now.hour >= 12 and now < last
+                and (o := self.outlook(now)) and co.behind(o, self.day["peak"])):
+            await self._tell("midday", co.midday_text(o, self.day["peak"], self._extra_use(now)))
+            return "midday"
+        return None

@@ -224,7 +224,9 @@ class Autopilot(Feature):
         brain.log("autopilot", f"[{decision['source']}/{decision['result']}] {text}")
         brain.record("autopilot_decisions")
         brain.save()
-        if decision["do"]:  # holds stay in the log and the panel; only actions reach the phone
+        # the morning battery outlook already covered the top-up, so plain advice about it is not sent twice
+        covered = window == rules.TOPUP and decision["result"] == "advice" and brain.charge_outlook.told("morning")
+        if decision["do"] and not covered:  # holds stay in the log and the panel; only actions reach the phone
             prefix = "Autopilot" if decision["result"] in ("started", "failed") else "Autopilot advice"
             await brain.speaker.push(f"{prefix}: {text}", title="Hearth autopilot")
         return decision

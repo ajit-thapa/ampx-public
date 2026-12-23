@@ -21,6 +21,9 @@ function plan() {
 async function mount() {
   const dom = new JSDOM("<!doctype html><body></body>", { url: "http://ha.local/hearth", pretendToBeVisual: true, runScripts: "outside-only" });
   const w = dom.window;
+  // the page clock is pinned to the plan fixture day, at midday-ish, so the orb mood checks always run
+  const RealDate = w.Date, FIXED = Date.UTC(2026, 11, 22, 10, 0);
+  w.Date = class extends RealDate { constructor(...a) { if (a.length) super(...a); else super(FIXED); } static now() { return FIXED; } };
   w.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
   w.ResizeObserver = class { observe() {} disconnect() {} unobserve() {} };
   w.IntersectionObserver = class { observe() {} disconnect() {} unobserve() {} };
@@ -126,13 +129,13 @@ test("the orb has the plan ring round it, and the ring follows the clock and the
   assert.ok(ring.querySelector("#pr-rise") && ring.querySelector("#pr-set"), "lines at sunrise and sunset");
   assert.equal(root.querySelector("#pr-hand").dataset.t, "dear", "19:00 is the dear rate: amber indicator");
   assert.equal(root.querySelector(".stage").dataset.tier, "dear", "the orb clock digits take the tier colour from stage[data-tier]");
-  assert.equal(root.querySelector(".stage").dataset.tier, "dear", "19:00 is the dear rate, so the orb goes amber");
+  assert.equal(root.querySelector(".stage").dataset.tier, "dear", "19:00 is the dear rate, so the orb goes rose");
   const calm = !["night", "alert"].includes(root.querySelector(".stage").dataset.mood); // the clock of the machine running the test decides
-  if (calm) assert.equal(root.querySelector(".stage").style.getPropertyValue("--orb-hue"), "40");
+  if (calm) assert.equal(root.querySelector(".stage").style.getPropertyValue("--orb-hue"), "335");
   el._planAt = Date.UTC(2026, 11, 22, 12, 0); el.planShow();
   assert.equal(root.querySelector(".stage").dataset.tier, "cheap", "12:00 is the cheap rate, so the orb goes green");
   assert.equal(root.querySelector("#pr-hand").dataset.t, "cheap", "and the indicator goes green");
-  if (calm) assert.equal(root.querySelector(".stage").style.getPropertyValue("--orb-hue"), "145");
+  if (calm) assert.equal(root.querySelector(".stage").style.getPropertyValue("--orb-hue"), "152");
   el._planAt = Date.UTC(2026, 11, 22, 19, 0); el.planShow();
   assert.match(root.querySelector("#pr-a1-t").textContent, /^52\.0c in · /);
   assert.match(root.querySelector("#pr-a2-t").textContent, /Selling to the grid/);

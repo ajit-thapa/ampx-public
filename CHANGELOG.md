@@ -1,5 +1,11 @@
 # Hearth — changelog
 
+## 0.97.0
+
+- New: Battery full outlook, three phone messages about reaching 100%. Before the cheap window: the expected peak, when it is full, and whether a grid top-up is worth it. Midday: a warning when clouds or high use put the battery behind. At 100%: how much is safe to export tonight after the house's needs.
+- New: these messages work with Autopilot off, and only advise. Switch them off under Energy alerts, "Battery full outlook".
+- Change: Autopilot's top-up advice is not sent when the morning outlook already covered it.
+
 ## 0.96.0
 
 - New: Battery tab with the home battery and car care cards (score, advice, chemistry picker, Explain with AI). It shows once a battery charge sensor is set.
