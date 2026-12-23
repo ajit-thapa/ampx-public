@@ -1,5 +1,9 @@
 # Hearth — changelog
 
+## 0.90.5
+
+- Change: the energy flow card is shorter on phones (canvas 420x520, was 420x660); orbs sit closer together.
+
 ## 0.90.4
 
 - Change: new price tier colours that no longer clash with the sun, top-up and export arcs: green cheap, violet mid, rose dear. They apply to the ring ticks, hand, orb clock digits and orb glow.

@@ -174,7 +174,7 @@
       const narrow = (cv.clientWidth || 700) < 520;
       if (ns.narrow !== narrow || !ns.pp) {
         ns.narrow = narrow;
-        const W = narrow ? 420 : 760, H = narrow ? 660 : 620, R = narrow ? 41 : 60, mx = W / 2, my = narrow ? 332 : 310, gx = narrow ? 56 : 96, ty = narrow ? 86 : 92, hc = narrow ? 24 : 33;
+        const W = narrow ? 420 : 760, H = narrow ? 520 : 620, R = narrow ? 41 : 60, mx = W / 2, my = narrow ? 260 : 310, gx = narrow ? 56 : 96, ty = narrow ? 72 : 92, hc = narrow ? 24 : 33;
         cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.aspectRatio = `${W}/${H}`;
         ns.L = { W, H, R, hc, bus: [mx, my], pv: [mx, ty], grid: [gx, my], batt: [mx, H - ty], home: [W - gx, my], ev: [W - gx, ty] };
         ns.pp = [[], [], [], [], []]; ns.acc = [0, 0, 0, 0, 0]; ns.pd = [0, 0, 0, 0, 0]; ns.hd = [1, 1, 1, 1, 1];
