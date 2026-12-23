@@ -318,7 +318,14 @@ class HearthStudio extends HTMLElement {
   // Inside the Home panel ("bare"): no header of its own; the panel picks the view and the theme.
   go(view) { this._go(view); }
   _themePref() { try { return localStorage.getItem("hearth-studio-theme") || "auto"; } catch (e) { return "auto"; } }
+  _applyLook() {
+    if (this.hasAttribute("bare")) return; // inside the Home panel, the panel sets data-look
+    let look = "soft";
+    try { look = localStorage.getItem("hearth-look") || "soft"; } catch (e) { /* private mode */ }
+    this.setAttribute("data-look", /^(liquid|aurora|flat)$/.test(look) ? look : "soft");
+  }
   _applyTheme() {
+    this._applyLook();
     if (this.hasAttribute("bare")) return;
     const pref = this._themePref(), hd = this._hass && this._hass.themes ? this._hass.themes.darkMode : undefined;
     const dark = pref === "dark" || (pref === "auto" && (hd !== undefined ? !!hd : !!(window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches)));
@@ -2457,6 +2464,21 @@ const CSS = `
   --shadow:0 1px 2px #0008,0 12px 30px #0007;--text-primary-color:#06240A;color-scheme:dark}
 .bg{position:absolute;inset:0;z-index:-1;pointer-events:none;background:center 0/cover no-repeat;opacity:0;transition:opacity .8s;-webkit-mask-image:linear-gradient(#000,transparent 60%);mask-image:linear-gradient(#000,transparent 60%)}
 .bg.on{opacity:.22}:host([data-theme=dark]) .bg.on{opacity:.12}
+/* ---- looks (shared with the Home panel; Soft is the default above) ---- */
+:host(:is([data-look=liquid],[data-look=aurora],[data-look=flat])){background:var(--stage,var(--bg));background-attachment:fixed}
+:host([bare]:is([data-look=liquid],[data-look=aurora],[data-look=flat])){background:transparent}
+:host([data-look=liquid]){--bg:#eef2f9;--surface:#ffffffb8;--surface2:#ffffff7a;--surface3:#3a52801c;--text:#161e2d;--muted:#566176;--line:#3a528024;--nav:#3a528012;--shadow:0 12px 32px #3a52802b,inset 0 1px 0 #fff;
+  --stage:radial-gradient(60% 50% at 12% 8%,#c9dcff,transparent 70%),radial-gradient(50% 45% at 92% 14%,#ffd9ec,transparent 70%),radial-gradient(55% 50% at 80% 96%,#cdf3ea,transparent 70%),linear-gradient(180deg,#f6f8fd,#e9eef8)}
+:host([data-look=liquid][data-theme=dark]){--bg:#070b16;--surface:#ffffff1c;--surface2:#ffffff0f;--surface3:#ffffff26;--text:#f3f6ff;--muted:#c9d1e6;--line:#ffffff2e;--nav:#ffffff14;--shadow:0 14px 36px #00000066,inset 0 1px 0 #ffffff40;
+  --stage:radial-gradient(55% 45% at 14% 6%,#1f3578,transparent 70%),radial-gradient(50% 45% at 90% 12%,#4a2266,transparent 70%),radial-gradient(60% 55% at 78% 100%,#0e5a66,transparent 70%),linear-gradient(180deg,#0a1020,#05080f)}
+:host([data-look=aurora]){--bg:#f4eefe;--surface:#ffffffb0;--surface2:#ffffff70;--surface3:#5a35a81c;--text:#1d1530;--muted:#5a5070;--line:#5a35a824;--nav:#5a35a812;--shadow:0 12px 32px #5a35a82b,inset 0 1px 0 #fff;
+  --stage:radial-gradient(55% 50% at 8% 6%,#d9c6ff,transparent 70%),radial-gradient(50% 45% at 95% 10%,#ffc4d8,transparent 70%),radial-gradient(55% 55% at 70% 100%,#b9ece0,transparent 70%),linear-gradient(180deg,#f8f3ff,#efe9fb)}
+:host([data-look=aurora][data-theme=dark]){--bg:#0b0618;--surface:#ffffff20;--surface2:#ffffff10;--surface3:#ffffff2a;--text:#f6f1ff;--muted:#e2daf5;--line:#ffffff33;--nav:#ffffff14;--shadow:0 14px 36px #00000066,inset 0 1px 0 #ffffff48;
+  --stage:radial-gradient(60% 50% at 10% 5%,#4a2299,transparent 70%),radial-gradient(50% 45% at 92% 10%,#7e1c57,transparent 70%),radial-gradient(60% 55% at 70% 100%,#0c6464,transparent 70%),linear-gradient(180deg,#120a26,#07040f)}
+:host([data-look=flat]){--bg:#f4f5f7;--surface:#fff;--surface2:#eceef1;--surface3:#dfe2e7;--text:#0d0f12;--muted:#474f5c;--line:#d6dae0;--nav:#0d0f120d;--shadow:0 1px 2px #0d0f120d;--stage:#f4f5f7}
+:host([data-look=flat][data-theme=dark]){--bg:#000;--surface:#0e0f12;--surface2:#08090b;--surface3:#1a1c21;--text:#f2f4f7;--muted:#a4abb8;--line:#262a31;--nav:#ffffff0d;--shadow:none;--stage:#000}
+:host(:is([data-look=liquid],[data-look=aurora])) :is(.card,aside,.tip){-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5)}
+@media(prefers-reduced-transparency:reduce){:host(:is([data-look=liquid],[data-look=aurora])){--surface:color-mix(in srgb,var(--bg) 90%,var(--text) 7%);--stage:var(--bg)}:host(:is([data-look=liquid],[data-look=aurora])) :is(.card,aside,.tip){-webkit-backdrop-filter:none;backdrop-filter:none}}
 
 /* ---- header ---- */
 .top{display:flex;align-items:center;gap:18px;max-width:1360px;margin:0 auto 22px}

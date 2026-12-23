@@ -34,6 +34,12 @@
       this._sig = null;
     }
     static getStubConfig() { return { title: "Energy flow" }; }
+    // Look shared with the Hearth panel (same device setting); the card's own `look:` is the fallback. Embedded in Hearth it inherits the panel tokens instead.
+    _lk() {
+      let l = this._cfg && this._cfg.look;
+      try { l = localStorage.getItem("hearth-look") || l; } catch (e) { /* private mode */ }
+      return /^(liquid|aurora|flat)$/.test(l) ? l : "";
+    }
     getCardSize() { return 6; }
     getGridOptions() { return { columns: 12, rows: 6, min_rows: 5 }; }
 
@@ -471,7 +477,8 @@
       const pvToday = this._num(this._opt("pv_today"));
       const names = (this._map || {}).names || {};
       const dark = this._dark();
-      const sig = JSON.stringify([f, soc, evSoc, pvToday, dark, !!this._cfg.embedded]);
+      const lk = this._lk();
+      const sig = JSON.stringify([f, soc, evSoc, pvToday, dark, !!this._cfg.embedded, lk]);
       if (sig === this._sig) return;
       this._sig = sig;
 
@@ -531,7 +538,7 @@
         const sideOff = this._cfg.side === false || (orbs && this._cfg.side !== true), sideN = sideOff ? "" : `<div class="side">${gg(bName, soc, this._opt("battery_kwh"), COL.batt, bS)}${gg(eName, evSoc, this._opt("ev_kwh"), COL.car, eS)}</div>`;
         const embN = !!this._cfg.embedded;
         root.innerHTML = `<style>${CSS}</style>
-          <ha-card class="${embN ? "emb" : dark ? "dark" : "light"}${orbs ? " orbs" : ""}">
+          <ha-card class="${embN ? "emb" : dark ? "dark" : "light"}${embN || !lk ? "" : " lk-" + lk}${orbs ? " orbs" : ""}">
             ${this._cfg.title && !embN ? `<div class="hd"><span>${esc(this._cfg.title)}</span><span class="live"><i></i>Live</span></div>` : ""}
             <div class="wrap${sideOff ? (this._cfg.slot ? " slotted" : " solo") : ""}"><canvas class="fl neural${orbs ? " orbs" : ""}" role="img" aria-label="Live energy flow"></canvas>${sideN}${this._cfg.slot ? '<slot name="side"></slot>' : ""}</div>
           </ha-card>`;
@@ -610,7 +617,7 @@
       const side = this._cfg.side === false ? "" : `<div class="side">${gauge(bName, soc, this._opt("battery_kwh"), COL.batt, bStatus)}${gauge(eName, evSoc, this._opt("ev_kwh"), COL.car, eStatus)}</div>`;
       const emb = !!this._cfg.embedded;
       root.innerHTML = `<style>${CSS}</style>
-        <ha-card class="${emb ? "emb" : dark ? "dark" : "light"}">
+        <ha-card class="${emb ? "emb" : dark ? "dark" : "light"}${emb || !this._lk() ? "" : " lk-" + this._lk()}">
           ${this._cfg.title && !emb ? `<div class="hd"><span>${esc(this._cfg.title)}</span><span class="live"><i></i>Live</span></div>` : ""}
           <div class="wrap${this._cfg.side === false ? (this._cfg.slot ? " slotted" : " solo") : ""}"><svg class="fl" viewBox="0 0 ${W} ${H}" role="img" aria-label="Live energy flow">${lines}${nodes}</svg>${side}${this._cfg.slot ? '<slot name="side"></slot>' : ""}</div>
         </ha-card>`;
@@ -628,6 +635,19 @@ ha-card.dark{--bg:#1C1F26;--surf:#20242C;--hi:#262B34;--lo:#121419;--tx:#ECEEF2;
 /* inside Hearth: its own palette and light reach us as inherited custom properties */
 ha-card.emb{--bg:transparent;--surf:var(--high,#EEF1F5);--hi:var(--lift,#fff);--lo:var(--drop,#C9CED8);--tx:var(--ink,#1E2229);--mu:var(--muted,#6B7280);--track:var(--low,#D6DAE2);
   background:var(--convex,#E9ECF1);border:1px solid var(--edge,transparent);box-shadow:var(--raised,none);border-radius:26px;padding:12px 18px 16px}
+/* looks: standalone card only (inside Hearth the panel's tokens already carry the look) */
+ha-card.lk-liquid,ha-card.lk-aurora{-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5)}
+ha-card.lk-liquid.light{--surf:#ffffff80;--hi:#fff;--lo:#3a528033;--tx:#161e2d;--mu:#566176;--track:#3a528022;border:1px solid #ffffffe6;box-shadow:0 14px 40px #3a52802b,inset 0 1px 0 #fff;
+  background:linear-gradient(180deg,#ffffffa6,#fff0 42%),radial-gradient(70% 60% at 10% 0%,#c9dcffcc,transparent 70%),radial-gradient(60% 50% at 100% 100%,#ffd9ecb3,transparent 70%),linear-gradient(150deg,#fffffff0,#eef2f9)}
+ha-card.lk-liquid.dark{--surf:#ffffff12;--hi:#ffffff1a;--lo:#00000066;--tx:#f3f6ff;--mu:#c9d1e6;--track:#ffffff22;border:1px solid #ffffff2e;box-shadow:0 18px 44px #00000066,inset 0 1px 0 #ffffff47;
+  background:linear-gradient(180deg,#ffffff2e,#fff0 45%),radial-gradient(70% 60% at 10% 0%,#1f3578cc,transparent 70%),radial-gradient(60% 50% at 100% 100%,#4a2266cc,transparent 70%),linear-gradient(150deg,#101a33,#080c18)}
+ha-card.lk-aurora.light{--surf:#ffffff80;--hi:#fff;--lo:#5a35a833;--tx:#1d1530;--mu:#5a5070;--track:#5a35a822;border:1px solid #ffffffe0;box-shadow:0 14px 40px #5a35a830,inset 0 1px 0 #fff;
+  background:linear-gradient(180deg,#ffffff9e,#fff0 42%),radial-gradient(60% 55% at 8% 0%,#d9c6ffd9,transparent 70%),radial-gradient(55% 50% at 100% 20%,#ffc4d8b3,transparent 70%),radial-gradient(60% 55% at 70% 100%,#b9ece0cc,transparent 70%),linear-gradient(150deg,#fffffff0,#f4eefe)}
+ha-card.lk-aurora.dark{--surf:#ffffff14;--hi:#ffffff1c;--lo:#00000066;--tx:#f6f1ff;--mu:#e2daf5;--track:#ffffff24;border:1px solid #ffffff33;box-shadow:0 18px 44px #00000066,inset 0 1px 0 #ffffff4d;
+  background:linear-gradient(180deg,#ffffff30,#fff0 45%),radial-gradient(65% 55% at 8% 0%,#4a2299e6,transparent 70%),radial-gradient(55% 50% at 100% 20%,#7e1c57cc,transparent 70%),radial-gradient(60% 55% at 70% 100%,#0c6464cc,transparent 70%),linear-gradient(150deg,#150b2e,#07040f)}
+ha-card.lk-flat.light{--bg:#fff;--surf:#eceef1;--hi:#fff;--lo:#d6dae0;--tx:#0d0f12;--mu:#474f5c;--track:#dfe2e7;background:#fff;border:1px solid #d6dae0;box-shadow:0 1px 2px #0d0f120d}
+ha-card.lk-flat.dark{--bg:#0e0f12;--surf:#08090b;--hi:#1a1c21;--lo:#000;--tx:#f2f4f7;--mu:#a4abb8;--track:#1a1c21;background:#0e0f12;border:1px solid #262a31;box-shadow:none}
+@media(prefers-reduced-transparency:reduce){ha-card.lk-liquid,ha-card.lk-aurora{-webkit-backdrop-filter:none;backdrop-filter:none}}
 .hd{display:flex;justify-content:space-between;align-items:center;font-size:17px;font-weight:600;letter-spacing:-.01em;margin-bottom:4px}
 .live{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;color:var(--mu)}
 .live i{width:7px;height:7px;border-radius:50%;background:#39FF14;animation:bl 1.6s ease-in-out infinite}

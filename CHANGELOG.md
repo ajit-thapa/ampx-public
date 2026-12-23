@@ -1,5 +1,11 @@
 # Hearth — changelog
 
+## 0.94.0
+
+- New: looks for the whole panel, picked per device in Settings, This screen: Soft (the original), Liquid (Liquid White in light, Liquid Glass in dark), Aurora (glass over a colour mesh) and Flat (Paper in light, Midnight in dark: no blur, sharp contrast, for sunlight and OLED).
+- New: Studio and the energy flow card follow the same look. A standalone flow card can also set `look: liquid | aurora | flat`; this device's choice wins.
+- Change: Reduced transparency in the device settings turns the blur off.
+
 ## 0.93.0
 
 - New: "Explain with AI" on the Battery care card. The AI agent reads the score and findings and says in plain words what to change. Needs any AI agent in Home Assistant (Google Gemini works); Hearth picks one up by itself.

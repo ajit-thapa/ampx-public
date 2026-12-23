@@ -30,6 +30,13 @@ const ENERGY_VIEWS = [['today','Today'],['energy/plan','Plan'],['energy/history'
 // one menu of five; Battery, Car and Charger sit one level down under Devices
 const ENERGY_MENU = [['today','Today'],['energy/plan','Plan'],['energy/history','History'],['energy/analysis','Analysis'],['devices/battery','Devices','devices']];
 const ENERGY_DEVICES = ENERGY_VIEWS.filter(x => x[0].startsWith('devices/'));
+// Looks: Soft is the original raised-clay surface. The names under light and dark are what each one is called in that mode.
+const LOOKS = [
+  {id:'soft',name:'Soft',light:'Soft',dark:'Soft',note:'Raised clay surfaces. The original look.',sw:['#e8ebef','#f6f8fa','#9d4935','#15181e'],sd:['#15181e','#242932','#f6ab8e','#eef0f2']},
+  {id:'liquid',name:'Liquid',light:'Liquid White',dark:'Liquid Glass',note:'Frosted glass over a soft colour wash.',sw:['#eef2f9','#ffffff','#2457d6','#0a1020'],sd:['#070b16','#1f3578','#a9d4ff','#4a2266']},
+  {id:'aurora',name:'Aurora',light:'Aurora light',dark:'Aurora dark',note:'Glass over a violet, rose and mint mesh.',sw:['#f4eefe','#d9c6ff','#6234e0','#ffc4d8'],sd:['#0b0618','#4a2299','#dfcaff','#7e1c57']},
+  {id:'flat',name:'Flat',light:'Paper',dark:'Midnight',note:'No blur, no shadow. Sharp contrast for sunlight and OLED.',sw:['#f4f5f7','#ffffff','#1b4fd1','#0d0f12'],sd:['#000000','#0e0f12','#ffb454','#f2f4f7']},
+];
 const HEARTH_CSS = `
 .ax-mini{width:100%;height:44px;display:block;margin:6px 0 2px}
 .card-body small svg{width:14px;height:14px;vertical-align:-2px;display:inline}
@@ -194,6 +201,58 @@ button svg{flex:none}
 .hearth[data-theme=dark]{color-scheme:dark;
   --base:#15181e;--high:#242932;--low:#191d24;--edge:#ffffff13;--glint:#ffffff1c;--lift:#ffffff0c;--drop:#0009;--inset:#0008;--tint:#7d4638;
   --ink:#eef0f2;--muted:#a8b1b5;--symbol:#7b878d;--accent:#f6ab8e;--hot:#f29a7c;--wash:#412e2c;--aqua:#a1c6b8;--good:#6fcf9b;--warn:#e9b45a;--bad:#ff9a90}
+/* ---------- looks: Soft is the default above; the others re-tint the same tokens and change the surface ---------- */
+.hearth:is([data-look=liquid],[data-look=aurora],[data-look=flat]){background:var(--stage,var(--base));background-attachment:fixed;background-size:cover}
+/* Liquid: Liquid White in light, Liquid Glass in dark. Frosted panels, one bright edge, light from the top left. */
+.hearth[data-look=liquid]{
+  --base:#eef2f9;--high:#ffffffc7;--low:#ffffff75;--edge:#ffffffe6;--glint:#fff;--lift:#ffffffd0;--drop:#3a52801f;--inset:#3a528018;--tint:#cfe0ff;
+  --ink:#161e2d;--muted:#566176;--symbol:#7f8aa0;--accent:#2457d6;--hot:#5b8cff;--wash:#e3ecff;--aqua:#0f8f86;--good:#1f7a4d;--warn:#8f5605;--bad:#b3382f;
+  --stage:radial-gradient(60% 50% at 12% 8%,#c9dcff,transparent 70%),radial-gradient(50% 45% at 92% 14%,#ffd9ec,transparent 70%),radial-gradient(55% 50% at 80% 96%,#cdf3ea,transparent 70%),linear-gradient(180deg,#f6f8fd,#e9eef8);
+  --convex:linear-gradient(180deg,#ffffffa6,#fff0 42%),linear-gradient(150deg,#ffffffcf,#ffffff80);--concave:linear-gradient(150deg,#ffffff3d,#ffffff8c);
+  --raised:0 14px 40px #3a52802b,0 2px 6px #3a52801a,inset 0 1px 0 #fff,inset 0 -1px 0 #ffffff80;
+  --raised-sm:0 8px 24px #3a52801f,0 1px 3px #3a528014,inset 0 1px 0 #fff;--raised-xs:0 3px 10px #3a528018,inset 0 1px 0 #fff;
+  --sunken:inset 0 2px 8px #3a528022,inset 0 0 0 1px #3a528010;--sunken-sm:inset 0 1px 5px #3a528022,inset 0 0 0 1px #3a52800d}
+.hearth[data-look=liquid][data-theme=dark]{
+  --base:#070b16;--high:#ffffff1f;--low:#ffffff0d;--edge:#ffffff38;--glint:#ffffff59;--lift:#ffffff1a;--drop:#0000008c;--inset:#00000066;--tint:#2a4a8a;
+  --ink:#f3f6ff;--muted:#c9d1e6;--symbol:#8d97b2;--accent:#a9d4ff;--hot:#7db4ff;--wash:#1b2a4d;--aqua:#7fe0d0;--good:#74dba4;--warn:#f0c068;--bad:#ff9e94;
+  --stage:radial-gradient(55% 45% at 14% 6%,#1f3578,transparent 70%),radial-gradient(50% 45% at 90% 12%,#4a2266,transparent 70%),radial-gradient(60% 55% at 78% 100%,#0e5a66,transparent 70%),linear-gradient(180deg,#0a1020,#05080f);
+  --convex:linear-gradient(180deg,#ffffff2e,#fff0 45%),linear-gradient(150deg,#ffffff26,#ffffff0d);--concave:linear-gradient(150deg,#0000002e,#ffffff0a);
+  --raised:0 18px 44px #00000066,inset 0 1px 0 #ffffff47,inset 0 -1px 0 #ffffff10,inset 1px 0 0 #ffffff14;
+  --raised-sm:0 10px 28px #00000059,inset 0 1px 0 #ffffff40,inset 0 -1px 0 #ffffff0d;--raised-xs:0 4px 12px #0000004d,inset 0 1px 0 #ffffff38;
+  --sunken:inset 0 2px 10px #00000080,inset 0 0 0 1px #ffffff0f;--sunken-sm:inset 0 1px 6px #00000073,inset 0 0 0 1px #ffffff0d}
+/* Aurora: colour mesh behind tinted glass. */
+.hearth[data-look=aurora]{
+  --base:#f4eefe;--high:#ffffffc2;--low:#ffffff70;--edge:#ffffffe0;--glint:#fff;--lift:#ffffffcc;--drop:#5a35a826;--inset:#5a35a81c;--tint:#dccbff;
+  --ink:#1d1530;--muted:#5a5070;--symbol:#85799f;--accent:#6234e0;--hot:#9a6bff;--wash:#ece1ff;--aqua:#0d8a80;--good:#1d7a4b;--warn:#8f5605;--bad:#b3322f;
+  --stage:radial-gradient(55% 50% at 8% 6%,#d9c6ff,transparent 70%),radial-gradient(50% 45% at 95% 10%,#ffc4d8,transparent 70%),radial-gradient(55% 55% at 70% 100%,#b9ece0,transparent 70%),radial-gradient(40% 35% at 45% 52%,#ffe8c4a0,transparent 70%),linear-gradient(180deg,#f8f3ff,#efe9fb);
+  --convex:linear-gradient(180deg,#ffffff9e,#fff0 42%),linear-gradient(150deg,#ffffffc4,#f4ecff80);--concave:linear-gradient(150deg,#ffffff38,#ffffff80);
+  --raised:0 14px 40px #5a35a830,0 2px 6px #5a35a81a,inset 0 1px 0 #fff;--raised-sm:0 8px 24px #5a35a824,inset 0 1px 0 #fff;--raised-xs:0 3px 10px #5a35a81c,inset 0 1px 0 #fff;
+  --sunken:inset 0 2px 8px #5a35a826,inset 0 0 0 1px #5a35a812;--sunken-sm:inset 0 1px 5px #5a35a826,inset 0 0 0 1px #5a35a80f}
+.hearth[data-look=aurora][data-theme=dark]{
+  --base:#0b0618;--high:#ffffff24;--low:#ffffff0f;--edge:#ffffff3d;--glint:#ffffff5c;--lift:#ffffff1a;--drop:#0000008c;--inset:#00000066;--tint:#4a2299;
+  --ink:#f6f1ff;--muted:#e2daf5;--symbol:#9a8fba;--accent:#e6d4ff;--hot:#b78cff;--wash:#2a1752;--aqua:#7fe6d6;--good:#78e0a8;--warn:#f2c46e;--bad:#ff9fa0;
+  --stage:radial-gradient(60% 50% at 10% 5%,#4a2299,transparent 70%),radial-gradient(50% 45% at 92% 10%,#7e1c57,transparent 70%),radial-gradient(60% 55% at 70% 100%,#0c6464,transparent 70%),linear-gradient(180deg,#120a26,#07040f);
+  --convex:linear-gradient(180deg,#ffffff30,#fff0 45%),linear-gradient(150deg,#ffffff2b,#d9c6ff12);--concave:linear-gradient(150deg,#0000002e,#ffffff0a);
+  --raised:0 18px 44px #00000066,inset 0 1px 0 #ffffff4d,inset 0 -1px 0 #ffffff10;--raised-sm:0 10px 28px #00000059,inset 0 1px 0 #ffffff42;--raised-xs:0 4px 12px #0000004d,inset 0 1px 0 #ffffff3a;
+  --sunken:inset 0 2px 10px #00000080,inset 0 0 0 1px #ffffff0f;--sunken-sm:inset 0 1px 6px #00000073,inset 0 0 0 1px #ffffff0d}
+/* Flat: Paper in light, Midnight in dark. No blur and no shadow; hairlines and strong contrast, for sunlit tablets and OLED. */
+.hearth[data-look=flat]{
+  --base:#f4f5f7;--high:#fff;--low:#eceef1;--edge:#d6dae0;--glint:#fff;--lift:#fff0;--drop:#0000;--inset:#0000;--tint:#dfe6f7;
+  --ink:#0d0f12;--muted:#474f5c;--symbol:#6b7380;--accent:#1b4fd1;--hot:#1b4fd1;--wash:#e4ebfb;--aqua:#0b7a70;--good:#17703f;--warn:#8a5200;--bad:#b3261e;
+  --stage:#f4f5f7;--convex:#fff;--concave:#eceef1;
+  --raised:0 1px 2px #0d0f120d;--raised-sm:0 1px 2px #0d0f120d;--raised-xs:none;--sunken:inset 0 0 0 1px #d6dae0;--sunken-sm:inset 0 0 0 1px #d6dae0}
+.hearth[data-look=flat][data-theme=dark]{
+  --base:#000;--high:#0e0f12;--low:#08090b;--edge:#262a31;--glint:#ffffff1a;--lift:#0000;--drop:#0000;--inset:#0000;--tint:#3a2a12;
+  --ink:#f2f4f7;--muted:#a4abb8;--symbol:#7d8593;--accent:#ffb454;--hot:#ffb454;--wash:#241a0a;--aqua:#7fd6c8;--good:#6fd69b;--warn:#f0bd5c;--bad:#ff9a90;
+  --stage:#000;--convex:#0e0f12;--concave:#08090b;
+  --raised:none;--raised-sm:none;--raised-xs:none;--sunken:inset 0 0 0 1px #262a31;--sunken-sm:inset 0 0 0 1px #262a31}
+/* frosted surfaces: only the top-level panels blur, nested chips just tint */
+.hearth:is([data-look=liquid],[data-look=aurora]) :is(.tile,.cv-card,.nav,.ax-menu,.top .theme,.state-chip,.entity){-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5)}
+.hearth:is([data-look=liquid],[data-look=aurora]) .ax-menu{background:color-mix(in srgb,var(--base) 80%,transparent)}
+.hearth:is([data-look=liquid],[data-look=aurora]) .ax-sheet{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+@media(prefers-reduced-transparency:reduce){.hearth:is([data-look=liquid],[data-look=aurora]){--stage:var(--base);--convex:color-mix(in srgb,var(--base) 90%,var(--ink) 7%);--concave:color-mix(in srgb,var(--base) 94%,var(--ink) 4%)}
+  .hearth:is([data-look=liquid],[data-look=aurora]) :is(.tile,.cv-card,.nav,.ax-menu,.top .theme,.state-chip,.entity,.ax-sheet){-webkit-backdrop-filter:none;backdrop-filter:none}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.hearth:is([data-look=liquid],[data-look=aurora]){--convex:color-mix(in srgb,var(--base) 86%,var(--ink) 8%);--concave:color-mix(in srgb,var(--base) 92%,var(--ink) 5%)}}
 .tile,.entity,.quiet,.theme,.state-chip,.preset,.round,.mini,.toggle,.activity button,.arrow,.label svg,.entity-icon{background:var(--convex);border:1px solid var(--edge)}
 .tile{box-shadow:var(--raised)}
 .entity,.activity button{box-shadow:var(--raised-sm)}
@@ -488,7 +547,7 @@ button.tile:active,.tile:has(> .room-hit:active){transform:scale(.982)}
 .status-banner b{display:block;font-size:18px;font-weight:500;letter-spacing:-.03em}
 .status-banner span{color:var(--muted);font-size:12px}
 .modes{display:flex;flex-wrap:wrap;gap:10px}
-.modes .preset small{display:block;color:var(--muted);font-size:11px;font-weight:400}
+.modes .preset small{display:block;color:var(--muted);font-size:11px;font-weight:400}.look-pick{display:grid;gap:6px;justify-items:start;text-align:left}.look-sw{display:flex}.look-sw i{width:18px;height:18px;border-radius:50%;margin-right:-5px;border:1.5px solid var(--base)}
 .big-value{font-size:clamp(26px,3.2vw,36px);font-weight:520;letter-spacing:-.03em;line-height:1.05}
 
 .ax-menuwrap{position:relative}.ax-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:30;min-width:210px;padding:8px;border-radius:18px;background:var(--base);border:1px solid var(--edge);box-shadow:var(--raised);display:grid;gap:2px}
@@ -1017,6 +1076,8 @@ class HearthHome extends HTMLElement {
     this.darkQuery = matchMedia('(prefers-color-scheme: dark)');
     this.themeMode = 'auto';
     try { this.themeMode = localStorage.getItem('hearth-home:theme') || 'auto'; } catch {}
+    this.lookPick = '';
+    try { this.lookPick = localStorage.getItem('hearth-look') || ''; } catch {}
     this.darkQuery.addEventListener?.('change',() => { if (this.themeMode === 'auto') this.queue(); });
   }
 
@@ -1449,6 +1510,7 @@ class HearthHome extends HTMLElement {
       ext.replaceChildren(this._studio);
     }
     this._studio.setAttribute('data-theme', this.theme);
+    this._studio.setAttribute('data-look', this.look || 'soft');
     if (this._hass) this._studio.hass = this._hass;
     if (this._studio._key?.() !== v) this._studio.go?.(v);  // the view keys are Studio's own
   }
@@ -3399,7 +3461,10 @@ class HearthHome extends HTMLElement {
     const {page} = this.ui;
     this.theme = this.themeMode === 'auto' ? (this.darkQuery.matches ? 'dark' : 'light') : this.themeMode;
     this.root.dataset.theme = this.theme;
+    this.look = LOOKS.some(l => l.id === this.lookPick) ? this.lookPick : (LOOKS.some(l => l.id === this.config?.look) ? this.config.look : 'soft');
+    this.root.dataset.look = this.look;
     this._studio?.setAttribute('data-theme', this.theme);
+    this._studio?.setAttribute('data-look', this.look);
     { const mb = this.$('.ax-hamenu'); if (mb) mb.hidden = !(this.config?.embedded && this._narrow); }
     this.$('#brand').textContent = this.config?.title || 'Home';
     const online = Boolean(this._hass && this._hass.connected !== false);
@@ -4200,7 +4265,8 @@ class HearthHome extends HTMLElement {
     const mode = (key,label,glyph) => `<button class="preset" data-act="theme-mode" data-mode="${key}" aria-pressed="${this.themeMode === key}">${icon(glyph)}${T(label)}</button>`;
     const row = (k,v) => `<div><span>${escapeHTML(T(k))}</span><b>${escapeHTML(v)}</b></div>`;
     const tile = (glyph,title,body) => `<article class="tile"><span class="label">${icon(glyph)}${escapeHTML(T(title))}</span><div class="card-body">${body}</div></article>`;
-    const screen = tile('sun','This screen',`<p class="note-line">Theme is remembered on this device. Other screens keep their own choice.</p><div class="modes">${mode('light','Light','sun')}${mode('dark','Dark','moon')}${mode('auto','System','spark')}</div>`);
+    const looks = LOOKS.map(l => `<button class="preset look-pick" data-act="look" data-look="${l.id}" aria-pressed="${(this.look || 'soft') === l.id}"><span class="look-sw" aria-hidden="true">${(this.theme === 'dark' ? l.sd : l.sw).map(c => `<i style="background:${c}"></i>`).join('')}</span>${escapeHTML(T(l.name))}<small>${escapeHTML(T(this.theme === 'dark' ? l.dark : l.light))}</small></button>`).join('');
+    const screen = tile('sun','This screen',`<p class="note-line">Look and theme are remembered on this device. Other screens keep their own choice.</p><div class="modes">${mode('light','Light','sun')}${mode('dark','Dark','moon')}${mode('auto','System','spark')}</div><p class="note-line">${T('Look')}</p><div class="modes looks">${looks}</div><p class="note-line">${escapeHTML(T((LOOKS.find(l => l.id === (this.look || 'soft')) || LOOKS[0]).note))}</p>`);
     const dash = tile('rooms','Dashboard',`<div class="device-rows">${row('Rooms',String(rooms.length))}${row('Lights',String(lights))}${row('Devices',String(devices))}</div>
       <p class="note-line">${T(admin ? 'Rooms and devices are set in the card configuration (the “rooms” list).' : 'Only an administrator can change the dashboard.')}</p>
       <div class="device-actions">${admin ? `<button class="mini" data-act="ha-nav" data-to="${escapeHTML(here)}?disable_km&edit=1">${icon('arrow')}${T('Edit dashboard')}</button>` : ''}<button class="mini" data-act="ha-nav" data-to="${escapeHTML(here)}?disable_km">${icon('arrow')}${T('Show HA menu')}</button></div>`);
@@ -4314,6 +4380,12 @@ class HearthHome extends HTMLElement {
     if (act === 'builder') { this.openBuilder(); return; }
     if (act === 'hist') { this._histDays = Number(button.dataset.step) || 7; this.render(); return; }
     if (act === 'snooze') { try { const m = JSON.parse(localStorage.getItem('hearth-alert-snooze') || '{}'); m[button.dataset.id] = Date.now() + 4 * 3600e3; localStorage.setItem('hearth-alert-snooze', JSON.stringify(m)); } catch (e) { /* storage blocked: hide until reload */ this._snoozeMem = {...(this._snoozeMem || {}), [button.dataset.id]: 1}; button.closest('.ax-al')?.remove(); } this.invalidate?.(); this.render(); return; }
+    if (act === 'look') {
+      this.lookPick = LOOKS.some(l => l.id === button.dataset.look) ? button.dataset.look : 'soft';
+      try { localStorage.setItem('hearth-look',this.lookPick); } catch {}
+      this.queue();
+      return;
+    }
     if (act === 'theme' || act === 'theme-mode') {
       this.themeMode = act === 'theme' ? (this.theme === 'dark' ? 'light' : 'dark') : button.dataset.mode;
       try { localStorage.setItem('hearth-home:theme',this.themeMode); } catch {}
