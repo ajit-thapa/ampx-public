@@ -1509,9 +1509,25 @@ class HearthHome extends HTMLElement {
     const lane = test => { const out = []; rows.forEach((r, i) => { if (!test(r, i)) return; const l = out[out.length - 1]; if (l && l.e === i - 1) l.e = i; else out.push({s: i, e: i}); }); return out; };
     return {rows, N, rates, rmin, rmax, span, meta, hrs, tag, lane, COL};
   }
+  // The ring with no plan behind it yet (no prices found, or Hearth still starting): the dial, the words and the hand
+  // for the time of day, so the orb never loses its clock.
+  planDial() {
+    const cx = 180, cy = 180, {pt} = this.planGeom(cx, cy);
+    let ticks = '';
+    for (let i = 0; i < 96; i++) {
+      const major = i % 12 === 0, [x0, y0] = pt(i / 4, major ? 144 : 150), [x1, y1] = pt(i / 4, 164);
+      ticks += `<line class="pl-tk" x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke-width="${major ? 3 : 2.2}" stroke-linecap="round"/>`;
+    }
+    const half = (r, top) => `M${cx - r} ${cy}A${r} ${r} 0 0 ${top ? 1 : 0} ${cx + r} ${cy}`;
+    const bent = (id, r, top, cls) => `<path id="${id}" d="${half(r, top)}" fill="none"/><text class="pr-t${cls}" text-anchor="middle"><textPath href="#${id}" startOffset="50%" id="${id}-t"></textPath></text>`;
+    const words = `${bent('pr-g', 104, true, ' hd')}${bent('pr-d', 86, true, ' sub')}${bent('pr-a2', 102, false, '')}`;
+    const hours = [0, 6, 12, 18].map(h => { const [x, y] = pt(h, 191); return `<text class="pr-hr" x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" dominant-baseline="middle">${String(h).padStart(2, '0')}</text>`; }).join('');
+    return `${words}${ticks}${hours}<g id="pr-hand" class="pr-hand" data-none="1" style="transform-origin:${cx}px ${cy}px"><line x1="${cx}" y1="${cy - 112}" x2="${cx}" y2="${cy - 166}" class="pl-hl" stroke-width="2" stroke-linecap="round" opacity=".7"/><circle class="pr-knob" cx="${cx}" cy="${cy - 168}" r="7.5" stroke-width="2.2"/></g>`;
+  }
   // The same plan drawn as a ring round the Home orb.
   planRing() {
-    const P = this.planPrep(this.hearth() || {}); if (!P) return '';
+    const P = this.planPrep(this.hearth() || {});
+    if (!P) return this.planDial();
     const {rows, hrs, tag, lane, COL} = P, cx = 180, cy = 180, {pt, arc} = this.planGeom(cx, cy);
     const slotAt = new Map(rows.map((r, i) => [Math.round(hrs[i] * 2) % 48, i]));
     let ticks = '';
@@ -1605,6 +1621,12 @@ class HearthHome extends HTMLElement {
   // Move the clock, readout, banner and strip to a moment inside the plan. Null means "now".
   planShow() {
     const rows = this._planRows, box = this.$('#pl'), hand = this.$('#pr-hand');
+    if (hand && !rows) {
+      hand.style.transform = `rotate(${(this.planHour(Date.now()) / 24 * 360).toFixed(1)}deg)`;
+      const a2 = this.$('#pr-a2-t'), w = T('Waiting for prices to plan the day');
+      if (a2 && a2.textContent !== w) a2.textContent = w;
+      const clk = this.$('.orb-zone .clock'); if (clk) { const t = new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', hour12: false}); if (clk.textContent !== t) clk.textContent = t; clk.dataset.plan = T('NOW'); }
+    }
     if ((!box && !hand) || !rows) { if (this._planRaf) this.planStop(); return; }
     const N = rows.length, t0 = Date.parse(rows[0].t), len = N * 1800000;
     const live = this._planAt == null, ts = Math.min(t0 + len - 1, Math.max(t0, live ? Date.now() : this._planAt));

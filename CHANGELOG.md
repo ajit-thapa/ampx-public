@@ -1,5 +1,9 @@
 # Hearth — changelog
 
+## 0.90.1
+
+- Fix: the orb keeps its clock chart when there is no plan yet (no price source found): dial, hour labels, hand and a "Waiting for prices" line.
+
 ## 0.90.0
 
 - Change: the price is shown by the time indicator itself, green when cheap, blue when middling and amber when dear. The inner cost ring and the green middle lane are gone.

@@ -138,6 +138,13 @@ test("the orb has the plan ring round it, and the ring follows the clock and the
   assert.equal(root.querySelector(".orb-zone .clock").dataset.plan, "NOW");
   el.hearth = () => ({});
   el.renderStage();
-  assert.equal(root.querySelector(".stage").dataset.ring, "", "no plan, no ring");
+  el._planRows = null;
+  el.planShow();
+  const bare = root.querySelector("#plan-ring");
+  assert.equal(root.querySelector(".stage").dataset.ring, "1", "no plan still keeps the clock ring: dial, words and hand");
+  assert.equal(bare.querySelectorAll(".pl-tk").length, 96);
+  assert.ok(bare.querySelector("#pr-hand").style.transform.startsWith("rotate("), "the hand shows the time of day");
+  assert.equal(bare.querySelectorAll(".pr-ray, .pl-arc").length, 0, "nothing planned to draw");
+  assert.match(bare.querySelector("#pr-a2-t").textContent, /Waiting for prices/);
   el.remove(); w.close();
 });
