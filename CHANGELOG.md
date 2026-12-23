@@ -1,5 +1,10 @@
 # Hearth — changelog
 
+## 0.96.0
+
+- New: Battery tab with the home battery and car care cards (score, advice, chemistry picker, Explain with AI). It shows once a battery charge sensor is set.
+- Change: the care cards moved off the Car page to the Battery tab.
+
 ## 0.95.0
 
 - Change: Home below the orb is calmer. Alerts and Hearth's tips are one "Needs a look" card: alerts first, then tips, three shown and the rest folded under "+ more". Alerts can still be hidden for 4 hours.

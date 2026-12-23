@@ -98,3 +98,27 @@ test("Explain with AI button asks the backend and shows the answer, errors stay 
   assert.equal(d.querySelector("button[data-act=care-ask]"), null);
   w.close();
 });
+
+test("Battery tab: shows only when a pack is configured, renders both cards, chemistry and AI re-render in place", async () => {
+  const calls = [];
+  const { w, el } = await mount(calls);
+  el._hearthData = {};
+  assert.equal(el.tabAvailable("battery"), false);
+  el._hearthData = { care: { packs: [{ configured: false }, { configured: false }], profiles: PROFILES } };
+  assert.equal(el.tabAvailable("battery"), false);
+  el._hearthData = { care: { packs: [pack(), pack({ kind: "car", name: "SL7" })], profiles: PROFILES } };
+  assert.equal(el.tabAvailable("battery"), true);
+  el.ui.page = "battery";
+  el.signatures = {};
+  el.queue();
+  await new Promise((r) => setTimeout(r, 40));
+  const root = el.shadowRoot;
+  assert.equal(root.querySelector("#battery").hidden, false);
+  assert.equal(root.querySelector(".nav [data-go=battery]").hidden, false);
+  assert.equal(root.querySelectorAll("#battery-body .care").length, 2);
+  assert.equal(root.querySelector("#car-body .care"), null);
+  el._hass.callWS = async (m) => { calls.push(m); return { answer: "ok" }; };
+  await el.careAsk_("car", false);
+  assert.match(root.querySelector("#battery-body").textContent, /ok/);
+  w.close();
+});

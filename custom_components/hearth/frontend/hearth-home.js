@@ -956,8 +956,8 @@ function presetIcon(name) {
 }
 
 const listOf = value => (Array.isArray(value) ? value : value ? [value] : []).map(item=>typeof item === 'string' ? {entity:item} : item).filter(item=>item && typeof item.entity === 'string');
-const pages = {home:'', rooms:'rooms', climate:'climate', heating:'heating', weather:'weather', energy:'energy', security:'security', bins:'bins', car:'car', f1:'f1', settings:'settings'};
-const tabNames = {rooms:'Rooms',climate:'Climate',heating:'Heating',weather:'Weather',energy:'Energy',security:'Security',bins:'Bins',car:'Car',f1:'F1'};
+const pages = {home:'', rooms:'rooms', climate:'climate', heating:'heating', weather:'weather', energy:'energy', security:'security', bins:'bins', car:'car', battery:'battery', f1:'f1', settings:'settings'};
+const tabNames = {rooms:'Rooms',climate:'Climate',heating:'Heating',weather:'Weather',energy:'Energy',security:'Security',bins:'Bins',car:'Car',battery:'Battery',f1:'F1'};
 /* F1: entities from the F1 Sensor integration; override with `f1: {...}` in the card config */
 const F1_DEF = {next:'sensor.f1_next_race',drivers:'sensor.f1_driver_standings',teams:'sensor.f1_constructor_standings',last:'sensor.f1_last_race_results',
   weather:'sensor.f1_weather',season:'sensor.f1_current_season',week:'binary_sensor.f1_race_week',nospoil:'switch.f1_no_spoiler_mode',
@@ -2386,10 +2386,10 @@ class HearthHome extends HTMLElement {
     if (!this._hass) return;
     const m = this._careAI || (this._careAI = {});
     m[pack] = {busy: true};
-    if (this.ui.page === 'car') this.renderCar();
+    this.renderCare();
     try { m[pack] = {text: (await this._hass.callWS({type: 'hearth/care_ask', pack, force: !!force})).answer || ''}; }
     catch (e) { m[pack] = {err: e.message || String(e)}; }
-    if (this.ui.page === 'car') this.renderCar();
+    this.renderCare();
   }
   async setCareChem(pack, chem) {
     if (!this._hass) return;
@@ -2397,7 +2397,14 @@ class HearthHome extends HTMLElement {
       await this._hass.callWS({type:'hearth/set_options', options: {[pack === 'car' ? 'care_car_chem' : 'care_home_chem']: chem}});
       this._hearthData = await this._hass.callWS({type:'hearth/overview'});
     } catch (e) { this.toast(e.message || String(e)); }
-    if (this.ui.page === 'car') this.renderCar();
+    this.renderCare();
+  }
+  renderCare() { if (this.ui.page === 'battery') this.renderBattery(); }
+  /* Battery tab: the care score, advice and chemistry for the home battery and the car (read-only). */
+  renderBattery() {
+    const c = (this._hearthData || {}).care, cards = this.careCards();
+    this.$('#battery-intro').textContent = 'How each battery is being treated, scored against its chemistry · read-only';
+    this.setHTML('#battery-body', cards ? `<div class="cv">${cards}</div>` : `<p class="empty">${c ? 'Set a battery charge sensor in Hearth settings to see its care score.' : 'Loading…'}</p>`);
   }
 
   renderCar() {
@@ -2500,7 +2507,7 @@ class HearthHome extends HTMLElement {
     const ins = notes.length ? `<div class="cv-card cv-wide cv-ins">${notes.map(([g,col,t]) => `<div style="--c:${col}"><span class="cv-ic">${icon(g)}</span><p>${escapeHTML(t)}</p></div>`).join('')}</div>` : '';
     const show = k => this.shown('car', k);
     const timer = this.evTimerCard();
-    this.setHTML('#car-body', `<div class="cv">${hero}${show('Vehicle') ? this.vehicleCard(c, S) : ''}${timer}${this.careCards()}${show('Costs') ? kpis : ''}${ins}
+    this.setHTML('#car-body', `<div class="cv">${hero}${show('Vehicle') ? this.vehicleCard(c, S) : ''}${timer}${show('Costs') ? kpis : ''}${ins}
       ${show('Monthly') && buckets.length ? drive : ''}
       <div class="cv-grid3">${show('Costs') ? costs : ''}${show('Costs') ? donut : ''}${show('Efficiency') ? gauge : ''}</div>
       ${show('Costs') ? cum : ''}</div>`);
@@ -2768,7 +2775,7 @@ class HearthHome extends HTMLElement {
   mount() {
     this.shadowRoot.innerHTML = `<style>${HEARTH_CSS}</style><main class="hearth">
       <header class="top"><button class="theme ax-hamenu" data-act="ha-menu" aria-label="Home Assistant menu" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><div class="brand" aria-label="Hearth"><span class="brand-mark" aria-hidden="true"></span><span id="brand" hidden></span></div>
-        <nav class="nav" aria-label="${T('Dashboard views')}"><button data-go="home">${T('Home')}</button><button data-go="energy">${T('Energy')}</button><button data-go="weather" hidden>${T('Weather')}</button><button data-go="bins" hidden>${T('Bins')}</button><button data-go="car" hidden>Car</button><button data-go="rooms">${T('Rooms')}</button><button data-go="climate">${T('Climate')}</button><button data-go="heating" hidden>${T('Heating')}</button><button data-go="security">${T('Security')}</button><button data-go="f1" hidden>F1</button></nav>
+        <nav class="nav" aria-label="${T('Dashboard views')}"><button data-go="home">${T('Home')}</button><button data-go="energy">${T('Energy')}</button><button data-go="weather" hidden>${T('Weather')}</button><button data-go="bins" hidden>${T('Bins')}</button><button data-go="car" hidden>Car</button><button data-go="battery" hidden>${T('Battery')}</button><button data-go="rooms">${T('Rooms')}</button><button data-go="climate">${T('Climate')}</button><button data-go="heating" hidden>${T('Heating')}</button><button data-go="security">${T('Security')}</button><button data-go="f1" hidden>F1</button></nav>
         <div class="top-right"><span class="connection" id="connection"></span><div class="ax-menuwrap"><button class="theme" data-act="menu" aria-label="Menu" aria-haspopup="true" aria-expanded="false">${icon('settings')}</button>
           <div class="ax-menu" role="menu" hidden><button role="menuitem" data-act="theme"><span class="mi"></span><span class="ml"></span></button><button role="menuitem" data-act="ambient">${icon('moon')}<span class="ml">${T('Ambient screen')}</span></button><span class="ax-adm"><button role="menuitem" data-act="builder">${icon('rooms')}<span class="ml">${T('Widgets')}</span></button><button role="menuitem" data-act="hub">${icon('settings')}<span class="ml">${T('Settings')}</span></button></span></div></div></div>
       </header>
@@ -2793,6 +2800,7 @@ class HearthHome extends HTMLElement {
       <section id="weather" class="inner" hidden><h1 class="page-title">${T('Weather')}</h1><p class="intro" id="weather-intro"></p><div id="weather-body"></div></section>
       <section id="energy" class="inner" hidden><div class="ax-ehead"><h1 class="page-title">${T('Energy')}</h1><div class="ax-seg ax-eview" role="group" aria-label="${T('Energy views')}">${ENERGY_MENU.map(([k,l,g])=>`<button data-eview="${k}"${g ? ` data-egroup="${g}"` : ''}>${T(l)}</button>`).join('')}</div></div><div class="ax-seg ax-eview ax-esub" id="energy-sub" role="group" aria-label="${T('Devices')}" hidden>${ENERGY_DEVICES.map(([k,l])=>`<button data-eview="${k}">${T(l)}</button>`).join('')}</div><p class="intro" id="energy-intro"></p><div id="energy-body"></div><div id="energy-ext" hidden></div></section>
       <section id="security" class="inner" hidden><h1 class="page-title">${T('Security')}</h1><div id="security-body"></div></section>
+      <section id="battery" class="inner" hidden><h1 class="page-title">${T('Battery')}</h1><p class="intro" id="battery-intro"></p><div id="battery-body"></div></section>
       <section id="car" class="inner" hidden><h1 class="page-title" id="car-title">Car</h1><p class="intro" id="car-intro"></p><div id="car-body"></div></section>
       <section id="bins" class="inner" hidden><h1 class="page-title">${T('Bins')}</h1><p class="intro" id="bins-intro"></p><div id="bins-body"></div></section>
       <section id="f1" class="inner" hidden><h1 class="page-title">${T('Formula 1')}</h1><div class="heat-top" id="f1-pills"></div><div id="f1-body"></div></section>
@@ -3437,6 +3445,7 @@ class HearthHome extends HTMLElement {
       case 'weather': return Boolean(this.weatherRow());
       case 'bins': return Boolean(this.binSource());
       case 'car': return Boolean(this._hass?.states[this.tcfg('car').odometer]);
+      case 'battery': return Boolean(((this._hearthData || {}).care?.packs || []).some(p => p.configured));
       case 'f1': return Boolean(this.row(this.f1E().next));
       case 'security': return Boolean(this.securityConfig());
       case 'energy': return Boolean(this.config?.energy_page || this.config?.energy || this.config?.power_entity);
@@ -3480,7 +3489,7 @@ class HearthHome extends HTMLElement {
     this.setHTML('[data-act=theme] .ml',T(this.theme === 'dark' ? 'Light theme' : 'Dark theme'));
     const tab = page === 'room' ? 'rooms' : page;
     this.shadowRoot.querySelectorAll('.nav [data-go]').forEach(button=>button.dataset.go === tab ? button.setAttribute('aria-current','page') : button.removeAttribute('aria-current'));
-    for (const section of ['home','rooms','room','climate','heating','weather','energy','security','bins','car','f1','settings']) this.$(`#${section}`).hidden = section !== page;
+    for (const section of ['home','rooms','room','climate','heating','weather','energy','security','bins','car','battery','f1','settings']) this.$(`#${section}`).hidden = section !== page;
     for (const key of Object.keys(tabNames)) this.$(`.nav [data-go=${key}]`).hidden = !this.tabVisible(key);
     { const cb = this.$('.nav [data-go=car]'); if (cb) cb.textContent = this.tcfg('charge').name || 'Car'; }
     const named = rooms.filter(room=>room.id !== '__unassigned');
@@ -3514,6 +3523,7 @@ class HearthHome extends HTMLElement {
     if (page === 'weather') this.renderWeather();
     if (page === 'bins') this.renderBins();
     if (page === 'car') this.renderCar();
+    if (page === 'battery') this.renderBattery();
     if (page === 'f1') this.renderF1();
     this.applyLayout(page);
     this.versionCheck();
