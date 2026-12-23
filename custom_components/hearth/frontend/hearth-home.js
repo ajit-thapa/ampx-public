@@ -223,7 +223,7 @@ button svg{flex:none}
 .reset:hover{color:var(--ink)}
 
 /* ---------- scene ---------- */
-.stage{--signal:#a43e2c;--signal-glow:#f9bb952d;--orb-hue:30;--orb-tempo:6s;position:relative;isolation:isolate;display:grid;grid-template-columns:.87fr 1.13fr;min-height:379px;border-radius:33px;overflow:hidden;background:var(--concave);box-shadow:inset 8px 10px 23px var(--inset),inset -8px -9px 22px var(--lift)}
+.stage{--signal:#a43e2c;--signal-glow:#f9bb952d;--orb-hue:30;--t-cheap:#2E9E6B;--t-mid:#7A6FD0;--t-dear:#D2457A;--t-cheap-ink:#1B7A50;--t-mid-ink:#5446B4;--t-dear-ink:#A82A5C;--orb-tempo:6s;position:relative;isolation:isolate;display:grid;grid-template-columns:.87fr 1.13fr;min-height:379px;border-radius:33px;overflow:hidden;background:var(--concave);box-shadow:inset 8px 10px 23px var(--inset),inset -8px -9px 22px var(--lift)}
 .hearth[data-theme=dark] .stage{--signal:#ffd0b8;--signal-glow:#f9bb9526}
 .stage[data-kind=laundry]{--signal:#227a63;--signal-glow:#7acdb73d}
 .stage[data-kind=energy]{--signal:#925915;--signal-glow:#e7aa5343}
@@ -239,7 +239,7 @@ button svg{flex:none}
 .clock{font-size:clamp(60px,8.6vw,100px);font-weight:350;letter-spacing:-.045em;line-height:1.04;font-variant-numeric:tabular-nums;margin:5px 0 4px}
 .orb-zone .clock{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;margin:0;pointer-events:none;font-size:clamp(25px,3.3vw,40px);font-weight:500;letter-spacing:-.03em;color:#1c2330;text-shadow:0 1px 0 #fff8;white-space:nowrap}
 
-.stage[data-tier=cheap] .orb-zone .clock,.stage[data-tier=cheap] .orb-zone .clock *{color:#1F8A5B}.stage[data-tier=mid] .orb-zone .clock,.stage[data-tier=mid] .orb-zone .clock *{color:#2A62C0}.stage[data-tier=dear] .orb-zone .clock,.stage[data-tier=dear] .orb-zone .clock *{color:#B47A00}.orb-zone .clock{transition:color .6s ease}.stage[data-awake=true] .orb-zone .clock{opacity:0}.hearth[data-theme=dark] .orb-zone .clock{color:#0b101a;text-shadow:0 1px 0 #fff5}
+.stage[data-tier=cheap] .orb-zone .clock,.stage[data-tier=cheap] .orb-zone .clock *{color:var(--t-cheap-ink)}.stage[data-tier=mid] .orb-zone .clock,.stage[data-tier=mid] .orb-zone .clock *{color:var(--t-mid-ink)}.stage[data-tier=dear] .orb-zone .clock,.stage[data-tier=dear] .orb-zone .clock *{color:var(--t-dear-ink)}.orb-zone .clock{transition:color .6s ease}.stage[data-awake=true] .orb-zone .clock{opacity:0}.hearth[data-theme=dark] .orb-zone .clock{color:#0b101a;text-shadow:0 1px 0 #fff5}
 .headline{font-size:clamp(26px,3.8vw,46px);font-weight:480;letter-spacing:-.03em;line-height:1.1;max-width:17ch;overflow-wrap:anywhere}
 .stage-copy:not(.is-event) .headline{font-size:clamp(22px,2.8vw,31px);letter-spacing:-.02em}
 .stage-copy.is-event .headline{margin-top:12px}
@@ -442,11 +442,11 @@ button.tile:active,.tile:has(> .room-hit:active){transform:scale(.982)}
 .pr-t{fill:var(--ink);font-size:11.5px;font-weight:600;letter-spacing:.03em}.pr-t.sub{fill:var(--muted);font-weight:450;font-size:10px}.pr-t.hd{font-size:14.5px;font-weight:620;letter-spacing:-.005em}
 .orb-zone .clock[data-plan]::before{content:attr(data-plan);display:block;text-align:center;font-size:9px;font-weight:600;letter-spacing:.2em;opacity:.55;margin-bottom:-1px}.orb-zone .clock[data-plan=PLAN]::before{color:#c4651a;opacity:.85}
 .stage[data-tier] .orbit-halo{background:radial-gradient(ellipse,hsl(var(--orb-hue) 80% 58% / .42) 0,transparent 64%)}
-.pr-knob{fill:var(--high);stroke:var(--ink)}.pr-hand[data-t=cheap] .pr-knob{fill:#3FA77A}.pr-hand[data-t=mid] .pr-knob{fill:#3C78D8}.pr-hand[data-t=dear] .pr-knob{fill:#E9A800}.pr-hand[data-t=cheap] .pl-hl{stroke:#3FA77A}.pr-hand[data-t=mid] .pl-hl{stroke:#3C78D8}.pr-hand[data-t=dear] .pl-hl{stroke:#E9A800}.pr-hand[data-t] .pl-hl{opacity:.9}.pr-hand[data-k=topup] .pr-knob{stroke:#3C78D8}.pr-hand[data-k=export] .pr-knob{stroke:#E8602C}.pr-knob{transition:fill .4s}.pr-ray{stroke:var(--sun-neon,#E9A800);stroke-width:1.6;opacity:.8}.pr-sunedge{stroke:var(--sun-neon,#E9A800);stroke-width:2;opacity:.95}.pr-hand[data-k=topup] .pr-knob,.pr-hand[data-k=export] .pr-knob{animation:pr-pulse 2.4s ease-in-out infinite}@keyframes pr-pulse{50%{opacity:.45}}@media(prefers-reduced-motion:reduce){.pr-knob{animation:none!important}}
+.pr-knob{fill:var(--high);stroke:var(--ink)}.pr-hand[data-t=cheap] .pr-knob{fill:var(--t-cheap)}.pr-hand[data-t=mid] .pr-knob{fill:var(--t-mid)}.pr-hand[data-t=dear] .pr-knob{fill:var(--t-dear)}.pr-hand[data-t=cheap] .pl-hl{stroke:var(--t-cheap)}.pr-hand[data-t=mid] .pl-hl{stroke:var(--t-mid)}.pr-hand[data-t=dear] .pl-hl{stroke:var(--t-dear)}.pr-hand[data-t] .pl-hl{opacity:.9}.pr-hand[data-k=topup] .pr-knob{stroke:#3C78D8}.pr-hand[data-k=export] .pr-knob{stroke:#E8602C}.pr-knob{transition:fill .4s}.pr-ray{stroke:var(--sun-neon,#E9A800);stroke-width:1.6;opacity:.8}.pr-sunedge{stroke:var(--sun-neon,#E9A800);stroke-width:2;opacity:.95}.pr-hand[data-k=topup] .pr-knob,.pr-hand[data-k=export] .pr-knob{animation:pr-pulse 2.4s ease-in-out infinite}@keyframes pr-pulse{50%{opacity:.45}}@media(prefers-reduced-motion:reduce){.pr-knob{animation:none!important}}
 .pl-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}#pl{display:flex;flex-direction:column;gap:12px}.pl-sub{margin:0;font-size:14px;flex:1;min-width:200px}.pl-pills{display:flex;gap:6px;flex-wrap:wrap}
 .pl-pill,.pl-lg{font:inherit;font-size:12.5px;border-radius:99px;border:1px solid color-mix(in srgb,var(--muted) 30%,transparent);background:transparent;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;gap:6px}.pl-pill{padding:6px 13px}.pl-lg{padding:4px 10px;font-size:11px;letter-spacing:.05em;text-transform:uppercase}.pl-lg i{width:12px;height:3px;border-radius:2px}.pl-pill[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}.pl-lg[aria-pressed=false]{opacity:.4;text-decoration:line-through}.pl-pill:focus-visible,.pl-lg:focus-visible,.pl-svg:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .pl-svg{width:100%;height:auto;max-width:390px;display:block;margin:0 auto;touch-action:none;cursor:grab;user-select:none}.pl-svg.wide{max-width:none}#pl[data-mode=clock] .pl-sky,#pl[data-mode=sky] .pl-clk{display:none}
-.pl-tk{stroke:var(--symbol);opacity:.55}#plan-ring .pl-tk[data-t=cheap]{stroke:#3FA77A;opacity:.95}#plan-ring .pl-tk[data-t=mid]{stroke:#3C78D8;opacity:.95}#plan-ring .pl-tk[data-t=dear]{stroke:#E9A800;opacity:.95}.pl-tk[data-s=topup]{stroke:#3C78D8;opacity:1}.pl-tk[data-s=export]{stroke:#E8602C;opacity:1}.pl-bar{fill:var(--symbol);opacity:.5}.pl-bar[data-s=topup]{fill:#3C78D8;opacity:1}.pl-bar[data-s=export]{fill:#E8602C;opacity:1}
+.pl-tk{stroke:var(--symbol);opacity:.55}#plan-ring .pl-tk[data-t=cheap]{stroke:var(--t-cheap);opacity:.95}#plan-ring .pl-tk[data-t=mid]{stroke:var(--t-mid);opacity:.95}#plan-ring .pl-tk[data-t=dear]{stroke:var(--t-dear);opacity:.95}.pl-tk[data-s=topup]{stroke:#3C78D8;opacity:1}.pl-tk[data-s=export]{stroke:#E8602C;opacity:1}.pl-bar{fill:var(--symbol);opacity:.5}.pl-bar[data-s=topup]{fill:#3C78D8;opacity:1}.pl-bar[data-s=export]{fill:#E8602C;opacity:1}
 #pl[data-hide~=topup] [data-s=topup]:is(.pl-arc,.pl-pill-bar),#pl[data-hide~=export] [data-s=export]:is(.pl-arc,.pl-pill-bar),#pl[data-hide~=cheap] [data-s=cheap].pl-arc,#pl[data-hide~=sun] [data-s=sun].pl-arc{display:none}
 #pl[data-hide~=topup] .pl-tk[data-s=topup],#pl[data-hide~=export] .pl-tk[data-s=export]{stroke:var(--symbol);opacity:.55}#pl[data-hide~=topup] .pl-bar[data-s=topup],#pl[data-hide~=export] .pl-bar[data-s=export]{fill:var(--symbol);opacity:.5}
 .pl-sunb{stroke:color-mix(in srgb,var(--sun-neon) 78%,transparent);filter:drop-shadow(0 0 4px color-mix(in srgb,var(--sun-neon) 70%,transparent))}:host{--sun-neon:#E9A800}.hearth[data-theme=dark]{--sun-neon:#FFDD44}.pl-hr{fill:var(--muted);font-size:13.5px;letter-spacing:.06em}.pl-hl{stroke:var(--ink)}.pl-hc{fill:var(--high);stroke:var(--ink)}.pl-hd{fill:var(--ink)}.pl-mid{fill:var(--low);opacity:.7}.pl-lab{fill:var(--muted);font-size:11.5px;font-weight:600;letter-spacing:.16em}.pl-time{fill:var(--ink);font-size:38px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.pl-rate{fill:var(--muted);font-size:12.5px;font-weight:500;letter-spacing:.08em}.pl-st{fill:var(--ink);font-size:12px;font-weight:700;letter-spacing:.09em}.pl-note{fill:var(--muted);font-size:12.5px}
@@ -1503,7 +1503,7 @@ class HearthHome extends HTMLElement {
     const rmin = sorted[0], rmax = sorted[N - 1], span = Math.max(rmax - rmin, 1e-6);
     const meta = this._planMeta = {lo: rmin + span * .25, hi: rmin + span * .66, rmin, span, flat: rmax - rmin < .5};
     this._planRows = rows;
-    const COL = {topup: '#3C78D8', export: '#E8602C', cheap: '#3FA77A', sun: '#E9A800'};
+    const COL = {topup: '#3C78D8', export: '#E8602C', cheap: '#2E9E6B', sun: '#E9A800'};
     const hrs = rows.map(r => this.planHour(Date.parse(r.t)));
     const tag = (r, i) => { const k = this.planKind(r); return k === 'topup' || k === 'export' ? k : !meta.flat && rates[i] <= meta.lo ? 'cheap' : ''; };
     const lane = test => { const out = []; rows.forEach((r, i) => { if (!test(r, i)) return; const l = out[out.length - 1]; if (l && l.e === i - 1) l.e = i; else out.push({s: i, e: i}); }); return out; };
@@ -1533,7 +1533,8 @@ class HearthHome extends HTMLElement {
     let ticks = '';
     for (let i = 0; i < 96; i++) {
       const j = slotAt.get(Math.floor(i / 2)), k = j == null ? '' : tag(rows[j], j), major = i % 12 === 0;
-      const [x0, y0] = pt(i / 4, major ? 144 : 150), [x1, y1] = pt(i / 4, 164);
+      const nr = j == null || P.meta.flat ? .35 : Math.min(1, Math.max(0, (rows[j].rate - P.meta.rmin) / P.meta.span)), inner = (major ? 150 : 156) - 16 * nr;
+      const [x0, y0] = pt(i / 4, inner), [x1, y1] = pt(i / 4, 164);
       const rt = j == null || P.meta.flat ? '' : rows[j].rate <= P.meta.lo ? 'cheap' : rows[j].rate >= P.meta.hi ? 'dear' : 'mid';
       ticks += `<line class="pl-tk" ${k === 'topup' || k === 'export' ? `data-s="${k}"` : ''}${rt ? ` data-t="${rt}"` : ''} x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke-width="${major ? 3 : 2.2}" stroke-linecap="round"/>`;
     }
@@ -1646,7 +1647,7 @@ class HearthHome extends HTMLElement {
     if (stage) {
       if (stage.dataset.tier !== tr) stage.dataset.tier = tr;
       if (tr && stage.dataset.mood !== 'alert' && stage.dataset.mood !== 'night') {
-        stage.style.setProperty('--orb-hue', {cheap: 145, mid: 212, dear: 40}[tr]);
+        stage.style.setProperty('--orb-hue', {cheap: 152, mid: 252, dear: 335}[tr]);
         stage.style.setProperty('--orb-tempo', {cheap: '5s', mid: '4.2s', dear: '2.6s'}[tr]);
       }
     }

@@ -109,6 +109,9 @@ test("the orb has the plan ring round it, and the ring follows the clock and the
   assert.equal(ring.querySelectorAll(".pl-tk").length, 96, "a tick every quarter hour");
   assert.ok(ring.querySelectorAll(".pl-tk[data-t=cheap]").length && ring.querySelectorAll(".pl-tk[data-t=dear]").length, "ticks carry the price tier of their slot");
   assert.ok(ring.querySelector(".pl-arc[data-s=topup]") && ring.querySelector(".pl-arc[data-s=export]"), "top-up and export lanes");
+  const len = n => Math.hypot(n.getAttribute("x2") - n.getAttribute("x1"), n.getAttribute("y2") - n.getAttribute("y1"));
+  const avg = t => { const a = [...ring.querySelectorAll(`.pl-tk[data-t=${t}]`)].filter((n, i) => i % 3).map(len); return a.reduce((x, y) => x + y, 0) / a.length; };
+  assert.ok(avg("dear") > avg("cheap") + 4, "dearer slots have longer ticks");
   assert.equal(root.querySelector("#pr-read"), null);
   assert.equal(root.querySelector(".stage-copy .clock"), null, "time lives in the orb");
   assert.match(root.querySelector("#pr-g-t").textContent, /^Good (morning|afternoon|evening|night)/, "greeting is on the ring");

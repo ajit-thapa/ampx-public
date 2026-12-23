@@ -1,5 +1,10 @@
 # Hearth — changelog
 
+## 0.90.4
+
+- Change: new price tier colours that no longer clash with the sun, top-up and export arcs: green cheap, violet mid, rose dear. They apply to the ring ticks, hand, orb clock digits and orb glow.
+- Change: ring ticks are longer for dearer half hours and shorter for cheap ones.
+
 ## 0.90.3
 
 - Change: ring ticks (hour and minute marks) are coloured by the price tier of their half hour: green cheap, blue mid, amber dear.
