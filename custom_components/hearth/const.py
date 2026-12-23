@@ -252,6 +252,10 @@ CONF_EV_VOLTS = "ev_volts"
 CONF_EV_PHASES = "ev_phases"
 CONF_EV_MIN_A = "ev_min_amps"
 CONF_EV_MAX_A = "ev_max_amps"
+CONF_CARE_HOME_CHEM = "care_home_chem"  # battery care: chemistry of the home battery (see care.PROFILES)
+CONF_CARE_HOME_TEMP = "care_home_temp"  # optional temperature sensor for the home battery
+CONF_CARE_CAR_CHEM = "care_car_chem"
+CONF_CARE_CAR_TEMP = "care_car_temp"
 CONF_PEAK_READY = "peak_ready_soc"  # warn when the battery is under this % close to the peak; 0 = off
 CONF_IMPORT_LIMIT = "import_limit_kw"  # grid import cap in kW; 0 = off
 CONF_STORM_HOLD = "storm_hold"  # fill the battery when a storm is forecast
@@ -436,6 +440,10 @@ DEFAULTS: dict[str, object] = {
     CONF_EV_MAX_A: 32.0,
     CONF_IMPORT_LIMIT: 0.0,
     CONF_PEAK_READY: 50.0,
+    CONF_CARE_HOME_CHEM: "lfp",
+    CONF_CARE_HOME_TEMP: "",
+    CONF_CARE_CAR_CHEM: "lfp",
+    CONF_CARE_CAR_TEMP: "",
     CONF_STORM_HOLD: True,
     CONF_STORM_TARGET: 100.0,
     CONF_STORM_WARNING: "",

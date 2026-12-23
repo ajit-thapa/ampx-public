@@ -88,6 +88,7 @@ from .evidence_feature import Evidence
 from .gate import SpeechGate, parse_time
 from .gateway import GatewayClient
 from .heating import Heating
+from .care_feature import Care
 from .history_feature import History
 from .household import Household
 from .journal import Journal
@@ -154,6 +155,7 @@ class Hearth:
         self.solar = Solar(self)
         self.consumption = Consumption(self)
         self.history = History(self)
+        self.care = Care(self)
         self.cloud = CloudSync(self)
         self.readiness = Readiness(self)
         self.motion_lights = MotionLights(self)
@@ -184,7 +186,7 @@ class Hearth:
             self.timeline, self.journal, self.routines, self.learning, self.motion_lights,
             self.heating, self.security, self.visitors, self.briefing, self.backup, self.autopilot,
             self.sealion7, self.household, self.solar, self.consumption, self.readiness, self.price_rules,
-            self.powerguard, self.history, self.cloud, self.evidence,
+            self.powerguard, self.history, self.care, self.cloud, self.evidence,
         )
 
     # ---- lifecycle ------------------------------------------------------

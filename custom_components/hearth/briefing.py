@@ -73,6 +73,8 @@ class Briefing(Feature):
                 parts.append(weather)
         if "energy" in sections:
             parts.extend(self._energy(snap))
+            if tip := brain.care.tip():
+                parts.append("Battery care: " + tip)
         if "reminders" in sections:
             today = [
                 r["message"]

@@ -135,6 +135,7 @@ svg.ic{width:var(--ic,16px);height:var(--ic,16px);flex:none}
 .cv-hero-l{display:flex;align-items:center;gap:18px;min-width:0}.cv-hero-l img{width:min(60%,360px);max-height:200px;object-fit:contain;filter:drop-shadow(0 16px 20px #0004)}.cv-carsvg{width:120px;height:120px;display:grid;place-items:center;border-radius:32px;background:var(--concave);box-shadow:var(--sunken-sm);color:var(--muted)}.cv-carsvg svg{width:60px;height:60px}
 .cv-gauge2{width:172px;height:172px;flex:none}.cv-gauge2 .trk{fill:none;stroke:color-mix(in srgb,var(--muted) 16%,transparent);stroke-width:9;stroke-linecap:round}.cv-gauge2 .val{fill:none;stroke-width:9;stroke-linecap:round;transition:stroke-dasharray .7s cubic-bezier(.4,0,.2,1)}.cv-gauge2 .pct{fill:var(--ink);font-size:30px;font-weight:600;text-anchor:middle;letter-spacing:-.04em;font-variant-numeric:tabular-nums}.cv-gauge2 .pu{font-size:.46em;fill:var(--muted);font-weight:500}.cv-gauge2 .sub{fill:var(--muted);font-size:10.5px;text-anchor:middle;font-weight:500}.cv-gauge2 .sub2{fill:color-mix(in srgb,var(--muted) 85%,transparent);font-size:9.5px;text-anchor:middle}
 .cv-hero-t h2{margin:8px 0 2px;font-size:clamp(26px,3.4vw,38px);font-weight:600;letter-spacing:-.03em}.cv-hero-t p{margin:0;color:var(--muted);font-size:12.5px}.cv-ready{margin-top:6px!important;display:flex;gap:6px;align-items:center;color:var(--symbol)!important;font-size:12.5px}.cv-ready svg{width:14px;height:14px}
+.care-top{display:flex;gap:16px;align-items:center}.care-top .cv-ring{flex:none}.care-sum{min-width:0}.care-sum b{font-size:15px}.care-sum p{margin:3px 0 0;font-size:11.5px;color:var(--muted)}.care-adv{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}.care-adv li{display:flex;gap:9px;align-items:flex-start;font-size:12.5px;line-height:1.4}.care-adv li i{flex:none;width:8px;height:8px;border-radius:50%;margin-top:5px;background:var(--c)}.care-mini{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:11.5px;color:var(--muted)}.care-mini b{display:block;font-size:13px;color:var(--ink)}.care-pick{margin-top:12px;display:flex;gap:8px;align-items:center;font-size:11.5px;color:var(--muted)}.care-pick select{font:inherit;color:var(--ink);background:var(--convex);border:1px solid color-mix(in srgb,var(--muted) 30%,transparent);border-radius:10px;padding:5px 8px;max-width:100%}
 .cv-chip{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:99px;font-size:11.5px;font-weight:500;background:color-mix(in srgb,var(--c) 14%,transparent);color:var(--c)}.cv-chip i{width:7px;height:7px;border-radius:50%;background:currentColor}.cv-chip.live i{animation:cvpulse 1.4s infinite}@keyframes cvpulse{50%{opacity:.25}}
 .cv-ring{border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--p)*1%),color-mix(in srgb,var(--muted) 18%,transparent) 0);box-shadow:var(--raised-sm);flex:none}.cv-ring.dn{background:conic-gradient(var(--c) calc(var(--p)*1%),var(--c2) 0)}.cv-ring>div{width:78%;height:78%;border-radius:50%;background:var(--convex);box-shadow:var(--sunken-sm);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}.cv-ring b{font-size:34px;font-weight:600;letter-spacing:-.04em;line-height:1}.cv-ring.dn b{font-size:24px}.cv-ring b small{font-size:.45em;font-weight:500;margin-left:1px;color:var(--muted)}.cv-ring span{font-size:11.5px;font-weight:500;margin-top:3px}.cv-ring em{font-style:normal;font-size:10.5px;color:var(--muted)}
 .evt{display:flex;flex-direction:column;gap:12px}.evt-top{display:flex;align-items:center;gap:18px}.evt-dial{width:132px;height:132px;flex:none}.evt-track{fill:none;stroke:color-mix(in srgb,var(--muted) 18%,transparent);stroke-width:8}.evt-prog{fill:none;stroke:var(--ev,#2BB673);stroke-width:8;stroke-linecap:round;transition:stroke-dashoffset 1s ease}.evt-ticks line{stroke:var(--muted);stroke-width:1.5;opacity:.5}.evt-hand{stroke:var(--text,currentColor);stroke-width:3;stroke-linecap:round;transition:transform 1s ease}.evt-hub{fill:var(--ev,#2BB673)}.evt-dial.run .evt-prog{animation:evtglow 2s ease-in-out infinite}@keyframes evtglow{50%{stroke-opacity:.55}}.evt-dial:not(.run) .evt-hand{animation:evtsweep 6s linear infinite;transform-origin:60px 60px}@keyframes evtsweep{to{transform:rotate(360deg)}}.evt-info{display:flex;flex-direction:column;gap:4px;min-width:0}.evt-info>b{font-size:32px;font-weight:400;letter-spacing:-.04em;font-variant-numeric:tabular-nums}.evt-info>span{font-size:12px;color:var(--muted)}.evt-info p{margin:4px 0;font-size:15px}.evt-row{display:flex;gap:8px;flex-wrap:wrap}.evt-chip{padding:7px 13px;border-radius:99px;border:0;background:var(--convex);box-shadow:var(--raised-sm);color:inherit;font:inherit;font-size:13px;cursor:pointer}.evt-chip[aria-pressed=true]{box-shadow:var(--sunken-sm);color:var(--ev,#2BB673);font-weight:600}.evt-go{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;border-radius:16px;border:0;background:var(--ev,#2BB673);color:#fff;font:inherit;font-weight:600;cursor:pointer}.evt-go svg{width:18px;height:18px}.evt-go.stop{background:#E5484D}.evt-go:disabled{opacity:.5}.evt-note{margin:0;font-size:12px;color:var(--muted)}@media(prefers-reduced-motion:reduce){.evt-dial *{animation:none!important;transition:none!important}}
@@ -2276,6 +2277,40 @@ class HearthHome extends HTMLElement {
       ${have.length ? `<div class="vh-grid">${cell(pos[0], 'l')}${cell(pos[1], 'r')}${body}${cell(pos[2], 'l')}${cell(pos[3], 'r')}</div>` : ''}
       ${advice ? `<p class="vh-advice">${escapeHTML(advice)}</p>` : ''}${chips ? `<div class="vh-chips">${chips}</div>` : ''}</div>`;
   }
+  /* Battery care: score, grade and advice for the home battery and the car (read-only, see care.py). */
+  careCards() {
+    const c = (this._hearthData || {}).care;
+    return c ? (c.packs || []).map(p => this.careCard(p, c.profiles || [])).join('') : '';
+  }
+  careCard(p, profiles) {
+    if (!p || !p.configured) return '';
+    const col = {good:'#1FA67A', fair:'#E9B23B', poor:'#D2457A'}[p.grade] || 'var(--muted)', lvl = {info:'#6C8EBF', warn:'#E9B23B', alert:'#D2457A'};
+    const learning = p.state === 'learning', bad = p.state === 'unknown_chem';
+    const grade = bad ? 'Pick a chemistry' : learning ? 'Learning' : {good:'Healthy use', fair:'Could be gentler', poor:'Stressful use'}[p.grade];
+    const ring = `<div class="cv-ring" style="--p:${p.score ?? 0};--c:${col};width:84px;height:84px"><div><b>${p.score ?? '—'}</b><small>of 100</small></div></div>`;
+    const sub = bad ? 'Choose the battery chemistry below.' : learning ? `Needs about 6 hours of readings (${Math.round(p.hours || 0)} so far).` : [p.chem_name, p.cap_kwh ? `${Number(p.cap_kwh).toFixed(1)} kWh` : ''].filter(Boolean).join(' · ');
+    const adv = (p.advice || []).map(a => `<li style="--c:${lvl[a.level] || 'var(--muted)'}"><i></i><span>${escapeHTML(a.text)}</span></li>`).join('');
+    const bits = [
+      p.days_since_full != null && ['Last full charge', `${Math.round(p.days_since_full)} d ago`],
+      p.aging_x != null && ['Ageing vs 25°C', `${p.aging_x}×`],
+      p.efc_per_day != null && ['Cycles', `${p.efc_per_day}/day`],
+      p.cycle_years != null && ['Cycle life at this rate', `~${p.cycle_years} y`],
+      p.storage && ['Best resting level', `${p.storage[0]}–${p.storage[1]}%`],
+    ].filter(Boolean).map(([k, v]) => `<div><span>${k}</span><b>${escapeHTML(String(v))}</b></div>`).join('');
+    const opts = profiles.map(x => `<option value="${escapeHTML(x.id)}"${x.id === p.chem ? ' selected' : ''}>${escapeHTML(x.name)}</option>`).join('');
+    return `<div class="cv-card cv-wide care"><div class="care-top">${ring}<div class="care-sum"><h3>${escapeHTML(p.name)} care</h3><b style="color:${col}">${escapeHTML(grade)}</b><p>${escapeHTML(sub)}</p></div></div>
+      ${adv ? `<ul class="care-adv">${adv}</ul>` : ''}${bits ? `<div class="care-mini">${bits}</div>` : ''}
+      <label class="care-pick">Chemistry <select class="care-chem" data-pack="${p.kind}" aria-label="${escapeHTML(p.name)} battery chemistry">${opts}</select></label></div>`;
+  }
+  async setCareChem(pack, chem) {
+    if (!this._hass) return;
+    try {
+      await this._hass.callWS({type:'hearth/set_options', options: {[pack === 'car' ? 'care_car_chem' : 'care_home_chem']: chem}});
+      this._hearthData = await this._hass.callWS({type:'hearth/overview'});
+    } catch (e) { this.toast(e.message || String(e)); }
+    if (this.ui.page === 'car') this.renderCar();
+  }
+
   renderCar() {
     const h = this._hass, S = h?.states || {}, c = this.tcfg('car'), name = this.tcfg('charge').name || 'Car';
     this.$('#car-title').innerHTML = `${escapeHTML(name)} ${this.gear('car')}`;
@@ -2376,7 +2411,7 @@ class HearthHome extends HTMLElement {
     const ins = notes.length ? `<div class="cv-card cv-wide cv-ins">${notes.map(([g,col,t]) => `<div style="--c:${col}"><span class="cv-ic">${icon(g)}</span><p>${escapeHTML(t)}</p></div>`).join('')}</div>` : '';
     const show = k => this.shown('car', k);
     const timer = this.evTimerCard();
-    this.setHTML('#car-body', `<div class="cv">${hero}${show('Vehicle') ? this.vehicleCard(c, S) : ''}${timer}${show('Costs') ? kpis : ''}${ins}
+    this.setHTML('#car-body', `<div class="cv">${hero}${show('Vehicle') ? this.vehicleCard(c, S) : ''}${timer}${this.careCards()}${show('Costs') ? kpis : ''}${ins}
       ${show('Monthly') && buckets.length ? drive : ''}
       <div class="cv-grid3">${show('Costs') ? costs : ''}${show('Costs') ? donut : ''}${show('Efficiency') ? gauge : ''}</div>
       ${show('Costs') ? cum : ''}</div>`);
@@ -2683,7 +2718,7 @@ class HearthHome extends HTMLElement {
     this.root = this.shadowRoot.querySelector('main');
     this.root.addEventListener('click', ev => this.click(ev));
     this.root.addEventListener('toggle', ev => { const d = ev.target; if (!d?.dataset?.dd) return; this._ddOpen = this._ddOpen || new Set(); d.open ? this._ddOpen.add(d.dataset.dd) : this._ddOpen.delete(d.dataset.dd); }, true);
-    this.root.addEventListener('change', ev => { if (ev.target.matches('.dim')) void this.dim(ev.target.dataset.id,Number(ev.target.value)); });
+    this.root.addEventListener('change', ev => { if (ev.target.matches('.dim')) void this.dim(ev.target.dataset.id,Number(ev.target.value)); else if (ev.target.matches('.care-chem')) void this.setCareChem(ev.target.dataset.pack,ev.target.value); });
     this.root.addEventListener('pointerdown',ev => { if (ev.target.matches?.('.dim')) this.dragging = true; });
     this.root.addEventListener('pointerdown', ev => { const s = ev.target.closest?.('[data-plan-scrub]'); if (s) this.planScrub(ev, s, true); });
     this.root.addEventListener('pointermove', ev => { if (this._planDrag) this.planScrub(ev, this._planDrag); });

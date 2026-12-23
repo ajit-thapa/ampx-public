@@ -46,6 +46,13 @@ def _storage(key: str) -> dict[str, Any]:
     )
 
 
+def _care_attrs(b: Hearth, kind: str) -> dict[str, Any]:
+    """Battery care score details: grade, advice, ageing and cycle projections."""
+    r = b.care.last.get(kind) or {}
+    keys = ("state", "grade", "chem", "days_since_full", "aging_x", "efc_per_day", "cycle_years", "penalties", "unscored")
+    return {**{k: r.get(k) for k in keys}, "advice": [a["text"] for a in r.get("advice", [])]}
+
+
 SENSORS: tuple[HearthSensorDescription, ...] = (
     HearthSensorDescription(
         key="period", translation_key="period", icon="mdi:clock-time-four-outline",
@@ -149,6 +156,18 @@ SENSORS: tuple[HearthSensorDescription, ...] = (
         device_class=SensorDeviceClass.ENUM, options=["not_ready", "ready", "soaking", "promoted"],
         value=lambda b: b.readiness.status()["state"],
         attrs=lambda b: {k: v for k, v in b.readiness.status().items() if k not in ("state", "backtest")},
+    ),
+    HearthSensorDescription(
+        key="care_home", translation_key="care_home", icon="mdi:battery-heart-variant",
+        native_unit_of_measurement="points", state_class=SensorStateClass.MEASUREMENT,
+        value=lambda b: b.care.score("home"),
+        attrs=lambda b: _care_attrs(b, "home"),
+    ),
+    HearthSensorDescription(
+        key="care_car", translation_key="care_car", icon="mdi:car-battery",
+        native_unit_of_measurement="points", state_class=SensorStateClass.MEASUREMENT,
+        value=lambda b: b.care.score("car"),
+        attrs=lambda b: _care_attrs(b, "car"),
     ),
     HearthSensorDescription(
         key="decision", translation_key="decision", icon="mdi:source-branch",

@@ -602,6 +602,12 @@
       "storage_summary": {
         "name": "Storage summary"
       },
+      "care_home": {
+        "name": "Home battery care score"
+      },
+      "care_car": {
+        "name": "Car battery care score"
+      },
       "summary": {
         "name": "Energy summary"
       },

@@ -1,5 +1,14 @@
 # Hearth — changelog
 
+## 0.92.0
+
+- New: Battery care. Scores how gently the home battery and the car battery are used (0 to 100), with short advice, from the battery's chemistry: LFP, NMC, NCA, LTO or lead-acid. Read-only: it never changes a setting on a device.
+- New: Battery care card on the Car page with the score, advice, last full charge, ageing rate and cycle-life estimate, and a chemistry picker.
+- New: Two sensors, Home battery care score and Car battery care score, with the advice as attributes.
+- New: The daily briefing mentions one battery care tip when something needs fixing, and stays quiet otherwise.
+- New: The home battery gets a score straight away from the stored history. Add an optional battery temperature sensor to score heat and cold charging.
+- Change: Profile numbers are typical ranges, not your pack's datasheet. Check them against your battery's documentation.
+
 ## 0.91.0
 
 - New: the Home orb shows a drawn weather icon above the time and the temperature below it. 15 conditions, sun or moon by day and night, with soft motion (turning rays, falling rain, drifting wind, lightning flash) that stops under reduced motion.

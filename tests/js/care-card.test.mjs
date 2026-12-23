@@ -1,0 +1,75 @@
+// Car page: the Battery care card shows the score, advice and a chemistry picker; text is escaped.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { JSDOM } from "jsdom";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+import fs from "node:fs";
+
+const FRONT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../custom_components/hearth/frontend");
+
+async function mount(calls) {
+  const dom = new JSDOM("<!doctype html><body></body>", { url: "http://ha.local/hearth", pretendToBeVisual: true, runScripts: "outside-only" });
+  const w = dom.window;
+  w.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
+  w.ResizeObserver = class { observe() {} disconnect() {} unobserve() {} };
+  w.IntersectionObserver = class { observe() {} disconnect() {} unobserve() {} };
+  w.HTMLElement.prototype.animate = () => ({ cancel() {}, finished: Promise.resolve() });
+  w.eval(fs.readFileSync(path.join(FRONT, "hearth-home.js"), "utf8").replace(/import\.meta\.url/g, `"http://ha.local/hearth_static/hearth-home.js"`));
+  const el = w.document.createElement("hearth-home");
+  w.document.body.append(el);
+  el.setConfig({ title: "x", load_font: false });
+  el.hass = { states: {}, config: { unit_system: { length: "km", temperature: "°C" }, location_name: "x", time_zone: "UTC" }, user: { id: "u", name: "x", is_admin: true }, language: "en", callWS: async (m) => { calls.push(m); return {}; } };
+  await new Promise((r) => setTimeout(r, 60));
+  return { w, el };
+}
+const PROFILES = [{ id: "lfp", name: "LFP (lithium iron phosphate)" }, { id: "nmc", name: "NMC (nickel manganese cobalt)" }];
+const pack = (over = {}) => ({ configured: true, kind: "home", name: "Home battery", chem: "lfp", chem_name: "LFP (lithium iron phosphate)", cap_kwh: 50, state: "ok", score: 82, grade: "fair", hours: 300,
+  advice: [{ code: "hot", level: "warn", text: "Above 40°C for 12% of the time.", params: {} }], days_since_full: 9.4, aging_x: 1.3, efc_per_day: 0.6, cycle_years: 18.3, storage: [40, 60], ...over });
+
+test("the card shows score, grade, advice and the chemistry picker", async () => {
+  const { w, el } = await mount([]);
+  el._hearthData = { care: { packs: [pack()], profiles: PROFILES } };
+  const d = w.document.createElement("div");
+  d.innerHTML = el.careCards();
+  assert.equal(d.querySelector(".care b").textContent, "82");
+  assert.match(d.textContent, /Could be gentler/);
+  assert.match(d.querySelector(".care-adv").textContent, /Above 40°C/);
+  assert.equal(d.querySelector("select.care-chem").value, "lfp");
+  assert.equal(d.querySelectorAll("select.care-chem option").length, 2);
+  w.close();
+});
+
+test("learning, unconfigured and unknown chemistry states render sensibly", async () => {
+  const { w, el } = await mount([]);
+  const html = (p) => { el._hearthData = { care: { packs: [p], profiles: PROFILES } }; return el.careCards(); };
+  assert.match(html(pack({ state: "learning", score: null, grade: null, advice: [], hours: 2 })), /Learning/);
+  assert.equal(html({ configured: false }), "");
+  assert.match(html(pack({ state: "unknown_chem", score: null, grade: null, chem: "zzz", advice: [] })), /Pick a chemistry/);
+  assert.equal(el.careCards().length > 0, true);
+  el._hearthData = {};
+  assert.equal(el.careCards(), "");
+  w.close();
+});
+
+test("advice and names are escaped", async () => {
+  const { w, el } = await mount([]);
+  el._hearthData = { care: { packs: [pack({ name: "<img src=x onerror=1>", advice: [{ code: "x", level: "warn", text: "<script>1</script>", params: {} }] })], profiles: PROFILES } };
+  const d = w.document.createElement("div");
+  d.innerHTML = el.careCards();
+  assert.equal(d.querySelector("img"), null);
+  assert.equal(d.querySelector("script"), null);
+  w.close();
+});
+
+test("changing the chemistry saves the option and reloads the overview", async () => {
+  const calls = [];
+  const { w, el } = await mount(calls);
+  calls.length = 0;
+  await el.setCareChem("car", "nmc");
+  assert.deepEqual(JSON.parse(JSON.stringify(calls[0])), { type: "hearth/set_options", options: { care_car_chem: "nmc" } });
+  assert.equal(calls[1].type, "hearth/overview");
+  await el.setCareChem("home", "lfp");
+  assert.deepEqual(JSON.parse(JSON.stringify(calls[2].options)), { care_home_chem: "lfp" });
+  w.close();
+});

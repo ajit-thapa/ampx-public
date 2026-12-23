@@ -15,7 +15,7 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
-from . import analysis, sensor_check
+from . import analysis, care, sensor_check
 
 
 def _frontend_version() -> str:
@@ -198,6 +198,7 @@ async def ws_overview(hass: HomeAssistant, connection, msg) -> None:
             "motion_lights": list(brain.motion_lights.rules.values()),
             "heating": list(brain.heating.rules.values()),
             "sealion7": brain.sealion7.status(),
+            "care": brain.care.status(),
             "suggestions": [x for x in brain.learning.suggestions if x["status"] == "new"],
             "visitors": {
                 "log": brain.visitors.log[-15:][::-1],
@@ -483,6 +484,10 @@ CONTROL_OPTIONS.update({
     CONF_STORM_WARNING: _GUARD_ENT,
     CONF_GRID_STATUS: _GUARD_ENT,
     CONF_OUTAGE_PAUSE: bool,
+    CONF_CARE_HOME_CHEM: vol.In(tuple(care.PROFILES)),
+    CONF_CARE_CAR_CHEM: vol.In(tuple(care.PROFILES)),
+    CONF_CARE_HOME_TEMP: _GUARD_ENT,
+    CONF_CARE_CAR_TEMP: _GUARD_ENT,
 })
 
 _BAND = vol.Schema({
