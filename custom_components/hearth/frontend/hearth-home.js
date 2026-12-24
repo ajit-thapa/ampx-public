@@ -852,10 +852,30 @@ button.tile:active,.tile:has(> .room-hit:active){transform:scale(.982)}
   .stage[data-ring] .orb-zone .clock[data-plan]::before{display:block;font-size:8px}
   .stage[data-ring] .pr-t{font-size:12.5px}.stage[data-ring] .pr-t.sub{font-size:11.5px}.stage[data-ring] .pr-t.hd{font-size:16px}.stage[data-ring] .pr-hr{font-size:13px}
 }
+/* room to breathe on every tab but Home: one spacing scale, text of 12px and up, buttons of 40px and up */
+.inner .intro{margin-bottom:20px}#settings>.page-title{margin-bottom:20px}#energy .ax-esub{margin:18px 0 0}#energy .ax-ehead~.intro{margin-top:18px}.inner .date::before{display:none}
+.inner :is(.cards,.entity-grid,.ax-stats,.ax-today,.ax-al-list){gap:16px}.inner .tile{padding:18px 18px 20px;border-radius:22px}.inner .card-body{gap:12px}
+.inner .note-line{font-size:13px;line-height:1.55;max-width:62ch}.inner :is(.card-body small,.bin-date small,.modes .preset small,.f1-row small,.note-line code){font-size:12px}
+.inner .label{font-size:13.5px}.inner .state-chip{font-size:12px;padding:6px 11px}.inner .chips{gap:10px}
+.inner .device-rows{gap:10px}.inner .device-rows div{font-size:13px;padding-bottom:9px}.inner .device-actions{gap:10px}.inner .mini{min-height:40px;padding:0 15px;font-size:13px}
+.inner .climate-row{gap:10px;justify-content:center}.inner .round{width:44px;height:44px;font-size:18px}.inner .dial{width:118px;height:100px}.inner .dial .mid{inset:31px 0 auto}.inner .dial .mid b{font-size:26px}.inner .dial .mid span{font-size:12px}
+.inner .tab-toggles{gap:12px}.inner .f1-row{padding:12px 14px}.inner .tab-toggles .toggle{width:44px;height:44px}
+.inner .ax-stat{padding:14px 16px;gap:6px}.inner .ax-stat :is(span,small,em){font-size:12px}.inner .ax-al-x{width:40px;height:40px;top:4px;right:4px}.inner .ax-al>div{padding-right:34px}
+.inner .ax-chips{gap:8px;margin:10px 0 0}.inner .ax-chip{font-size:12px;padding:5px 10px}.inner .ax-row>summary{padding:18px;gap:8px 12px}.inner .ax-rh{gap:8px}
+.inner #pl{gap:18px}.inner .pl-pills{gap:10px}.inner .pl-pill{min-height:40px;padding:0 16px}.inner .pl-legend{gap:10px}.inner .pl-lg{min-height:40px;padding:0 14px;font-size:12px}.inner .pl-sh{font-size:12px}.inner .ax-plan-foot{margin:4px 0 20px}.inner .ax-eview button{min-height:40px}
+.inner .cv{gap:18px}.inner .cv-card{padding:20px}.inner .cv-hero{padding:22px}.inner .cv-kpi{padding:16px 18px 0;gap:4px}.inner .cv-kpi .cv-spark{width:calc(100% + 36px);margin:0 -18px}.inner .cv-kpis{gap:16px}.inner :is(.cv-card>p,.cv-h p){font-size:12.5px;margin:4px 0 14px;line-height:1.5}.inner :is(.cv-kpi span,.cv-kpi small,.cv-key,.cv-legend span,.cv-mini span,.cv-foot){font-size:12px}
+.inner .vh-grid{gap:12px}.inner .vh-t{padding:12px 14px;gap:3px}.inner :is(.vh-t small,.vh-t span,.vh-age){font-size:12px}.inner .cv-card>.vh-advice{margin:18px 0 0;font-size:13.5px}.inner .vh-chips{gap:10px;margin-top:16px}.inner .vh-chip{font-size:12.5px;padding:7px 12px}
+.inner .evt{gap:18px}.inner .evt-row{gap:10px}.inner .evt-chip{min-height:40px;padding:0 16px}
+.inner .care-mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:16px;margin-top:18px}.inner .care-mini div{display:grid;gap:3px;align-content:start;min-width:0}.inner .care-mini span{font-size:12px;line-height:1.35}.inner .care-mini b{font-size:15px}.inner .bt-pack{padding:16px}.inner .bt-pack .care-mini{grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:14px 12px;margin-top:14px}.inner .bt-packs{gap:14px;margin-top:20px}
+.inner .care-top{gap:18px}.inner .care-adv{gap:12px;margin-top:18px;line-height:1.5}.inner .care-ai{margin-top:18px}.inner .care-ai button{min-height:40px;padding:0 16px;font-size:13px}.inner .care-pick{margin-top:16px;font-size:12.5px}.inner .care-pick select{min-height:40px;font-size:14px;padding:0 10px}.inner .ol-key{font-size:12px;margin-top:8px}.inner .cv-card>.ol-text{margin:8px 0 0}.inner .bt>.care-mini{grid-template-columns:repeat(3,minmax(0,1fr))}.inner .ol-chart{margin-top:18px}.inner .ol-note{font-size:12px!important}.inner .ol-setup{font-size:13px;margin-top:16px}.inner .ol-setup summary{min-height:40px;display:flex;align-items:center}.inner .ol-setup summary::before{content:'›';margin-right:8px;font-size:18px;transition:transform .2s}.inner .ol-setup[open] summary::before{transform:rotate(90deg)}.inner .ol-setup label{gap:6px;margin-top:14px}
+@media(max-width:730px){.inner .cards{grid-template-columns:1fr}.inner .cards .tile{min-height:0}.inner .wx-stats{gap:14px}.inner .cv-kpis{gap:14px}.inner .wx-stats .tile{padding:16px}.inner .wx-stats .compass{width:34px;height:34px}}
+.inner .date{font-size:12px}
+@media(max-width:560px){.inner .cv-lmarks{height:auto;display:flex;justify-content:space-between;gap:10px;font-size:12px;margin-top:10px}.inner .cv-lmarks span{position:static;transform:none!important}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.scene svg{opacity:1;transform:none}.scene .beam,.room-banner .drawing{stroke-dashoffset:0}.signal-progress{display:none}}
 `;
 
 const glyphs = {
+  batt:'M4 8h13a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z M21 11v2 M6.5 11v2 M10 11v2 M13.5 11v2',
   wifi:'M2 9a15 15 0 0 1 20 0 M5 12.5a10.5 10.5 0 0 1 14 0 M8.5 16a5.5 5.5 0 0 1 7 0 M12 19.5h.01',
   calendar:'M4 6h16v14H4z M4 10h16 M8 3v5 M16 3v5', check:'M4 7h2 M4 12h2 M4 17h2 M9 7h11 M9 12h11 M9 17h7',
   car:'M3 16v-3l2-5a2 2 0 0 1 1.9-1.3h10.2A2 2 0 0 1 19 8l2 5v3H3z M3 16v2h3v-2 M18 16v2h3v-2 M6.5 13h.01 M17.5 13h.01',
@@ -1569,7 +1589,7 @@ class HearthHome extends HTMLElement {
     const col = soc == null ? 'var(--muted)' : soc < 20 ? '#E26D5A' : soc < 50 ? '#E9A23B' : '#1FA67A';
     const val = (0.75 * p).toFixed(2);
     const sub = real != null ? `${real} km real` : est != null ? `${Math.round(est)} km` : 'range —';
-    const sub2 = real != null && est != null ? `car says ${Math.round(est)} km` : '';
+    const sub2 = real != null && est != null ? `car: ${Math.round(est)} km` : '';
     return `<svg class="cv-gauge2" viewBox="0 0 120 120" role="img" aria-label="Battery ${soc != null ? Math.round(soc) + '%' : 'unknown'}">
       <g transform="rotate(135 60 60)"><circle class="trk" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="75 100"/>
       <circle class="val" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="${val} 100" style="stroke:${col}"/></g>
@@ -4353,7 +4373,7 @@ class HearthHome extends HTMLElement {
     const hidden = this.hiddenTabs();
     const toggles = Object.entries(tabNames).map(([key,name])=>{
       const avail = this.tabAvailable(key), on = avail && !hidden.includes(key);
-      return `<div class="f1-row${on ? '' : ' done'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="${glyphs[{rooms:'rooms',climate:'thermo',heating:'fire',weather:'weather',energy:'bolt',security:'shield',bins:'bin',f1:'flag'}[key]]}"/></svg><div><b>${escapeHTML(T(name))}</b><small>${T(avail ? (on ? 'shown in the menu' : 'hidden') : 'no data in Home Assistant')}</small></div>
+      return `<div class="f1-row${on ? '' : ' done'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="${glyphs[{rooms:'rooms',climate:'thermo',heating:'fire',weather:'weather',energy:'bolt',security:'shield',bins:'bin',car:'car',battery:'batt',f1:'flag'}[key]]}"/></svg><div><b>${escapeHTML(T(name))}</b><small>${T(avail ? (on ? 'shown in the menu' : 'hidden') : 'no data in Home Assistant')}</small></div>
         <button class="toggle" data-act="tab-toggle" data-tab="${key}" aria-pressed="${on}" aria-label="${T(on ? 'Hide the {n} tab' : 'Show the {n} tab',{n:escapeHTML(T(name))})}" ${!avail ? 'disabled' : ''}>${icon('power')}</button></div>`;
     }).join('');
     const tabs = `<article class="tile wide-tile"><span class="label">${icon('rooms')}${T('Menu tabs')}</span><div class="card-body"><p class="note-line">${T('Choose which tabs are shown on this device. The browser remembers the choice, like the theme. To set it for every device, use <code>hidden_tabs</code> in the card configuration. Home and Settings are always shown.')}</p><div class="tab-toggles">${toggles}</div></div></article>`;

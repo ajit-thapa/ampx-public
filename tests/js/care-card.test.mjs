@@ -169,3 +169,13 @@ test("Battery tab: whole battery with kWh left, each named pack below it, and se
   assert.equal(el.batteryCard(), "");
   w.close();
 });
+
+test("Settings: every tab in the menu list has its own icon", async () => {
+  const { w, el } = await mount([]);
+  el.ui.page = "settings"; el.signatures = {}; el.queue();
+  await new Promise((r) => setTimeout(r, 40));
+  const paths = [...el.shadowRoot.querySelectorAll(".tab-toggles .f1-row > svg path")].map((p) => p.getAttribute("d"));
+  assert.ok(paths.length >= 10);
+  assert.ok(paths.every((d) => d && d !== "undefined"), "no missing icons");
+  w.close();
+});

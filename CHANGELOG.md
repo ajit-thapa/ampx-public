@@ -1,5 +1,14 @@
 # Hearth — changelog
 
+## 0.101.0
+
+- Change: more room on every tab except Home: wider gaps and padding, small text raised to about 12px, and buttons at least 40px tall.
+- Change: Settings cards and thermostats use one column on phones, with a full-size thermostat dial and buttons.
+- Fix: the thermostat + button was cut off on narrow screens.
+- Fix: the 10% and 30% range labels overlapped on the car page.
+- Fix: Car and Battery had no icon in the Menu tabs list.
+- Fix: "Approve plan" and the Energy intro text touched their neighbours.
+
 ## 0.100.0
 
 - New: home battery card at the top of the Battery tab: total charge, kWh left, usable energy, reserve, room to full and live power.
