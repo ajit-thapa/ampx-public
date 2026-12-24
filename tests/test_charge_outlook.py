@@ -310,3 +310,16 @@ def test_pack_options_are_validated():
         ok([-1])
     with pytest.raises(vol.Invalid):
         CONTROL_OPTIONS["battery_pack_soc"](["<img>"])
+
+
+async def test_battery_shows_the_whole_and_each_named_pack(hass: HomeAssistant):
+    brain, _ = await _brain(hass, soc="50", forecast="unavailable", battery_packs=[30.0, 20.0], battery_pack_names=["Garage"],
+                            battery_pack_soc=["sensor.a", "sensor.b"], reserve_soc=10)
+    hass.states.async_set("sensor.a", "44")
+    hass.states.async_set("sensor.b", "59")
+    b = brain.charge_outlook.battery()  # needs no solar forecast
+    assert (b["soc"], b["left"], b["kwh"]) == (50.0, 25.0, 50.0)
+    assert [(p["name"], p["soc"], p["left"], p["measured"]) for p in b["packs"]] == [("Garage", 44.0, 13.2, True), ("Follower", 59.0, 11.8, True)]
+    assert b["left"] == pytest.approx(sum(p["left"] for p in b["packs"]), abs=0.2)
+    hass.states.async_set(HOME["battery_soc"], "unavailable")
+    assert brain.charge_outlook.battery() is None

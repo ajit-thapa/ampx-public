@@ -130,6 +130,7 @@ EVENT_SNAPSHOT = "hearth_energy_snapshot"  # fired every refresh while Hearth on
 CONF_HOUSE_RULE = "house_off_grid"  # never buy grid power for the house outside the cheap window
 CONF_EV_PRIORITY = "ev_priority"  # while the EV charges, export only enough to cover the supply charge
 CONF_BATT_PACKS = "battery_packs"  # kWh of each pack when every pack has its own inverter, e.g. [30, 20]; empty = one battery
+CONF_BATT_PACK_NAMES = "battery_pack_names"  # what to call them; empty = Host and Follower
 CONF_BATT_PACK_SOC = "battery_pack_soc"  # their charge sensors, same order; empty = found by name or assumed equal
 CONF_BATT_MAX_KW = "battery_max_kw"  # most the battery can deliver at once
 CONF_EV_TRICKLE_KW = "ev_trickle_kw"  # small export kept once the supply charge is covered (inverter overhead)
@@ -393,6 +394,7 @@ DEFAULTS: dict[str, object] = {
     CONF_BATT_MAX_KW: 5.0,
     CONF_BATT_PACKS: [],
     CONF_BATT_PACK_SOC: [],
+    CONF_BATT_PACK_NAMES: [],
     CONF_EV_TRICKLE_KW: 0.2,
     CONF_EXPORT_FLOOR: 30.0,
     CONF_AUTO_TOPUP: False,

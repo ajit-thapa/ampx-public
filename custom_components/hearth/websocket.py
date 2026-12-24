@@ -39,6 +39,7 @@ from .const import (
     CONF_AUTO_EXPORT,
     CONF_AUTO_TOPUP,
     CONF_BATT_MAX_KW,
+    CONF_BATT_PACK_NAMES,
     CONF_BATT_PACK_SOC,
     CONF_BATT_PACKS,
     CONF_EV_PRIORITY,
@@ -203,6 +204,7 @@ async def ws_overview(hass: HomeAssistant, connection, msg) -> None:
             "sealion7": brain.sealion7.status(),
             "care": brain.care.status(),
             "outlook": brain.charge_outlook.status(),
+            "battery": brain.charge_outlook.battery(),
             "suggestions": [x for x in brain.learning.suggestions if x["status"] == "new"],
             "visitors": {
                 "log": brain.visitors.log[-15:][::-1],
@@ -489,6 +491,7 @@ CONTROL_OPTIONS.update({
     CONF_GRID_STATUS: _GUARD_ENT,
     CONF_OUTAGE_PAUSE: bool,
     CONF_BATT_PACKS: vol.All([vol.All(vol.Coerce(float), vol.Range(min=0.5, max=500))], vol.Length(max=6)),
+    CONF_BATT_PACK_NAMES: vol.All([_NAME], vol.Length(max=6)),
     CONF_BATT_PACK_SOC: vol.All([vol.All(vol.Coerce(str), vol.Strip, vol.Match(r"^sensor\.[a-z0-9_]+$"))], vol.Length(max=6)),
     CONF_CARE_HOME_CHEM: vol.In(tuple(care.PROFILES)),
     CONF_CARE_CAR_CHEM: vol.In(tuple(care.PROFILES)),

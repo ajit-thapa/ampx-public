@@ -19,12 +19,14 @@ from . import charge_outlook as co
 from . import tariff
 from .const import (
     CONF_BATT_MAX_KW,
+    CONF_BATT_PACK_NAMES,
     CONF_BATT_PACK_SOC,
     CONF_BATT_PACKS,
     CONF_CYCLE_COST,
     CONF_EXPORT_FLOOR,
     CONF_EXPORT_KW,
     CONF_IMPORT_LIMIT,
+    CONF_NAME_BATTERY,
     CONF_SOC,
     CONF_ST_DAY_LOAD,
     CONF_ST_DAY_PV,
@@ -109,8 +111,26 @@ class ChargeOutlook(Feature):
             total = sum(v * k for v, k in zip(levels, sizes, strict=True)) / sum(sizes)
             known = abs(total - soc) <= 12
         names = ["Host", "Follower"] if len(sizes) == 2 else [f"Pack {n + 1}" for n in range(len(sizes))]
+        for n, own in enumerate((self.brain.opts.get(CONF_BATT_PACK_NAMES) or [])[:len(names)]):
+            names[n] = own or names[n]
         return [{"name": names[n], "kwh": round(k * scale, 2), "soc": levels[n] if known else soc, "measured": known}
                 for n, k in enumerate(sizes)]
+
+    def battery(self) -> dict[str, Any] | None:
+        """The whole home battery and each pack in it: level and energy left. None without a charge sensor."""
+        soc, spec = self.brain.energy._num(CONF_SOC), self.brain.energy.spec()
+        if soc is None or spec.capacity_kwh <= 0:
+            return None
+
+        def part(name: str, level: float, kwh: float) -> dict[str, Any]:
+            left = level / 100 * kwh
+            return {"name": name, "soc": round(level, 1), "kwh": round(kwh, 1), "left": round(left, 1), "room": round(kwh - left, 1),
+                    "usable": round(max(left - spec.reserve_pct / 100 * kwh, 0.0), 1)}
+
+        packs = self.packs(soc, spec.capacity_kwh)
+        return {**part(self.brain.opts.get(CONF_NAME_BATTERY) or "Home battery", soc, spec.capacity_kwh),
+                "reserve": spec.reserve_pct, "kw": round(self.brain.live_flows()["batt"], 2),
+                "packs": [{**part(k["name"], k["soc"], k["kwh"]), "measured": k["measured"]} for k in packs]}
 
     # ---- the outlook ------------------------------------------------------------------------------------
     def outlook(self, now: datetime | None = None) -> dict[str, Any] | None:

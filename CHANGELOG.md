@@ -1,5 +1,12 @@
 # Hearth — changelog
 
+## 0.100.0
+
+- New: home battery card at the top of the Battery tab: total charge, kWh left, usable energy, reserve, room to full and live power.
+- New: each pack (host and follower) has its own named card below it, with its charge, kWh left, usable energy, room to full and when it fills.
+- New: name the packs under Battery setup.
+- Change: Battery setup and the pack levels moved from the "Full by" card to the home battery card.
+
 ## 0.99.0
 
 - New: the charge plan models batteries split into packs with their own inverter (for example 30 kWh host and 20 kWh follower). When the small pack is full, only the other inverter still charges, so the plan starts earlier or charges harder.

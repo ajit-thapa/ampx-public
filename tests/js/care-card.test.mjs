@@ -142,23 +142,30 @@ test("Battery tab: the outlook card shows the target time, the grid charge and e
   w.close();
 });
 
-test("Battery tab: packs show their own level, and the setup fields save as numbers", async () => {
-  const calls = [];
-  const { w, el } = await mount(calls);
+test("Battery tab: whole battery with kWh left, each named pack below it, and setup fields that save", async () => {
+  const { w, el } = await mount([]);
+  const p = (name, soc, kwh, left) => ({ name, soc, kwh, left, room: kwh - left, usable: left - kwh * .1, measured: true });
+  const battery = { ...p("NeoESS", 50, 50, 25), reserve: 10, kw: 4.2, packs: [p("Host", 44, 30, 13.2), p("<b>F</b>", 59, 20, 11.8)] };
   const outlook = { soc: 50, sun_only: 80, at_ready: 96, solar_pace: 1, ready: "2026-12-25T17:00+11:00", text: "x", levels: [], charge: null,
-    packs: [{ name: "Host", kwh: 30, soc: 44, measured: true, full_at: "2026-12-25T16:45+11:00" }, { name: "Follower", kwh: 20, soc: 59, measured: true, full_at: null }] };
-  el._hearthData = { care: { packs: [pack()], profiles: PROFILES }, outlook, options: { battery_packs: [30, 20], battery_max_kw: 9.3 } };
+    packs: [{ name: "Host", full_at: "2026-12-25T16:45+11:00" }] };
+  el._hearthData = { care: { packs: [pack()], profiles: PROFILES }, battery, outlook, options: { battery_packs: [30, 20], battery_max_kw: 9.3 } };
   el.ui.page = "battery"; el.signatures = {}; el.queue();
   await new Promise((r) => setTimeout(r, 40));
-  const card = el.shadowRoot.querySelector("#battery-body .outlook");
-  assert.match(card.textContent, /Host · 30 kWh/);
-  assert.match(card.textContent, /44% · full 16:45/);
-  assert.equal(card.querySelector("[data-k=battery_packs]").value, "30, 20");
+  const card = el.shadowRoot.querySelector("#battery-body .bt"), packs = card.querySelectorAll(".bt-pack");
+  assert.match(card.querySelector(".bt-all").textContent, /50%25\.0 of 50\.0 kWh leftCharging 4\.2 kW/);
+  assert.equal(packs.length, 2);
+  assert.match(packs[0].textContent, /Host.*44%.*13\.2 of 30\.0 kWh/s);
+  assert.match(packs[0].textContent, /16:45/);
+  assert.equal(packs[1].querySelector("h4").textContent, "<b>F</b>");
   const sent = [];
   el._hass.callWS = async (m) => { sent.push(m); return el._hearthData; };
   await el.setOutlook("battery_packs", "30, 20");
+  await el.setOutlook("battery_pack_names", "Garage host, Follower");
   await el.setOutlook("battery_max_kw", "9.3");
   await el.setOutlook("battery_max_kw", "abc");
-  assert.deepEqual(JSON.parse(JSON.stringify(sent.filter((m) => m.type === "hearth/set_options").map((m) => m.options))), [{ battery_packs: [30, 20] }, { battery_max_kw: 9.3 }]);
+  assert.deepEqual(JSON.parse(JSON.stringify(sent.filter((m) => m.type === "hearth/set_options").map((m) => m.options))),
+    [{ battery_packs: [30, 20] }, { battery_pack_names: ["Garage host", "Follower"] }, { battery_max_kw: 9.3 }]);
+  el._hearthData = {};
+  assert.equal(el.batteryCard(), "");
   w.close();
 });
