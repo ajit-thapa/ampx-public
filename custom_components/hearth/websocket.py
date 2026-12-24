@@ -15,7 +15,7 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
-from . import analysis, care, sensor_check
+from . import analysis, care, sensor_check, sports
 
 
 def _frontend_version() -> str:
@@ -109,6 +109,8 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_orb)
     websocket_api.async_register_command(hass, ws_orb_ask)
     websocket_api.async_register_command(hass, ws_care_ask)
+    websocket_api.async_register_command(hass, ws_sports)
+    websocket_api.async_register_command(hass, ws_sports_table)
     websocket_api.async_register_command(hass, ws_bins_note)
     websocket_api.async_register_command(hass, ws_solar_seed)
     websocket_api.async_register_command(hass, ws_load_seed)
@@ -205,6 +207,7 @@ async def ws_overview(hass: HomeAssistant, connection, msg) -> None:
             "care": brain.care.status(),
             "outlook": brain.charge_outlook.status(),
             "battery": brain.charge_outlook.battery(),
+            "plan_review": brain.charge_outlook.report(),
             "suggestions": [x for x in brain.learning.suggestions if x["status"] == "new"],
             "visitors": {
                 "log": brain.visitors.log[-15:][::-1],
@@ -493,6 +496,7 @@ CONTROL_OPTIONS.update({
     CONF_BATT_PACKS: vol.All([vol.All(vol.Coerce(float), vol.Range(min=0.5, max=500))], vol.Length(max=6)),
     CONF_BATT_PACK_NAMES: vol.All([_NAME], vol.Length(max=6)),
     CONF_BATT_PACK_SOC: vol.All([vol.All(vol.Coerce(str), vol.Strip, vol.Match(r"^sensor\.[a-z0-9_]+$"))], vol.Length(max=6)),
+    CONF_SPORTS_TEAMS: vol.All([_NAME], vol.Length(max=20)),
     CONF_CARE_HOME_CHEM: vol.In(tuple(care.PROFILES)),
     CONF_CARE_CAR_CHEM: vol.In(tuple(care.PROFILES)),
     CONF_CARE_HOME_TEMP: _GUARD_ENT,
@@ -1181,6 +1185,34 @@ async def ws_care_ask(hass: HomeAssistant, connection, msg) -> None:
         connection.send_result(msg["id"], await brain.care.coach(msg["pack"], msg["force"]))
     except Exception as err:
         connection.send_error(msg["id"], "care_failed", str(err))
+
+
+@websocket_api.websocket_command({vol.Required("type"): "hearth/sports"})
+@websocket_api.async_response
+async def ws_sports(hass: HomeAssistant, connection, msg) -> None:
+    """Fixtures, live scores and results for the Sports tab."""
+    brain = _brain(hass)
+    if brain is None:
+        connection.send_error(msg["id"], "not_loaded", "Hearth is not set up")
+        return
+    try:
+        connection.send_result(msg["id"], await brain.sports.overview())
+    except Exception as err:
+        connection.send_error(msg["id"], "sports_failed", str(err))
+
+
+@websocket_api.websocket_command({vol.Required("type"): "hearth/sports_table", vol.Required("key"): vol.In(sports.TABLES)})
+@websocket_api.async_response
+async def ws_sports_table(hass: HomeAssistant, connection, msg) -> None:
+    """One league table."""
+    brain = _brain(hass)
+    if brain is None:
+        connection.send_error(msg["id"], "not_loaded", "Hearth is not set up")
+        return
+    try:
+        connection.send_result(msg["id"], {"rows": await brain.sports.table(msg["key"])})
+    except Exception as err:
+        connection.send_error(msg["id"], "sports_failed", str(err) or "no answer")
 
 
 @websocket_api.websocket_command({vol.Required("type"): "hearth/bins_note", vol.Optional("force", default=False): bool})

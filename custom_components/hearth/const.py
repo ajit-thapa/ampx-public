@@ -255,6 +255,7 @@ CONF_EV_VOLTS = "ev_volts"
 CONF_EV_PHASES = "ev_phases"
 CONF_EV_MIN_A = "ev_min_amps"
 CONF_EV_MAX_A = "ev_max_amps"
+CONF_SPORTS_TEAMS = "sports_teams"  # teams to put first on the Sports tab; empty = sports.DEFAULT_TEAMS
 CONF_CARE_HOME_CHEM = "care_home_chem"  # battery care: chemistry of the home battery (see care.PROFILES)
 CONF_CARE_HOME_TEMP = "care_home_temp"  # optional temperature sensor for the home battery
 CONF_CARE_CAR_CHEM = "care_car_chem"
@@ -447,6 +448,7 @@ DEFAULTS: dict[str, object] = {
     CONF_IMPORT_LIMIT: 0.0,
     CONF_PEAK_READY: 50.0,
     CONF_CARE_HOME_CHEM: "lfp",
+    CONF_SPORTS_TEAMS: [],
     CONF_CARE_HOME_TEMP: "",
     CONF_CARE_CAR_CHEM: "lfp",
     CONF_CARE_CAR_TEMP: "",

@@ -105,6 +105,7 @@ from .security import Security
 from .signs import SignLearner
 from .solar_feature import Solar
 from .speech import Speaker
+from .sports_feature import Sports
 from .timeline import Timeline
 from .visitors import PROMPT as LOOK_PROMPT
 from .visitors import Visitors
@@ -159,6 +160,7 @@ class Hearth:
         self.care = Care(self)
         self.charge_outlook = ChargeOutlook(self)
         self.cloud = CloudSync(self)
+        self.sports = Sports(self)
         self.readiness = Readiness(self)
         self.motion_lights = MotionLights(self)
         self.heating = Heating(self)
@@ -189,6 +191,7 @@ class Hearth:
             self.heating, self.security, self.visitors, self.briefing, self.backup, self.autopilot,
             self.sealion7, self.household, self.solar, self.consumption, self.readiness, self.price_rules,
             self.powerguard, self.history, self.care, self.charge_outlook, self.cloud, self.evidence,
+            self.sports,
         )
 
     # ---- lifecycle ------------------------------------------------------

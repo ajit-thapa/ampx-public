@@ -118,6 +118,7 @@ def project(i: Inputs, now: datetime, *, speed: float | None = None, grid: Grid 
     ev_left = i.ev_kwh
     peak, peak_at, full_at = i.soc, now, now if i.soc >= FULL else None
     levels = [(now, i.soc)]
+    by_pack = [(now, [h / c * 100 for c, h in zip(caps, have, strict=True)])]
     t, end = now, now.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)
     while t < end:
         # steps end on the quarter hour, so a charge never runs past the end of the cheap window
@@ -146,17 +147,24 @@ def project(i: Inputs, now: datetime, *, speed: float | None = None, grid: Grid 
         fulls = [f or (t if h >= c * FULL / 100 else None) for f, c, h in zip(fulls, caps, have, strict=True)]
         soc = sum(have) / sum(caps) * 100
         levels.append((t, soc))
+        by_pack.append((t, [h / c * 100 for c, h in zip(caps, have, strict=True)]))
         if soc > peak + 0.05:
             peak, peak_at = soc, t
         if full_at is None and soc >= FULL:
             full_at = t
     return {"peak": round(peak, 1), "peak_at": peak_at, "full_at": full_at, "pace": round(speed, 2), "levels": levels,
-            "grid_kwh": round(bought, 1), "grid_end": bought_end, "pack_full": fulls}
+            "grid_kwh": round(bought, 1), "grid_end": bought_end, "pack_full": fulls, "pack_levels": by_pack}
 
 
 def level_at(p: dict[str, Any], when: datetime) -> float:
     """The forecast level at ``when`` (the first step at or after it)."""
     return next((soc for t, soc in p["levels"] if t >= when), p["levels"][-1][1])
+
+
+def packs_at(p: dict[str, Any], when: datetime) -> list[float]:
+    """Each pack's forecast level at ``when``."""
+    row = next((v for t, v in p["pack_levels"] if t >= when), p["pack_levels"][-1][1])
+    return [round(v, 1) for v in row]
 
 
 def topup(gap_kwh: float, short_kwh: float, spare_kwh: float, *, buy: float, sell: float, sell_kwh: float,
@@ -224,8 +232,33 @@ def charge_plan(i: Inputs, now: datetime, opens: datetime, closes: datetime, rea
     if p["grid_kwh"] < MIN_KWH:
         return {**out, "at_ready": round(level_at(alone, ready), 1), "pack_full": alone["pack_full"]}
     return {**out, "do": True, "start": start, "end": p["grid_end"] or closes, "kwh": p["grid_kwh"],
-            "at_ready": round(level_at(p, ready), 1), "short": got < stop - 1, "pack_full": p["pack_full"],
+            "at_ready": round(level_at(p, ready), 1), "short": got < stop - 1, "pack_full": p["pack_full"], "packs_ready": packs_at(p, ready),
             "minutes": round(((p["grid_end"] or closes) - start).total_seconds() / 60)}
+
+
+# ---- plan against what happened ---------------------------------------------------------------------------
+
+GOOD_MISS, FAIR_MISS = 5.0, 10.0  # points of charge between the forecast and the battery
+ENOUGH_DAYS = 5
+
+
+def expected(pred: dict[str, Any], grid_kwh: float) -> dict[str, Any]:
+    """What the morning forecast says for the grid charge that really happened: none, part or all of the plan."""
+    done = min(grid_kwh / pred["kwh"], 1.0) if pred.get("kwh") else 0.0
+    mix = lambda a, b: round(a + (b - a) * done, 1)
+    packs = [mix(a, b) for a, b in zip(pred["packs_sun"], pred["packs_plan"], strict=False)]
+    return {"soc": mix(pred["sun"], pred["plan"]), "packs": packs, "followed": round(done, 2) if pred.get("kwh") else None}
+
+
+def score(days: list[dict[str, Any]]) -> dict[str, Any]:
+    """How far the last two weeks of forecasts were from the battery at the start of the feed-in window."""
+    miss = [d["actual"] - d["expected"] for d in days[-14:]]
+    if not miss:
+        return {"days": 0, "miss": None, "bias": None, "good": 0, "verdict": "learning"}
+    mae = sum(abs(m) for m in miss) / len(miss)
+    verdict = "learning" if len(miss) < ENOUGH_DAYS else "good" if mae <= GOOD_MISS else "fair" if mae <= FAIR_MISS else "poor"
+    return {"days": len(miss), "miss": round(mae, 1), "bias": round(sum(miss) / len(miss), 1),
+            "good": sum(abs(m) <= GOOD_MISS for m in miss), "verdict": verdict}
 
 
 # ---- wording ------------------------------------------------------------------------------------------------

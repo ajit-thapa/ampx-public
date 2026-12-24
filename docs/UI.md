@@ -56,7 +56,7 @@ Top nav is a scrollable pill row; tabs are shown/hidden by `tabVisible()` (a tab
 | **Climate** | `climate` | Thermostats / climate entities |
 | **Heating** | `heating` | Heating entities |
 | **Security** | `security` | Locks, doors, cameras, "everything shut and locked" summary |
-| **F1** | `f1` | Next race, weekend schedule, standings, track status/session, race weather, no-spoiler toggle. Needs the **F1 Sensor** integration (`sensor.f1_*`) |
+| **Sports** | `sports` | Cricket for the teams you follow, European football, A-League, AFL, NRL and Formula 1: live scores, fixtures, results and tables. The full race page (track status, standings, no-spoiler) appears under F1 when the **F1 Sensor** integration is installed. |
 | **Settings** | `settings` | The one settings hub (see §5) |
 
 Offline entities grey out in tiles; a stale sensor (no update 6h+) gets a "stale" badge.

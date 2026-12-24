@@ -41,6 +41,7 @@ HIDE = "Battery full outlook"  # its name in the panel's list of alerts to hide
 SOC_NAME = re.compile(r"soc|state_of_charge|battery_level", re.IGNORECASE)
 NOT_SOC = re.compile(r"min|max|target|limit|cut.?off|reserve|forecast|combined|health", re.IGNORECASE)
 PACK_NAMES = (re.compile(r"host|master", re.IGNORECASE), re.compile(r"follower|slave", re.IGNORECASE))
+KEEP_DAYS = 60
 ARM_BELOW = 95.0  # "full" is news only after the battery was below this today
 
 
@@ -50,12 +51,18 @@ class ChargeOutlook(Feature):
     def __init__(self, brain) -> None:
         super().__init__(brain)
         self.day: dict[str, Any] = {}
+        self.past: list[dict[str, Any]] = []  # finished days: forecast against the battery
+        self._sampled: datetime | None = None
 
     def load(self, data: dict[str, Any] | None) -> None:
-        self.day = dict(data or {})
+        data = dict(data or {})
+        if "day" in data:
+            self.day, self.past = dict(data["day"] or {}), list(data.get("past") or [])
+        else:  # before 0.102 only the day was kept
+            self.day = data
 
     def dump(self) -> dict[str, Any]:
-        return self.day
+        return {"day": self.day, "past": self.past[-KEEP_DAYS:]}
 
     async def start(self) -> None:
         self._unsubs.append(async_track_time_interval(self.hass, self._tick, EVERY))
@@ -197,7 +204,7 @@ class ChargeOutlook(Feature):
         full_by = (charge or p).get("pack_full") or []
         for k, when in zip(packs, full_by, strict=False):
             k["full_at"] = when
-        return {**p, "packs": packs, "soc": soc, "pv": pv, "topup": top, "charge": charge, "ready": ready if tou else None,
+        return {**p, "packs": packs, "packs_ready": co.packs_at(p, ready) if packs else [], "soc": soc, "pv": pv, "topup": top, "charge": charge, "ready": ready if tou else None,
                 "at_ready": round(co.level_at(p, ready), 1), "sun_stop": co.stop_level(i, now, ready, p["pace"] * co.SUN_TRUST) if tou else None,
                 "window": f"{s0:02d}:00 and {s1:02d}:00",
                 "export": {"kwh": round(kwh, 1), "floor": max(floor, co.level_at(p, eve) - kwh / half / cap * 100),
@@ -223,7 +230,7 @@ class ChargeOutlook(Feature):
             "soc": round(o["soc"], 1), "peak": o["peak"], "full_at": iso(o["full_at"]), "ready": iso(o["ready"]),
             "at_ready": c["at_ready"] if c and c["do"] else o["at_ready"], "sun_only": o["at_ready"], "solar_pace": o["pace"], "text": text,
             "packs": [{**k, "full_at": iso(k.get("full_at"))} for k in o["packs"]],
-            "charge": {**{k: v for k, v in c.items() if k != "pack_full"}, "ready": iso(c["ready"]), "start": iso(c["start"]), "end": iso(c["end"])} if c else None,
+            "charge": {**{k: v for k, v in c.items() if k not in ("pack_full", "packs_ready")}, "ready": iso(c["ready"]), "start": iso(c["start"]), "end": iso(c["end"])} if c else None,
             "levels": [[iso(t), round(v, 1)] for t, v in o["levels"][::2]], "export_kwh": o["export"]["kwh"],
         }
 
@@ -257,6 +264,56 @@ class ChargeOutlook(Feature):
             return "late"
         return None
 
+    # ---- plan against what happened ---------------------------------------------------------------------
+    def review(self, now: datetime) -> bool:
+        """Keep this morning's forecast, count the grid charge, and compare with the battery when feed-in starts.
+
+        Runs whether or not messages are on. True when a day was finished."""
+        last, self._sampled = self._sampled, now
+        soc = self.brain.energy._num(CONF_SOC)
+        if soc is None:
+            return False
+        if self.day.get("d") != now.date().isoformat():
+            self.day = {"d": now.date().isoformat()}
+        pred, due = self.day.get("pred"), self._morning_at(now)
+        if pred is None:
+            if due <= now < due + timedelta(hours=2) and (o := self.outlook(now)) and o["ready"] and now < o["ready"]:
+                c = o["charge"] if o["charge"] and o["charge"]["do"] else None
+                self.day["pred"] = {
+                    "ready": o["ready"].isoformat(), "sun": o["at_ready"], "plan": c["at_ready"] if c else o["at_ready"],
+                    "kwh": c["kwh"] if c else 0.0, "packs_sun": o["packs_ready"], "packs_plan": c["packs_ready"] if c else o["packs_ready"],
+                    "pv": round(o["pv"], 1),
+                }
+                self.brain.save()
+            return False
+        ready = dt_util.parse_datetime(pred["ready"])
+        if ready is None or self.day.get("reviewed"):
+            return False
+        if now < ready:
+            if last and self.grid_charging():
+                live, hours = self.brain.live_flows(), min((now - last).total_seconds() / 3600, 0.25)
+                self.day["grid"] = round(self.day.get("grid", 0.0) + min(live["batt"], live["grid"]) * hours, 3)
+            return False
+        self.day["reviewed"] = True
+        self.brain.save()
+        if now > ready + timedelta(minutes=30):  # Home Assistant was down at the time: the level says nothing now
+            return False
+        want = co.expected(pred, self.day.get("grid", 0.0))
+        packs = self.packs(soc, self.brain.energy.spec().capacity_kwh)
+        known = bool(packs) and packs[0]["measured"] and len(want["packs"]) == len(packs)
+        self.past.append({
+            "d": self.day["d"], "expected": want["soc"], "actual": round(soc, 1), "followed": want["followed"],
+            "grid": round(self.day.get("grid", 0.0), 1), "plan_kwh": pred["kwh"], "pv": pred["pv"], "made": self.brain.energy._num(CONF_ST_DAY_PV),
+            "packs": [{"name": k["name"], "expected": e, "actual": round(k["soc"], 1)} for k, e in zip(packs, want["packs"], strict=True)] if known else [],
+        })
+        del self.past[:-KEEP_DAYS]
+        self.brain.log("energy", f"Charge plan: expected {want['soc']:.0f}% at {ready:%H:%M}, battery is at {soc:.0f}%")
+        return True
+
+    def report(self) -> dict[str, Any]:
+        """The last two weeks, newest first, with the score."""
+        return {**co.score(self.past), "need": co.ENOUGH_DAYS, "rows": self.past[-14:][::-1], "waiting": bool(self.day.get("pred")) and not self.day.get("reviewed")}
+
     # ---- the messages -----------------------------------------------------------------------------------
     def _morning_at(self, now: datetime) -> datetime:
         """Half an hour before a late-morning cheap window, so there is time to act; otherwise 09:00."""
@@ -285,6 +342,10 @@ class ChargeOutlook(Feature):
         await self.brain.speaker.push(text, title=TITLE)
 
     async def _tick(self, _now: datetime | None = None) -> None:
+        try:
+            self.review(dt_util.now())
+        except Exception as err:
+            _LOGGER.warning("Charge plan review failed: %s", err)
         try:
             await self.check(dt_util.now())
         except Exception as err:

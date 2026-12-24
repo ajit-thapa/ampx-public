@@ -1,5 +1,13 @@
 # Hearth — changelog
 
+## 0.102.0
+
+- New: Sports tab in place of F1. Cricket for Nepal and Australia, the Big Bash and world events; Champions League, Premier League, La Liga, Serie A, Bundesliga, Ligue 1, Europa League and A-League; AFL, NRL and Formula 1. Live scores, fixtures, results and league tables.
+- New: "For you" page on the Sports tab with what is worth watching and the teams you follow, which you can edit.
+- New: Plan against actual card on the Battery tab. Each morning's forecast is compared with the battery when feed-in starts, per pack, with a score.
+- New: on phones the menu floats at the bottom. It slides away while you scroll down and never covers the end of a page.
+- Change: the full F1 race page now lives under Sports > F1 when the F1 Sensor integration is installed.
+
 ## 0.101.0
 
 - Change: more room on every tab except Home: wider gaps and padding, small text raised to about 12px, and buttons at least 40px tall.

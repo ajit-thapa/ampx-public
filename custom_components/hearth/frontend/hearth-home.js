@@ -142,7 +142,7 @@ svg.ic{width:var(--ic,16px);height:var(--ic,16px);flex:none}
 .cv-hero-l{display:flex;align-items:center;gap:18px;min-width:0}.cv-hero-l img{width:min(60%,360px);max-height:200px;object-fit:contain;filter:drop-shadow(0 16px 20px #0004)}.cv-carsvg{width:120px;height:120px;display:grid;place-items:center;border-radius:32px;background:var(--concave);box-shadow:var(--sunken-sm);color:var(--muted)}.cv-carsvg svg{width:60px;height:60px}
 .cv-gauge2{width:172px;height:172px;flex:none}.cv-gauge2 .trk{fill:none;stroke:color-mix(in srgb,var(--muted) 16%,transparent);stroke-width:9;stroke-linecap:round}.cv-gauge2 .val{fill:none;stroke-width:9;stroke-linecap:round;transition:stroke-dasharray .7s cubic-bezier(.4,0,.2,1)}.cv-gauge2 .pct{fill:var(--ink);font-size:30px;font-weight:600;text-anchor:middle;letter-spacing:-.04em;font-variant-numeric:tabular-nums}.cv-gauge2 .pu{font-size:.46em;fill:var(--muted);font-weight:500}.cv-gauge2 .sub{fill:var(--muted);font-size:10.5px;text-anchor:middle;font-weight:500}.cv-gauge2 .sub2{fill:color-mix(in srgb,var(--muted) 85%,transparent);font-size:9.5px;text-anchor:middle}
 .cv-hero-t h2{margin:8px 0 2px;font-size:clamp(26px,3.4vw,38px);font-weight:600;letter-spacing:-.03em}.cv-hero-t p{margin:0;color:var(--muted);font-size:12.5px}.cv-ready{margin-top:6px!important;display:flex;gap:6px;align-items:center;color:var(--symbol)!important;font-size:12.5px}.cv-ready svg{width:14px;height:14px}
-.bt-n{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--muted)}.bt-n strong{font-size:22px;font-weight:600;letter-spacing:-.02em;color:var(--ink,inherit)}.bt-n span b{color:var(--ink,inherit)}.bt-all{margin-top:6px}.bt-all strong{font-size:38px}.bt-all em{margin-left:auto;font-style:normal;font-size:12px}.bt-bar{display:block;height:8px;border-radius:8px;background:#8883;overflow:hidden;margin-top:8px}.bt-bar b{display:block;height:100%;border-radius:8px}.bt-packs{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-top:16px}.bt-pack{padding:12px 14px;border-radius:16px;border:1px solid #8883;min-width:0}.bt-pack h4{margin:0 0 4px;font-size:13px;font-weight:600}.bt-pack .bt-bar{height:6px}.ol-note{font-size:11px!important}.ol-setup{margin-top:12px;font-size:12px}.ol-setup summary{cursor:pointer;color:var(--muted);min-height:28px}.ol-setup label{display:grid;gap:4px;margin-top:10px;color:var(--muted)}.ol-set{font:inherit;font-size:16px;color:inherit;padding:8px 10px;border-radius:10px;border:1px solid #8884;background:transparent;min-width:0;width:100%;box-sizing:border-box}.ol-text{font-size:13px!important;color:inherit!important;line-height:1.45}.ol-chart{display:block;width:100%;height:72px;margin-top:12px}.ol-line{fill:none;stroke:#2E9E6B;stroke-width:2;vector-effect:non-scaling-stroke}.ol-ready{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}.ol-grid{fill:#7A6FD0;opacity:.22}.ol-key{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:4px}.care-top{display:flex;gap:16px;align-items:center}.care-top .cv-ring{flex:none}.care-sum{min-width:0}.care-sum b{font-size:15px}.care-sum p{margin:3px 0 0;font-size:11.5px;color:var(--muted)}.care-adv{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}.care-adv li{display:flex;gap:9px;align-items:flex-start;font-size:12.5px;line-height:1.4}.care-adv li i{flex:none;width:8px;height:8px;border-radius:50%;margin-top:5px;background:var(--c)}.care-mini{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:11.5px;color:var(--muted)}.care-mini b{display:block;font-size:13px;color:var(--ink)}.care-ai{margin-top:12px}.care-ai button{font:inherit;font-size:12px;color:var(--ink);background:var(--convex);border:1px solid color-mix(in srgb,var(--muted) 30%,transparent);border-radius:10px;padding:6px 12px;cursor:pointer}.care-ai button:disabled{opacity:.6;cursor:default}.care-ai p{margin:8px 0 0;font-size:12.5px;line-height:1.45}.care-ai p[data-err="1"]{color:var(--muted)}.care-pick{margin-top:12px;display:flex;gap:8px;align-items:center;font-size:11.5px;color:var(--muted)}.care-pick select{font:inherit;color:var(--ink);background:var(--convex);border:1px solid color-mix(in srgb,var(--muted) 30%,transparent);border-radius:10px;padding:5px 8px;max-width:100%}
+.bt-n{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--muted)}.bt-n strong{font-size:22px;font-weight:600;letter-spacing:-.02em;color:var(--ink,inherit)}.bt-n span b{color:var(--ink,inherit)}.bt-all{margin-top:6px}.bt-all strong{font-size:38px}.bt-all em{margin-left:auto;font-style:normal;font-size:12px}.bt-bar{display:block;height:8px;border-radius:8px;background:#8883;overflow:hidden;margin-top:8px}.bt-bar b{display:block;height:100%;border-radius:8px}.bt-packs{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-top:16px}.bt-pack{padding:12px 14px;border-radius:16px;border:1px solid #8883;min-width:0}.bt-pack h4{margin:0 0 4px;font-size:13px;font-weight:600}.bt-pack .bt-bar{height:6px}.rv-row{display:grid;grid-template-columns:minmax(0,1fr) 62px 52px 40px;gap:10px;align-items:center;padding:12px 0;border-top:1px solid #8882;font-size:13.5px;font-variant-numeric:tabular-nums}.rv-row>span,.rv-row>em{text-align:right;font-style:normal}.rv-row>em{font-weight:600}.rv-row b{display:block;font-weight:600}.rv-row small{display:block;margin-top:2px;font-size:12px;color:var(--muted);line-height:1.4}.rv-h{border-top:0;padding:0 0 8px;font-size:12px;color:var(--muted)}.rv-h>em{font-weight:400}.ol-note{font-size:11px!important}.ol-setup{margin-top:12px;font-size:12px}.ol-setup summary{cursor:pointer;color:var(--muted);min-height:28px}.ol-setup label{display:grid;gap:4px;margin-top:10px;color:var(--muted)}.ol-set{font:inherit;font-size:16px;color:inherit;padding:8px 10px;border-radius:10px;border:1px solid #8884;background:transparent;min-width:0;width:100%;box-sizing:border-box}.ol-text{font-size:13px!important;color:inherit!important;line-height:1.45}.ol-chart{display:block;width:100%;height:72px;margin-top:12px}.ol-line{fill:none;stroke:#2E9E6B;stroke-width:2;vector-effect:non-scaling-stroke}.ol-ready{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}.ol-grid{fill:#7A6FD0;opacity:.22}.ol-key{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:4px}.care-top{display:flex;gap:16px;align-items:center}.care-top .cv-ring{flex:none}.care-sum{min-width:0}.care-sum b{font-size:15px}.care-sum p{margin:3px 0 0;font-size:11.5px;color:var(--muted)}.care-adv{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}.care-adv li{display:flex;gap:9px;align-items:flex-start;font-size:12.5px;line-height:1.4}.care-adv li i{flex:none;width:8px;height:8px;border-radius:50%;margin-top:5px;background:var(--c)}.care-mini{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:11.5px;color:var(--muted)}.care-mini b{display:block;font-size:13px;color:var(--ink)}.care-ai{margin-top:12px}.care-ai button{font:inherit;font-size:12px;color:var(--ink);background:var(--convex);border:1px solid color-mix(in srgb,var(--muted) 30%,transparent);border-radius:10px;padding:6px 12px;cursor:pointer}.care-ai button:disabled{opacity:.6;cursor:default}.care-ai p{margin:8px 0 0;font-size:12.5px;line-height:1.45}.care-ai p[data-err="1"]{color:var(--muted)}.care-pick{margin-top:12px;display:flex;gap:8px;align-items:center;font-size:11.5px;color:var(--muted)}.care-pick select{font:inherit;color:var(--ink);background:var(--convex);border:1px solid color-mix(in srgb,var(--muted) 30%,transparent);border-radius:10px;padding:5px 8px;max-width:100%}
 .cv-chip{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:99px;font-size:11.5px;font-weight:500;background:color-mix(in srgb,var(--c) 14%,transparent);color:var(--c)}.cv-chip i{width:7px;height:7px;border-radius:50%;background:currentColor}.cv-chip.live i{animation:cvpulse 1.4s infinite}@keyframes cvpulse{50%{opacity:.25}}
 .cv-ring{border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--p)*1%),color-mix(in srgb,var(--muted) 18%,transparent) 0);box-shadow:var(--raised-sm);flex:none}.cv-ring.dn{background:conic-gradient(var(--c) calc(var(--p)*1%),var(--c2) 0)}.cv-ring>div{width:78%;height:78%;border-radius:50%;background:var(--convex);box-shadow:var(--sunken-sm);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}.cv-ring b{font-size:34px;font-weight:600;letter-spacing:-.04em;line-height:1}.cv-ring.dn b{font-size:24px}.cv-ring b small{font-size:.45em;font-weight:500;margin-left:1px;color:var(--muted)}.cv-ring span{font-size:11.5px;font-weight:500;margin-top:3px}.cv-ring em{font-style:normal;font-size:10.5px;color:var(--muted)}
 .evt{display:flex;flex-direction:column;gap:12px}.evt-top{display:flex;align-items:center;gap:18px}.evt-dial{width:132px;height:132px;flex:none}.evt-track{fill:none;stroke:color-mix(in srgb,var(--muted) 18%,transparent);stroke-width:8}.evt-prog{fill:none;stroke:var(--ev,#2BB673);stroke-width:8;stroke-linecap:round;transition:stroke-dashoffset 1s ease}.evt-ticks line{stroke:var(--muted);stroke-width:1.5;opacity:.5}.evt-hand{stroke:var(--text,currentColor);stroke-width:3;stroke-linecap:round;transition:transform 1s ease}.evt-hub{fill:var(--ev,#2BB673)}.evt-dial.run .evt-prog{animation:evtglow 2s ease-in-out infinite}@keyframes evtglow{50%{stroke-opacity:.55}}.evt-dial:not(.run) .evt-hand{animation:evtsweep 6s linear infinite;transform-origin:60px 60px}@keyframes evtsweep{to{transform:rotate(360deg)}}.evt-info{display:flex;flex-direction:column;gap:4px;min-width:0}.evt-info>b{font-size:32px;font-weight:400;letter-spacing:-.04em;font-variant-numeric:tabular-nums}.evt-info>span{font-size:12px;color:var(--muted)}.evt-info p{margin:4px 0;font-size:15px}.evt-row{display:flex;gap:8px;flex-wrap:wrap}.evt-chip{padding:7px 13px;border-radius:99px;border:0;background:var(--convex);box-shadow:var(--raised-sm);color:inherit;font:inherit;font-size:13px;cursor:pointer}.evt-chip[aria-pressed=true]{box-shadow:var(--sunken-sm);color:var(--ev,#2BB673);font-weight:600}.evt-go{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;border-radius:16px;border:0;background:var(--ev,#2BB673);color:#fff;font:inherit;font-weight:600;cursor:pointer}.evt-go svg{width:18px;height:18px}.evt-go.stop{background:#E5484D}.evt-go:disabled{opacity:.5}.evt-note{margin:0;font-size:12px;color:var(--muted)}@media(prefers-reduced-motion:reduce){.evt-dial *{animation:none!important;transition:none!important}}
@@ -464,7 +464,7 @@ button.tile:active,.tile:has(> .room-hit:active){transform:scale(.982)}
 .inner{animation:rise .3s ease both}
 .page-title{font-size:clamp(31px,5vw,51px);font-weight:400;letter-spacing:-.075em;line-height:1.05;margin:12px 0 10px}
 /* the tab above already names the page: keep the heading for screen readers only */
-#rooms>.page-title,#climate>.page-title,#heating>.page-title,#weather>.page-title,#security>.page-title,#car>.page-title,#bins>.page-title,#f1>.page-title,#energy .ax-ehead .page-title{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:0}
+#rooms>.page-title,#climate>.page-title,#heating>.page-title,#weather>.page-title,#security>.page-title,#car>.page-title,#bins>.page-title,#sports>.page-title,#energy .ax-ehead .page-title{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:0}
 .intro{color:var(--muted);margin-bottom:17px}
 .room-banner{position:relative;isolation:isolate;overflow:hidden;border-radius:26px;background:var(--concave);box-shadow:var(--sunken);min-height:136px;padding:20px 200px 20px 24px;margin:12px 0 16px}
 .room-banner .page-title{margin:6px 0 8px}
@@ -635,7 +635,19 @@ button.tile:active,.tile:has(> .room-hit:active){transform:scale(.982)}
 @keyframes smoke{0%{stroke-dashoffset:1;opacity:.65;transform:translateY(0)}100%{stroke-dashoffset:0;opacity:0;transform:translateY(-16px)}}
 @media(max-width:950px){.weather-hero{grid-template-columns:1fr}.wx-copy{padding:24px 24px 0}.wx-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.day{grid-template-columns:minmax(70px,1fr) 26px 50px 36px minmax(80px,2fr) 36px}.day .label-col{display:none}}
 
-/* ---------- F1 tab ---------- */
+/* ---------- Sports tab ---------- */
+.sp-views,.sp-sub{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:4px 2px 8px;margin-bottom:10px}.sp-views::-webkit-scrollbar,.sp-sub::-webkit-scrollbar{display:none}
+.sp-views button,.sp-sub button{flex:none;min-height:42px;padding:0 17px;border:1px solid color-mix(in srgb,var(--muted) 18%,transparent);border-radius:99px;background:color-mix(in srgb,var(--base) 55%,transparent);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}.sp-sub button{min-height:40px;font-size:13px;border:1px solid color-mix(in srgb,var(--muted) 28%,transparent);background:transparent}
+.sp-views button[aria-pressed=true],.sp-sub button[aria-pressed=true]{background:var(--ink);color:var(--base);font-weight:600}
+.sp-g{margin-top:26px}.sp-g:first-child{margin-top:12px}.sp-g>h2{margin:0 0 14px;font-size:20px;font-weight:500;letter-spacing:-.03em}.sp-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:16px}
+.sp-m{padding:18px;border-radius:22px;background:var(--convex);box-shadow:var(--raised-sm);display:flex;flex-direction:column;gap:12px;min-width:0}.sp-m.on{outline:1.5px solid #D2453A88}.sp-m h3{margin:0;font-size:17px;font-weight:600}
+.sp-m header{display:flex;justify-content:space-between;gap:12px;font-size:12.5px;color:var(--muted)}.sp-m header>span:last-child{flex:none}.sp-m header b{color:var(--ink);font-weight:600}.sp-c{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sp-live{display:inline-flex;align-items:center;gap:6px;color:#D2453A;font-weight:600}.sp-live i{width:8px;height:8px;border-radius:50%;background:currentColor;animation:glow 1.6s ease-in-out infinite}
+.sp-side{display:flex;align-items:center;gap:12px;min-height:30px;font-size:15px}.sp-side img,.sp-side>i{width:28px;height:28px;flex:none;object-fit:contain}.sp-side>i{display:grid;place-items:center;border-radius:50%;background:color-mix(in srgb,var(--muted) 18%,transparent);font-style:normal;font-size:13px}.sp-side b{flex:1;min-width:0;font-weight:550;line-height:1.3}.sp-side em{font-style:normal;color:#C98A1B;margin-left:6px;font-size:12px}.sp-side strong{font-weight:650;font-variant-numeric:tabular-nums;text-align:right}.sp-side.lost b,.sp-side.lost strong{color:var(--muted);font-weight:450}
+.sp-m footer{display:grid;gap:4px;padding-top:12px;border-top:1px solid color-mix(in srgb,var(--muted) 16%,transparent);font-size:12.5px;line-height:1.4;color:var(--muted)}.sp-m.on footer span:first-child{color:var(--ink)}
+.sp-tw{overflow-x:auto;border-radius:22px;background:var(--convex);box-shadow:var(--raised-sm);padding:6px 14px}.sp-t{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}.sp-t th{font-size:12px;font-weight:500;color:var(--muted)}.sp-t :is(th,td){padding:11px 6px;text-align:right;white-space:nowrap}.sp-t :is(th,td):nth-child(2){text-align:left;width:100%}.sp-t :is(th,td):first-child{text-align:left;color:var(--muted)}.sp-t tbody tr{border-top:1px solid color-mix(in srgb,var(--muted) 14%,transparent)}.sp-t img{width:20px;height:20px;object-fit:contain;vertical-align:-5px;margin-right:9px}.sp-t .mine{font-weight:650}
+.sp-f{display:grid;gap:8px;font-size:13px;color:var(--muted)}.sp-teams{font:inherit;font-size:16px;color:var(--ink);padding:11px 14px;border-radius:14px;border:1px solid color-mix(in srgb,var(--muted) 30%,transparent);background:transparent;width:100%;box-sizing:border-box}.sp-foot{margin:26px 0 0;font-size:12px;color:var(--muted)}
+/* ---------- F1 ---------- */
 .f1-hero{position:relative;isolation:isolate;overflow:hidden;border-radius:33px;min-height:300px;background:var(--concave);box-shadow:inset 8px 10px 23px var(--inset),inset -8px -9px 22px var(--lift);display:grid;grid-template-columns:minmax(260px,.95fr) 1.3fr;align-items:center}
 .f1-copy{position:relative;z-index:2;padding:28px 0 28px 36px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
 .f1-badge{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;background:var(--wash);color:var(--accent);font-size:12px;font-weight:550}
@@ -852,6 +864,13 @@ button.tile:active,.tile:has(> .room-hit:active){transform:scale(.982)}
   .stage[data-ring] .orb-zone .clock[data-plan]::before{display:block;font-size:8px}
   .stage[data-ring] .pr-t{font-size:12.5px}.stage[data-ring] .pr-t.sub{font-size:11.5px}.stage[data-ring] .pr-t.hd{font-size:16px}.stage[data-ring] .pr-hr{font-size:13px}
 }
+/* phones: the menu floats at the bottom, and the page keeps room below its last card so nothing sits under it */
+@media(max-width:730px){
+  .top .nav{position:fixed;z-index:15;left:50%;bottom:calc(12px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);margin:0;padding:5px;background:color-mix(in srgb,var(--base) 78%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);border:1px solid color-mix(in srgb,var(--ink) 12%,transparent);box-shadow:0 10px 30px #0003;-webkit-mask-image:none;mask-image:none;transition:transform .28s cubic-bezier(.2,.7,.2,1)}
+  .top .nav button{min-height:44px;padding-inline:15px;color:var(--ink)}.top .nav[data-away]:not(:focus-within){transform:translate(-50%,calc(100% + 40px + env(safe-area-inset-bottom,0px)))}
+  .hearth{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))}.toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+}
+@media(prefers-reduced-transparency:reduce){.top .nav{background:var(--base)}}
 /* room to breathe on every tab but Home: one spacing scale, text of 12px and up, buttons of 40px and up */
 .inner .intro{margin-bottom:20px}#settings>.page-title{margin-bottom:20px}#energy .ax-esub{margin:18px 0 0}#energy .ax-ehead~.intro{margin-top:18px}.inner .date::before{display:none}
 .inner :is(.cards,.entity-grid,.ax-stats,.ax-today,.ax-al-list){gap:16px}.inner .tile{padding:18px 18px 20px;border-radius:22px}.inner .card-body{gap:12px}
@@ -976,8 +995,9 @@ function presetIcon(name) {
 }
 
 const listOf = value => (Array.isArray(value) ? value : value ? [value] : []).map(item=>typeof item === 'string' ? {entity:item} : item).filter(item=>item && typeof item.entity === 'string');
-const pages = {home:'', rooms:'rooms', climate:'climate', heating:'heating', weather:'weather', energy:'energy', security:'security', bins:'bins', car:'car', battery:'battery', f1:'f1', settings:'settings'};
-const tabNames = {rooms:'Rooms',climate:'Climate',heating:'Heating',weather:'Weather',energy:'Energy',security:'Security',bins:'Bins',car:'Car',battery:'Battery',f1:'F1'};
+const pages = {home:'', rooms:'rooms', climate:'climate', heating:'heating', weather:'weather', energy:'energy', security:'security', bins:'bins', car:'car', battery:'battery', sports:'sports', settings:'settings'};
+const tabNames = {rooms:'Rooms',climate:'Climate',heating:'Heating',weather:'Weather',energy:'Energy',security:'Security',bins:'Bins',car:'Car',battery:'Battery',sports:'Sports'};
+const SP_VIEWS = [['you','For you'],['cricket','Cricket'],['football','Football'],['afl','AFL'],['nrl','NRL'],['f1','F1']];
 /* F1: entities from the F1 Sensor integration; override with `f1: {...}` in the card config */
 const F1_DEF = {next:'sensor.f1_next_race',drivers:'sensor.f1_driver_standings',teams:'sensor.f1_constructor_standings',last:'sensor.f1_last_race_results',
   weather:'sensor.f1_weather',season:'sensor.f1_current_season',week:'binary_sensor.f1_race_week',nospoil:'switch.f1_no_spoiler_mode',
@@ -1081,7 +1101,7 @@ const boilerArt = `<svg class="boiler-art" viewBox="0 0 200 210" fill="none" str
   <circle class="pump" cx="150" cy="192" r="7"/><path class="pump" d="M150 186v12M144 192h12" opacity=".7"/>
 </svg>`;
 // old bookmarks used Polish slugs; they still open the right page
-const pageOfHash = {...Object.fromEntries(Object.entries(pages).map(([k,v])=>[v,k])), pokoje:'rooms', klimat:'climate', pogoda:'weather', energia:'energy', kosze:'bins', ustawienia:'settings'};
+const pageOfHash = {...Object.fromEntries(Object.entries(pages).map(([k,v])=>[v,k])), f1:'sports', pokoje:'rooms', klimat:'climate', pogoda:'weather', energia:'energy', kosze:'bins', ustawienia:'settings'};
 const sensorGlyph = {window:'door',door:'door',leak:'water',motion:'sensor',co:'shield',battery:'bolt',pm:'fan',aq:'fan',temperature:'thermo',humidity:'water'};
 const deviceGlyph = {washer:'wash',dryer:'wash',purifier:'fan',printer:'device',pet_feeder:'device',litter_box:'device'};
 const deviceLabels = {status:'Status',stage:'Stage',remaining:'Remaining',progress:'Progress',end_time:'Ends',layer:'Layer',total_layers:'Layers',task:'Job',nozzle:'Nozzle',nozzle_target:'Nozzle · target',bed:'Bed',bed_target:'Bed · target',pm25:'PM2.5',filter:'Filter',portions:'Portions',visits:'Visits today',weight:'Cat weight',duration:'Visit length',uses:'Uses',last:'Last portion',battery:'Battery',bin_full:'Bin',water_full:'Water tank',program:'Program',temperature:'Temperature',entity:'Device'};
@@ -1151,17 +1171,28 @@ class HearthHome extends HTMLElement {
     window.addEventListener('popstate',this.onPop);
     window.addEventListener('hashchange',this.onPop);
     this.onResize ||= () => this.revealTab();
+    // phones: the menu floats at the bottom; it slides away while reading down and returns on the way up
+    this.onScroll ||= () => {
+      const nav = this.$('.nav'); if (!nav) return;
+      const box = this.getBoundingClientRect(), y = -box.top, was = this._scrollY ?? 0;
+      if (Math.abs(y - was) < 8) return;
+      this._scrollY = y;
+      nav.toggleAttribute('data-away', y > was && y > 60 && box.bottom - window.innerHeight > 60);
+    };
+    this.scrollRoots = [];
+    for (let r = this.getRootNode(); r; r = r.host?.getRootNode()) { r.addEventListener('scroll', this.onScroll, {capture:true, passive:true}); this.scrollRoots.push(r); }
     window.addEventListener('resize',this.onResize);
     this.fromHash(true);
     this.tick();
     this.watchIdle();
-    this.clockTimer = setInterval(() => { this.tick(); if (this.ui.page === 'f1') this.queue(); this.ambientTick(); this.planShow(); }, 10000);
+    this.clockTimer = setInterval(() => { this.tick(); if (this.ui.page === 'sports') this.queue(); this.ambientTick(); this.planShow(); }, 10000);
     this.queue();
   }
 
   disconnectedCallback() {
     this.unsubscribeForecast();
     window.removeEventListener('resize',this.onResize);
+    (this.scrollRoots || []).forEach(r => r.removeEventListener('scroll', this.onScroll, {capture:true}));
     clearInterval(this.clockTimer);
     this.planStop?.();
     this.closeAmbient();
@@ -2469,6 +2500,22 @@ class HearthHome extends HTMLElement {
       ${field('battery_pack_soc', 'Pack charge sensors, same order (found by name when blank)', (q.battery_pack_soc || []).join(', '))}
       ${field('battery_max_kw', 'Most it charges at, all inverters (kW)', q.battery_max_kw, 1)}${field('topup_kw', 'Usual grid charge power (kW)', q.topup_kw, 1)}</details></div>`;
   }
+  /* Morning forecast against the battery at the start of feed-in, day by day. */
+  reviewCard() {
+    const r = (this._hearthData || {}).plan_review;
+    if (!r) return '';
+    const col = {good:'#2E9E6B', fair:'#C98A1B', poor:'#C6453C'}[r.verdict] || 'var(--muted)', sg = v => `${v > 0 ? '+' : ''}${Math.round(v)}`;
+    const say = {good:'Forecasts are close', fair:'Forecasts are roughly right', poor:'Forecasts are off'}[r.verdict] || `Learning · ${r.days} of ${r.need} days`;
+    const day = d => new Date(`${d}T12:00`).toLocaleDateString(undefined, {weekday:'short', day:'numeric', month:'short'});
+    const rows = (r.rows || []).slice(0, 7).map(x => {
+      const m = x.actual - x.expected, c = Math.abs(m) <= 5 ? '#2E9E6B' : Math.abs(m) <= 10 ? '#C98A1B' : '#C6453C';
+      const how = x.followed == null ? 'sun only' : x.followed >= .8 ? 'grid charge done' : x.followed > .1 ? `${Math.round(x.followed * 100)}% of the grid charge` : 'grid charge skipped';
+      const packs = (x.packs || []).map(p => `<small>${escapeHTML(p.name)}: ${Math.round(p.expected)}% → ${Math.round(p.actual)}%</small>`).join('');
+      return `<div class="rv-row"><div><b>${escapeHTML(day(x.d))}</b><small>${how}</small>${packs}</div><span>${Math.round(x.expected)}%</span><span>${Math.round(x.actual)}%</span><em style="color:${c}">${sg(m)}</em></div>`;
+    }).join('');
+    return `<div class="cv-card cv-wide rv"><h3>Plan against actual</h3><p style="color:${col}">${say}${r.miss != null ? ` · ${r.miss} points off on average` : ''}</p>
+      ${rows ? `<div class="rv-row rv-h"><div>Day</div><span>Expected</span><span>Actual</span><em>Miss</em></div>${rows}` : `<p class="ol-note">${r.waiting ? 'This morning’s forecast is saved. The first result comes when feed-in starts today.' : 'A forecast is saved each morning, then compared with the battery when feed-in starts.'}</p>`}</div>`;
+  }
   async setOutlook(key, raw) {
     if (!this._hass) return;
     const list = String(raw).split(/[,;+\s]+/).filter(Boolean);
@@ -2483,7 +2530,7 @@ class HearthHome extends HTMLElement {
   }
   /* Battery tab: the care score, advice and chemistry for the home battery and the car (read-only). */
   renderBattery() {
-    const c = (this._hearthData || {}).care, cards = this.batteryCard() + this.outlookCard() + this.careCards();
+    const c = (this._hearthData || {}).care, cards = this.batteryCard() + this.outlookCard() + this.reviewCard() + this.careCards();
     this.$('#battery-intro').textContent = 'Charge left, today\u2019s charge plan and battery care';
     this.setHTML('#battery-body', cards ? `<div class="cv">${cards}</div>` : `<p class="empty">${c ? 'Set a battery charge sensor in Hearth settings to see its care score.' : 'Loading…'}</p>`);
   }
@@ -2856,7 +2903,7 @@ class HearthHome extends HTMLElement {
   mount() {
     this.shadowRoot.innerHTML = `<style>${HEARTH_CSS}</style><main class="hearth">
       <header class="top"><button class="theme ax-hamenu" data-act="ha-menu" aria-label="Home Assistant menu" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><div class="brand" aria-label="Hearth"><span class="brand-mark" aria-hidden="true"></span><span id="brand" hidden></span></div>
-        <nav class="nav" aria-label="${T('Dashboard views')}"><button data-go="home">${T('Home')}</button><button data-go="energy">${T('Energy')}</button><button data-go="weather" hidden>${T('Weather')}</button><button data-go="bins" hidden>${T('Bins')}</button><button data-go="car" hidden>Car</button><button data-go="battery" hidden>${T('Battery')}</button><button data-go="rooms">${T('Rooms')}</button><button data-go="climate">${T('Climate')}</button><button data-go="heating" hidden>${T('Heating')}</button><button data-go="security">${T('Security')}</button><button data-go="f1" hidden>F1</button></nav>
+        <nav class="nav" aria-label="${T('Dashboard views')}"><button data-go="home">${T('Home')}</button><button data-go="energy">${T('Energy')}</button><button data-go="weather" hidden>${T('Weather')}</button><button data-go="bins" hidden>${T('Bins')}</button><button data-go="car" hidden>Car</button><button data-go="battery" hidden>${T('Battery')}</button><button data-go="rooms">${T('Rooms')}</button><button data-go="climate">${T('Climate')}</button><button data-go="heating" hidden>${T('Heating')}</button><button data-go="security">${T('Security')}</button><button data-go="sports" hidden>${T('Sports')}</button></nav>
         <div class="top-right"><span class="connection" id="connection"></span><div class="ax-menuwrap"><button class="theme" data-act="menu" aria-label="Menu" aria-haspopup="true" aria-expanded="false">${icon('settings')}</button>
           <div class="ax-menu" role="menu" hidden><button role="menuitem" data-act="theme"><span class="mi"></span><span class="ml"></span></button><button role="menuitem" data-act="ambient">${icon('moon')}<span class="ml">${T('Ambient screen')}</span></button><span class="ax-adm"><button role="menuitem" data-act="builder">${icon('rooms')}<span class="ml">${T('Widgets')}</span></button><button role="menuitem" data-act="hub">${icon('settings')}<span class="ml">${T('Settings')}</span></button></span></div></div></div>
       </header>
@@ -2884,14 +2931,14 @@ class HearthHome extends HTMLElement {
       <section id="battery" class="inner" hidden><h1 class="page-title">${T('Battery')}</h1><p class="intro" id="battery-intro"></p><div id="battery-body"></div></section>
       <section id="car" class="inner" hidden><h1 class="page-title" id="car-title">Car</h1><p class="intro" id="car-intro"></p><div id="car-body"></div></section>
       <section id="bins" class="inner" hidden><h1 class="page-title">${T('Bins')}</h1><p class="intro" id="bins-intro"></p><div id="bins-body"></div></section>
-      <section id="f1" class="inner" hidden><h1 class="page-title">${T('Formula 1')}</h1><div class="heat-top" id="f1-pills"></div><div id="f1-body"></div></section>
+      <section id="sports" class="inner" hidden><h1 class="page-title">${T('Sports')}</h1><div class="sp-views" role="group" aria-label="${T('Sports')}"></div><div id="sports-body"></div><div id="f1-wrap" hidden><div class="heat-top" id="f1-pills"></div><div id="f1-body"></div></div></section>
       <section id="settings" class="inner" hidden><h1 class="page-title">${T('Settings')}</h1><div id="settings-body"></div></section>
       <div class="toast" role="status" hidden></div><dialog class="demo-dialog"><h2></h2><p></p><form method="dialog"><button class="quiet">${T('Close')}</button></form></dialog>
     </main>`;
     this.root = this.shadowRoot.querySelector('main');
     this.root.addEventListener('click', ev => this.click(ev));
     this.root.addEventListener('toggle', ev => { const d = ev.target; if (!d?.dataset?.dd) return; this._ddOpen = this._ddOpen || new Set(); d.open ? this._ddOpen.add(d.dataset.dd) : this._ddOpen.delete(d.dataset.dd); }, true);
-    this.root.addEventListener('change', ev => { if (ev.target.matches('.dim')) void this.dim(ev.target.dataset.id,Number(ev.target.value)); else if (ev.target.matches('.ol-set')) void this.setOutlook(ev.target.dataset.k, ev.target.value); else if (ev.target.matches('.care-chem')) void this.setCareChem(ev.target.dataset.pack,ev.target.value); });
+    this.root.addEventListener('change', ev => { if (ev.target.matches('.dim')) void this.dim(ev.target.dataset.id,Number(ev.target.value)); else if (ev.target.matches('.sp-teams')) void this.setTeams(ev.target.value); else if (ev.target.matches('.ol-set')) void this.setOutlook(ev.target.dataset.k, ev.target.value); else if (ev.target.matches('.care-chem')) void this.setCareChem(ev.target.dataset.pack,ev.target.value); });
     this.root.addEventListener('pointerdown',ev => { if (ev.target.matches?.('.dim')) this.dragging = true; });
     this.root.addEventListener('pointerdown', ev => { const s = ev.target.closest?.('[data-plan-scrub]'); if (s) this.planScrub(ev, s, true); });
     this.root.addEventListener('pointermove', ev => { if (this._planDrag) this.planScrub(ev, this._planDrag); });
@@ -3527,7 +3574,7 @@ class HearthHome extends HTMLElement {
       case 'bins': return Boolean(this.binSource());
       case 'car': return Boolean(this._hass?.states[this.tcfg('car').odometer]);
       case 'battery': return Boolean(((this._hearthData || {}).care?.packs || []).some(p => p.configured));
-      case 'f1': return Boolean(this.row(this.f1E().next));
+      case 'sports': return Boolean(this._hearthData || this.row(this.f1E().next));
       case 'security': return Boolean(this.securityConfig());
       case 'energy': return Boolean(this.config?.energy_page || this.config?.energy || this.config?.power_entity);
       default: return true;
@@ -3537,8 +3584,7 @@ class HearthHome extends HTMLElement {
   // save this device's choice in localStorage (like the theme); the card never writes the dashboard config
   tabPrefs() { try { return JSON.parse(localStorage.getItem('hearth-home:tabs') || '{}') || {}; } catch { return {}; } }
   hiddenTabs() {
-    // F1 is off until turned on (Settings → Menu tabs, or a hidden_tabs list without it)
-    const base = Array.isArray(this.config?.hidden_tabs) ? this.config.hidden_tabs : ['f1'], prefs = this.tabPrefs();
+    const base = Array.isArray(this.config?.hidden_tabs) ? this.config.hidden_tabs : [], prefs = this.tabPrefs();
     return Object.keys(tabNames).filter(key=>typeof prefs[key] === 'boolean' ? prefs[key] : base.includes(key));
   }
   toggleTab(key) {
@@ -3570,7 +3616,7 @@ class HearthHome extends HTMLElement {
     this.setHTML('[data-act=theme] .ml',T(this.theme === 'dark' ? 'Light theme' : 'Dark theme'));
     const tab = page === 'room' ? 'rooms' : page;
     this.shadowRoot.querySelectorAll('.nav [data-go]').forEach(button=>button.dataset.go === tab ? button.setAttribute('aria-current','page') : button.removeAttribute('aria-current'));
-    for (const section of ['home','rooms','room','climate','heating','weather','energy','security','bins','car','battery','f1','settings']) this.$(`#${section}`).hidden = section !== page;
+    for (const section of ['home','rooms','room','climate','heating','weather','energy','security','bins','car','battery','sports','settings']) this.$(`#${section}`).hidden = section !== page;
     for (const key of Object.keys(tabNames)) this.$(`.nav [data-go=${key}]`).hidden = !this.tabVisible(key);
     { const cb = this.$('.nav [data-go=car]'); if (cb) cb.textContent = this.tcfg('charge').name || 'Car'; }
     const named = rooms.filter(room=>room.id !== '__unassigned');
@@ -3605,7 +3651,7 @@ class HearthHome extends HTMLElement {
     if (page === 'bins') this.renderBins();
     if (page === 'car') this.renderCar();
     if (page === 'battery') this.renderBattery();
-    if (page === 'f1') this.renderF1();
+    if (page === 'sports') this.renderSports();
     this.applyLayout(page);
     this.versionCheck();
     if (this.playEnter) { this.playEnter = false; this.playSectionEnter(page); }
@@ -3958,7 +4004,7 @@ class HearthHome extends HTMLElement {
   f1SessionName(s) { const k = F1_SNAME[String(s || '').toLowerCase()]; return k ? T(k) : s || T('Session'); }
   // short note for the home screen: in race week and live
   f1Chip() {
-    if (!this.tabVisible('f1')) return null;
+    { const p = this.tabPrefs().f1, off = this.config?.hidden_tabs; if (!this.row(this.f1E().next) || (typeof p === 'boolean' ? p : Array.isArray(off) ? off.includes('f1') : true)) return null; }
     const E = this.f1E(), nr = this.row(E.next), lv = this.f1Live(), wk = this.row(E.week);
     if (!nr || (!lv.live && !lv.pre && wk?.state !== 'on')) return null;
     if (lv.live) return `${T('Live')} · ${this.f1SessionName(this.row(E.session)?.state)}${this.f1Track() ? ` · ${this.f1Track()[1]}` : ''}`;
@@ -3966,6 +4012,100 @@ class HearthHome extends HTMLElement {
     return `${String(nr.attrs.race_name || 'F1').replace(/ Grand Prix$/,' GP')}${nx ? ` · ${nx.st === 'now' ? T('{s} is on',{s:nx.n}) : `${nx.n} ${this.f1Until(nx.t - Date.now())}`}` : ''}`;
   }
 
+  /* ---- Sports: followed teams first, then live, next and results ---- */
+  spView() {
+    if (!this._sp) { let v = {}; try { v = JSON.parse(localStorage.getItem('hearth-sports') || '{}') || {}; } catch (e) { /* private mode */ } this._sp = {v: SP_VIEWS.some(x => x[0] === v.v) ? v.v : 'you', c: String(v.c || '')}; }
+    return this._sp;
+  }
+  spGo(v, c) {
+    this._sp = {v, c};
+    try { localStorage.setItem('hearth-sports', JSON.stringify(this._sp)); } catch (e) { /* private mode */ }
+    this.queue();
+  }
+  loadSports() {
+    const h = this._hass, live = (this._sports?.events || []).some(e => e.state === 'in');
+    if (!h || this._spBusy || (this._spAt && Date.now() - this._spAt < (this._spErr ? 6e4 : live ? 6e4 : 3e5))) return;
+    this._spBusy = true;
+    h.callWS({type:'hearth/sports'}).then(d => { this._sports = d; this._spErr = ''; }).catch(e => { this._spErr = e.message || String(e); })
+      .finally(() => { this._spBusy = false; this._spAt = Date.now(); if (this.ui.page === 'sports') this.renderSports(); });
+  }
+  loadTable(key) {
+    const m = this._spTables || (this._spTables = {}), t = m[key];
+    if (!this._hass || (t && (t.busy || Date.now() - t.at < (t.err ? 6e4 : 36e5)))) return;
+    m[key] = {...t, busy: true, at: Date.now()};
+    this._hass.callWS({type:'hearth/sports_table', key}).then(d => { m[key] = {rows: d.rows || [], at: Date.now()}; }).catch(() => { m[key] = {rows: t?.rows, err: true, at: Date.now()}; })
+      .finally(() => { if (this.ui.page === 'sports') this.renderSports(); });
+  }
+  async setTeams(raw) {
+    const list = String(raw).split(/[,;]/).map(v => v.trim()).filter(Boolean).slice(0, 20);
+    try { await this._hass.callWS({type:'hearth/set_options', options: {sports_teams: list}}); this._spAt = 0; this._sports = null; this._spTables = {}; this.toast('Saved.'); }
+    catch (e) { this.toast(e.message || String(e)); }
+    this.renderSports();
+  }
+  spWhen(iso) {
+    const t = Date.parse(iso), tz = this._hass?.config?.time_zone, key = x => new Intl.DateTimeFormat('en-CA', {timeZone: tz}).format(x);
+    const gap = Math.round((Date.parse(key(t)) - Date.parse(key(Date.now()))) / 864e5);
+    const day = gap === 0 ? 'Today' : gap === 1 ? 'Tomorrow' : gap === -1 ? 'Yesterday' : new Intl.DateTimeFormat(loc(), {weekday:'short', day:'numeric', month:'short', timeZone: tz}).format(t);
+    return {day, time: this.time(t), gap};
+  }
+  spMatch(e) {
+    const w = this.spWhen(e.start), live = e.state === 'in', logo = s => /^https:\/\//.test(s.logo || '') ? `<img src="${escapeHTML(s.logo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<i>${escapeHTML((s.name || '?').slice(0, 1))}</i>`;
+    const top = live ? '<span class="sp-live"><i></i>Live</span>' : e.state === 'post' ? `<span>${escapeHTML(w.day)}</span>` : `<span><b>${escapeHTML(w.day)}</b> ${escapeHTML(w.time)}</span>`;
+    const side = s => `<div class="sp-side${e.state === 'post' && !s.winner && e.sides.some(x => x.winner) ? ' lost' : ''}">${logo(s)}<b>${escapeHTML(s.name)}${s.mine ? '<em aria-label="Team you follow">★</em>' : ''}</b><strong>${escapeHTML(s.score || '')}</strong></div>`;
+    const foot = [e.detail, e.note, e.venue].filter((x, i, a) => x && a.indexOf(x) === i);
+    return `<article class="sp-m${live ? ' on' : ''}${e.mine ? ' mine' : ''}"><header><span class="sp-c">${escapeHTML(e.comp)}</span>${top}</header>${e.sides.map(side).join('')}${foot.length ? `<footer>${foot.map(x => `<span>${escapeHTML(x)}</span>`).join('')}</footer>` : ''}</article>`;
+  }
+  spGroups(list, limit = 12) {
+    const block = (title, rows, n) => rows.length ? `<section class="sp-g"><h2>${title}</h2><div class="sp-list">${rows.slice(0, n).map(e => this.spMatch(e)).join('')}</div>${rows.length > n ? `<p class="note-line">${rows.length - n} more not shown.</p>` : ''}</section>` : '';
+    return block('Live now', list.filter(e => e.state === 'in'), 20) + block('Coming up', list.filter(e => e.state === 'pre'), limit) + block('Results', list.filter(e => e.state === 'post'), limit);
+  }
+  spTable(key, title) {
+    this.loadTable(key);
+    const t = (this._spTables || {})[key] || {}, rows = t.rows;
+    if (!rows?.length) return `<section class="sp-g"><h2>${escapeHTML(title)}</h2><p class="empty">${t.err ? 'The table did not load. Trying again in a minute.' : rows ? 'No table yet.' : 'Loading…'}</p></section>`;
+    const drawn = rows.some(r => r.drawn && r.drawn !== '0');
+    return `<section class="sp-g"><h2>${escapeHTML(title)}</h2><div class="sp-tw"><table class="sp-t"><thead><tr><th>#</th><th>Team</th><th>P</th><th>W</th>${drawn ? '<th>D</th>' : ''}<th>L</th><th>${key === 'afl' ? '%' : 'GD'}</th><th>Pts</th></tr></thead><tbody>
+      ${rows.slice(0, 40).map((r, i) => `<tr${r.mine ? ' class="mine"' : ''}${r.zone ? ` title="${escapeHTML(r.zone)}"` : ''}><td>${escapeHTML(r.rank || String(i + 1))}</td><td>${/^https:\/\//.test(r.logo || '') ? `<img src="${escapeHTML(r.logo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}${escapeHTML(r.name)}</td><td>${escapeHTML(r.played)}</td><td>${escapeHTML(r.won)}</td>${drawn ? `<td>${escapeHTML(r.drawn)}</td>` : ''}<td>${escapeHTML(r.lost)}</td><td>${escapeHTML(r.diff)}</td><td><b>${escapeHTML(r.points)}</b></td></tr>`).join('')}</tbody></table></div></section>`;
+  }
+  spRace(r) {
+    if (!r) return '<p class="empty">No race weekend found.</p>';
+    const rows = r.sessions.map(x => { const w = this.spWhen(x.start), past = Date.parse(x.start) < Date.now() && x.state !== 'in'; return `<div class="sp-side${past ? ' lost' : ''}"><b>${escapeHTML({Qual:'Qualifying',SS:'Sprint qualifying',SR:'Sprint'}[x.name] || x.name)}</b><strong>${x.state === 'in' ? 'Live' : `${escapeHTML(w.day)} ${escapeHTML(w.time)}`}</strong></div>`; }).join('');
+    return `<section class="sp-g"><h2>${r.done ? 'Last race' : 'Next race'}</h2><div class="sp-list"><article class="sp-m"><header><span class="sp-c">Formula 1</span></header><h3>${escapeHTML(r.name)}</h3>${rows}</article></div></section>`;
+  }
+  /* What to watch: live and followed teams first, then finals and derbies the feed marks, soonest first. */
+  spPicks(ev) {
+    const now = Date.now(), soon = ev.filter(e => e.state === 'in' || (e.state === 'pre' && Date.parse(e.start) - now < 7 * 864e5));
+    const val = e => (e.mine ? 50 : 0) + (e.state === 'in' ? 30 : 0) + (/\bfinal|semi|derby|\btest\b|knockout/i.test(e.note || '') ? 15 : 0) + (e.key === 'ucl' ? 10 : e.key === 'epl' ? 4 : 0) - Math.max(Date.parse(e.start) - now, 0) / 864e5 * 3;
+    return [...soon].sort((a, b) => val(b) - val(a)).slice(0, 4);
+  }
+  renderSports() {
+    this.loadSports();
+    const sp = this.spView(), d = this._sports, race = !!this.row(this.f1E().next), f1 = sp.v === 'f1' && race;
+    this.setHTML('.sp-views', SP_VIEWS.map(([k, l]) => `<button type="button" data-act="sp-view" data-v="${k}" aria-pressed="${sp.v === k}">${l}</button>`).join(''));
+    this.$('#f1-wrap').hidden = !f1; this.$('#sports-body').hidden = f1;
+    if (f1) { this.renderF1(); return; }
+    if (!d) { this.setHTML('#sports-body', `<p class="empty">${this._spErr ? `Scores did not load: ${escapeHTML(this._spErr)}` : 'Loading scores…'}</p>`); return; }
+    const all = d.events || [], of = k => all.filter(e => e.sport === k);
+    let body = '';
+    if (sp.v === 'you') {
+      const picks = this.spPicks(all), ids = new Set(picks.map(e => e.id)), mine = all.filter(e => e.mine && !ids.has(e.id));
+      body = (picks.length ? `<section class="sp-g"><h2>Worth watching</h2><div class="sp-list">${picks.map(e => this.spMatch(e)).join('')}</div></section>` : '')
+        + (mine.length ? `<section class="sp-g"><h2>Your teams</h2><div class="sp-list">${mine.slice(0, 8).map(e => this.spMatch(e)).join('')}</div></section>` : '')
+        + (all.some(e => e.mine) ? '' : `<p class="empty">No match for ${escapeHTML((d.teams || []).join(' or '))} in the next few days.</p>`)
+        + (d.race && !d.race.done && Date.parse(d.race.start) - Date.now() < 14 * 864e5 ? this.spRace(d.race) : '')
+        + `<section class="sp-g"><h2>Teams you follow</h2><label class="sp-f">Separate names with commas. Countries include their women’s and youth sides.<input class="sp-teams" value="${escapeHTML((d.teams || []).join(', '))}"></label></section>`;
+    } else if (sp.v === 'football') {
+      const cs = (d.comps || []).filter(c => c.sport === 'football'), cur = cs.find(c => c.key === sp.c);
+      body = `<div class="sp-sub" role="group" aria-label="Competition">${[{key:'', name:'All'}, ...cs].map(c => `<button type="button" data-act="sp-view" data-v="football" data-c="${c.key}" aria-pressed="${(cur?.key || '') === c.key}">${escapeHTML(c.name)}</button>`).join('')}</div>`
+        + (this.spGroups(cur ? of('football').filter(e => e.key === cur.key) : of('football')) || '<p class="empty">No matches in the next few days.</p>') + (cur ? this.spTable(cur.key, `${cur.name} table`) : '');
+    } else if (sp.v === 'f1') body = this.spRace(d.race);
+    else {
+      body = this.spGroups(of(sp.v)) || `<p class="empty">${sp.v === 'cricket' ? `Nothing on for ${escapeHTML((d.teams || []).join(' or '))} right now.` : 'No matches listed right now.'}</p>`;
+      if (sp.v === 'afl') body += this.spTable('afl', 'AFL ladder');
+    }
+    const at = Date.parse(d.at), foot = `<p class="sp-foot">Scores from ESPN${at ? ` · updated ${escapeHTML(this.time(at))}` : ''}${(d.failed || []).length ? ` · not answering: ${escapeHTML(d.failed.join(', '))}` : ''}</p>`;
+    this.setHTML('#sports-body', body + foot);
+  }
   renderF1() {
     const E = this.f1E(), nr = this.row(E.next), A = nr?.attrs || {}, S = this.f1Sessions(A), lv = this.f1Live(), spoil = this.row(E.nospoil)?.state === 'on';
     const num = x => { const v = parseFloat(x); return Number.isNaN(v) ? null : v; };
@@ -4373,7 +4513,7 @@ class HearthHome extends HTMLElement {
     const hidden = this.hiddenTabs();
     const toggles = Object.entries(tabNames).map(([key,name])=>{
       const avail = this.tabAvailable(key), on = avail && !hidden.includes(key);
-      return `<div class="f1-row${on ? '' : ' done'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="${glyphs[{rooms:'rooms',climate:'thermo',heating:'fire',weather:'weather',energy:'bolt',security:'shield',bins:'bin',car:'car',battery:'batt',f1:'flag'}[key]]}"/></svg><div><b>${escapeHTML(T(name))}</b><small>${T(avail ? (on ? 'shown in the menu' : 'hidden') : 'no data in Home Assistant')}</small></div>
+      return `<div class="f1-row${on ? '' : ' done'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="${glyphs[{rooms:'rooms',climate:'thermo',heating:'fire',weather:'weather',energy:'bolt',security:'shield',bins:'bin',car:'car',battery:'batt',sports:'trophy'}[key]]}"/></svg><div><b>${escapeHTML(T(name))}</b><small>${T(avail ? (on ? 'shown in the menu' : 'hidden') : 'no data in Home Assistant')}</small></div>
         <button class="toggle" data-act="tab-toggle" data-tab="${key}" aria-pressed="${on}" aria-label="${T(on ? 'Hide the {n} tab' : 'Show the {n} tab',{n:escapeHTML(T(name))})}" ${!avail ? 'disabled' : ''}>${icon('power')}</button></div>`;
     }).join('');
     const tabs = `<article class="tile wide-tile"><span class="label">${icon('rooms')}${T('Menu tabs')}</span><div class="card-body"><p class="note-line">${T('Choose which tabs are shown on this device. The browser remembers the choice, like the theme. To set it for every device, use <code>hidden_tabs</code> in the card configuration. Home and Settings are always shown.')}</p><div class="tab-toggles">${toggles}</div></div></article>`;
@@ -4462,6 +4602,7 @@ class HearthHome extends HTMLElement {
     if (act && act.startsWith('pr-')) { void this.priceRulesAct(act, button); return; }
     if (act && act.startsWith('gd-')) { void this.guardAct(act, button); return; }
     if (act === 'evt-start' || act === 'evt-stop') { void this.evTimer(act === 'evt-start' ? 'start' : 'stop'); return; }
+    if (act === 'sp-view') { this.spGo(button.dataset.v, button.dataset.c || ''); return; }
     if (act === 'care-ask') { void this.careAsk_(button.dataset.pack, !!((this._careAI || {})[button.dataset.pack] || {}).text); return; }
     if (act === 'setup') { this.openSetup(); return; }
     if (act === 'menu') { this.toggleMenu(); return; }

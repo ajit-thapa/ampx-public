@@ -323,3 +323,57 @@ async def test_battery_shows_the_whole_and_each_named_pack(hass: HomeAssistant):
     assert b["left"] == pytest.approx(sum(p["left"] for p in b["packs"]), abs=0.2)
     hass.states.async_set(HOME["battery_soc"], "unavailable")
     assert brain.charge_outlook.battery() is None
+
+
+# ---- plan against what happened ----
+
+
+def test_expected_follows_how_much_of_the_grid_charge_was_done():
+    pred = {"sun": 70.0, "plan": 100.0, "kwh": 10.0, "packs_sun": [65.0, 78.0], "packs_plan": [99.0, 100.0]}
+    assert co.expected(pred, 0.0)["soc"] == 70.0
+    assert co.expected(pred, 5.0) == {"soc": 85.0, "packs": [82.0, 89.0], "followed": 0.5}
+    assert co.expected(pred, 14.0)["soc"] == 100.0
+    assert co.expected({**pred, "kwh": 0.0, "plan": 70.0}, 3.0)["followed"] is None
+
+
+def test_score_needs_enough_days_before_it_judges():
+    day = lambda miss: {"expected": 90.0, "actual": 90.0 + miss}
+    assert co.score([])["verdict"] == "learning" and co.score([day(1)] * 4)["verdict"] == "learning"
+    good = co.score([day(-3), day(3), day(2), day(-2), day(4)])
+    assert (good["verdict"], good["good"], good["miss"]) == ("good", 5, 2.8)
+    assert co.score([day(-15)] * 6)["verdict"] == "poor" and co.score([day(-8)] * 6)["bias"] == -8.0
+
+
+async def test_day_is_recorded_even_with_messages_off(hass: HomeAssistant):
+    brain, calls = await _brain(hass, soc="40", forecast="25", made="3")
+    brain.ui["alerts"] = {"hide": ["Battery full outlook"]}
+    c = brain.charge_outlook
+    c.past = []
+    await _flows(brain)
+    c.review(_at(9, 35))
+    pred = c.day["pred"]
+    assert pred["kwh"] > 0 and pred["plan"] > pred["sun"]
+    assert c.report()["waiting"] is True
+    await _flows(brain, grid=6.0, batt=5.0)
+    for h, m in ((11, 0), (11, 5), (11, 10), (11, 15)):
+        c.review(_at(h, m))
+    assert c.day["grid"] == pytest.approx(5.0 * (0.25 + 3 / 12), abs=0.05)  # a long gap counts as 15 minutes at most
+    hass.states.async_set(HOME["battery_soc"], "88")
+    assert c.review(_at(17, 2)) is True
+    assert c.review(_at(17, 7)) is False
+    row = c.report()["rows"][0]
+    assert row["actual"] == 88.0 and pred["sun"] <= row["expected"] <= pred["plan"] and 0 < row["followed"] < 1
+    kept = c.dump()
+    c.past = []
+    c.load(kept)
+    assert len(c.past) == 1 and not calls
+
+
+async def test_missed_moment_is_not_scored(hass: HomeAssistant):
+    brain, _ = await _brain(hass)
+    c = brain.charge_outlook
+    c.past = []
+    c.review(_at(9, 35))
+    assert c.review(_at(19)) is False and c.past == []
+    c.load({"d": "2026-01-01", "morning": True})  # the shape saved before 0.102
+    assert c.day["morning"] is True
