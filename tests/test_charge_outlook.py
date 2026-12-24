@@ -246,3 +246,67 @@ async def test_status_is_plain_data_for_the_panel(hass: HomeAssistant):
     st = brain.charge_outlook.status()
     json.dumps(st)
     assert st["text"] and st["ready"][11:16] == "17:00" and hass.states.get("sensor.hearth_charge_plan") is not None
+
+
+# ---- packs with their own inverter: 30 kWh host, 20 kWh follower, 9.3 kW together ----
+
+
+def test_share_halves_the_rate_once_the_small_pack_is_full():
+    assert co.share(9.3, [30.0, 20.0], 4.65) == pytest.approx([4.65, 4.65])
+    assert co.share(9.3, [30.0, 0.0], 4.65) == pytest.approx([4.65, 0.0])
+    assert co.share(6.0, [30.0, 1.0], 4.65) == pytest.approx([4.65, 1.0])
+
+
+def _two(host, follower, **kw):
+    return dict(soc=(30 * host + 20 * follower) / 50, max_kw=9.3, packs=((30.0, host), (20.0, follower)), **kw)
+
+
+def test_follower_fills_first_and_the_host_sets_the_pace():
+    one = _plan(soc=20.0, max_kw=9.3, pv_day=30.0, kw_max=9.3)
+    two = _plan(kw_max=9.3, **_two(20.0, 20.0, pv_day=30.0))
+    host, follower = two["pack_full"]
+    assert follower and (host is None or follower < host)
+    assert two["at_ready"] <= one["at_ready"]
+
+
+def test_equal_total_starts_no_later_when_the_host_lags():
+    even, lag = _plan(kw_max=9.3, **_two(48.0, 48.0, pv_day=20.0)), _plan(kw_max=9.3, **_two(38.0, 63.0, pv_day=20.0))
+    assert lag["start"] <= even["start"] and lag["kw"] >= even["kw"]
+
+
+def test_with_level_adds_equal_energy_to_each_pack():
+    i = co.with_level(_inputs(**_two(50.0, 50.0)), 90.0)
+    assert i.packs[1][1] == pytest.approx(100.0) and i.packs[0][1] == pytest.approx(83.33, abs=0.1)
+
+
+async def test_pack_sensors_are_found_by_name_and_checked(hass: HomeAssistant):
+    brain, _ = await _brain(hass, soc="50", battery_packs=[30.0, 20.0], battery_max_kw=9.3)
+    c = brain.charge_outlook
+    assert [p["measured"] for p in c.packs(50.0, 50.0)] == [False, False]
+    pct = {"unit_of_measurement": "%"}
+    hass.states.async_set("sensor.neovolt_host_battery_soc", "44", pct)
+    hass.states.async_set("sensor.neovolt_follower_battery_soc", "59", pct)
+    hass.states.async_set("sensor.neovolt_host_min_soc", "10", pct)
+    assert [(p["name"], p["soc"]) for p in c.packs(50.0, 50.0)] == [("Host", 44.0), ("Follower", 59.0)]
+    hass.states.async_set("sensor.neovolt_host_battery_soc", "5", pct)
+    assert c.packs(50.0, 50.0)[0]["measured"] is False  # disagrees with the battery's own level
+    st = c.status()
+    assert len(st["packs"]) == 2 and "pack_full" not in (st["charge"] or {})
+    assert (await _brain_single(brain)) == []
+
+
+async def _brain_single(brain):
+    brain.opts["battery_packs"] = []
+    return brain.charge_outlook.packs(50.0, 50.0)
+
+
+def test_pack_options_are_validated():
+    import voluptuous as vol
+
+    from custom_components.hearth.websocket import CONTROL_OPTIONS
+    ok = CONTROL_OPTIONS["battery_packs"]
+    assert ok([30, "20"]) == [30.0, 20.0] and ok([]) == []
+    with pytest.raises(vol.Invalid):
+        ok([-1])
+    with pytest.raises(vol.Invalid):
+        CONTROL_OPTIONS["battery_pack_soc"](["<img>"])

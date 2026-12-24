@@ -141,3 +141,24 @@ test("Battery tab: the outlook card shows the target time, the grid charge and e
   assert.equal(el.outlookCard(), "");
   w.close();
 });
+
+test("Battery tab: packs show their own level, and the setup fields save as numbers", async () => {
+  const calls = [];
+  const { w, el } = await mount(calls);
+  const outlook = { soc: 50, sun_only: 80, at_ready: 96, solar_pace: 1, ready: "2026-12-25T17:00+11:00", text: "x", levels: [], charge: null,
+    packs: [{ name: "Host", kwh: 30, soc: 44, measured: true, full_at: "2026-12-25T16:45+11:00" }, { name: "Follower", kwh: 20, soc: 59, measured: true, full_at: null }] };
+  el._hearthData = { care: { packs: [pack()], profiles: PROFILES }, outlook, options: { battery_packs: [30, 20], battery_max_kw: 9.3 } };
+  el.ui.page = "battery"; el.signatures = {}; el.queue();
+  await new Promise((r) => setTimeout(r, 40));
+  const card = el.shadowRoot.querySelector("#battery-body .outlook");
+  assert.match(card.textContent, /Host · 30 kWh/);
+  assert.match(card.textContent, /44% · full 16:45/);
+  assert.equal(card.querySelector("[data-k=battery_packs]").value, "30, 20");
+  const sent = [];
+  el._hass.callWS = async (m) => { sent.push(m); return el._hearthData; };
+  await el.setOutlook("battery_packs", "30, 20");
+  await el.setOutlook("battery_max_kw", "9.3");
+  await el.setOutlook("battery_max_kw", "abc");
+  assert.deepEqual(JSON.parse(JSON.stringify(sent.filter((m) => m.type === "hearth/set_options").map((m) => m.options))), [{ battery_packs: [30, 20] }, { battery_max_kw: 9.3 }]);
+  w.close();
+});

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import logging
 import math
+import re
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -18,6 +19,8 @@ from . import charge_outlook as co
 from . import tariff
 from .const import (
     CONF_BATT_MAX_KW,
+    CONF_BATT_PACK_SOC,
+    CONF_BATT_PACKS,
     CONF_CYCLE_COST,
     CONF_EXPORT_FLOOR,
     CONF_EXPORT_KW,
@@ -33,6 +36,9 @@ _LOGGER = logging.getLogger(__name__)
 EVERY = timedelta(minutes=5)
 TITLE = "Hearth energy"
 HIDE = "Battery full outlook"  # its name in the panel's list of alerts to hide
+SOC_NAME = re.compile(r"soc|state_of_charge|battery_level", re.IGNORECASE)
+NOT_SOC = re.compile(r"min|max|target|limit|cut.?off|reserve|forecast|combined|health", re.IGNORECASE)
+PACK_NAMES = (re.compile(r"host|master", re.IGNORECASE), re.compile(r"follower|slave", re.IGNORECASE))
 ARM_BELOW = 95.0  # "full" is news only after the battery was below this today
 
 
@@ -73,6 +79,39 @@ class ChargeOutlook(Feature):
             out.append(local.hour + local.minute / 60 if local else default)
         return (out[0], out[1]) if out[1] > out[0] else (6.0, 18.0)
 
+    # ---- packs with their own inverter ------------------------------------------------------------------
+    def _pack_sensors(self, count: int) -> list[str]:
+        """The packs' charge sensors: the chosen ones, or a host and follower pair recognised by name."""
+        chosen = [e for e in (self.brain.opts.get(CONF_BATT_PACK_SOC) or []) if e]
+        if chosen:
+            return chosen if len(chosen) == count else []
+        if count != 2:
+            return []
+        found: list[list[str]] = [[], []]
+        for st in self.hass.states.async_all("sensor"):
+            if st.attributes.get("unit_of_measurement") != "%" or not SOC_NAME.search(st.entity_id) or NOT_SOC.search(st.entity_id):
+                continue
+            for n, name in enumerate(PACK_NAMES):
+                if name.search(st.entity_id):
+                    found[n].append(st.entity_id)
+        return [found[0][0], found[1][0]] if len(found[0]) == len(found[1]) == 1 else []
+
+    def packs(self, soc: float, cap_kwh: float) -> list[dict[str, Any]]:
+        """Each pack's size and level, scaled to the battery's total size. Empty for a single battery."""
+        sizes = [float(k) for k in self.brain.opts.get(CONF_BATT_PACKS) or [] if float(k) > 0]
+        if len(sizes) < 2:
+            return []
+        scale = cap_kwh / sum(sizes)
+        ids = self._pack_sensors(len(sizes))
+        levels = [self.brain.care._num(e) for e in ids]
+        known = bool(ids) and all(v is not None and 0 <= v <= 100 for v in levels)
+        if known:  # sensors that disagree with the battery's own level are the wrong sensors
+            total = sum(v * k for v, k in zip(levels, sizes, strict=True)) / sum(sizes)
+            known = abs(total - soc) <= 12
+        names = ["Host", "Follower"] if len(sizes) == 2 else [f"Pack {n + 1}" for n in range(len(sizes))]
+        return [{"name": names[n], "kwh": round(k * scale, 2), "soc": levels[n] if known else soc, "measured": known}
+                for n, k in enumerate(sizes)]
+
     # ---- the outlook ------------------------------------------------------------------------------------
     def outlook(self, now: datetime | None = None) -> dict[str, Any] | None:
         """Today's expected peak, the top-up verdict and tonight's safe export. None without a level or a forecast."""
@@ -86,8 +125,9 @@ class ChargeOutlook(Feature):
         rise, sets = self._sun(now)
         ev_kw = brain.live_flows().get("ev") or 0.0
         snap = brain.snapshot or {}
+        packs = self.packs(soc, spec.capacity_kwh)
         i = co.Inputs(
-            soc=soc, cap_kwh=spec.capacity_kwh, reserve=spec.reserve_pct, max_kw=float(o.get(CONF_BATT_MAX_KW) or 10),
+            packs=tuple((k["kwh"], k["soc"]) for k in packs), soc=soc, cap_kwh=spec.capacity_kwh, reserve=spec.reserve_pct, max_kw=float(o.get(CONF_BATT_MAX_KW) or 10),
             pv_day=pv, profile=profile, sunrise=rise, sunset=sets, pv_made=energy._num(CONF_ST_DAY_PV),
             ev_kw=ev_kw if ev_kw > 0.5 else 0.0, ev_kwh=float(snap.get("ev_room") or 0.0), efficiency=spec.efficiency,
         )
@@ -134,7 +174,10 @@ class ChargeOutlook(Feature):
             if charge:
                 charge["cost"] = round(charge["kwh"] * plan.shoulder / 100, 2)
         kwh = max(min(spare, sell_kwh) if tou else spare, 0.0)
-        return {**p, "soc": soc, "pv": pv, "topup": top, "charge": charge, "ready": ready if tou else None,
+        full_by = (charge or p).get("pack_full") or []
+        for k, when in zip(packs, full_by, strict=False):
+            k["full_at"] = when
+        return {**p, "packs": packs, "soc": soc, "pv": pv, "topup": top, "charge": charge, "ready": ready if tou else None,
                 "at_ready": round(co.level_at(p, ready), 1), "sun_stop": co.stop_level(i, now, ready, p["pace"] * co.SUN_TRUST) if tou else None,
                 "window": f"{s0:02d}:00 and {s1:02d}:00",
                 "export": {"kwh": round(kwh, 1), "floor": max(floor, co.level_at(p, eve) - kwh / half / cap * 100),
@@ -159,7 +202,8 @@ class ChargeOutlook(Feature):
         return {
             "soc": round(o["soc"], 1), "peak": o["peak"], "full_at": iso(o["full_at"]), "ready": iso(o["ready"]),
             "at_ready": c["at_ready"] if c and c["do"] else o["at_ready"], "sun_only": o["at_ready"], "solar_pace": o["pace"], "text": text,
-            "charge": {**c, "ready": iso(c["ready"]), "start": iso(c["start"]), "end": iso(c["end"])} if c else None,
+            "packs": [{**k, "full_at": iso(k.get("full_at"))} for k in o["packs"]],
+            "charge": {**{k: v for k, v in c.items() if k != "pack_full"}, "ready": iso(c["ready"]), "start": iso(c["start"]), "end": iso(c["end"])} if c else None,
             "levels": [[iso(t), round(v, 1)] for t, v in o["levels"][::2]], "export_kwh": o["export"]["kwh"],
         }
 

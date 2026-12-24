@@ -36,6 +36,43 @@ class Inputs:
     ev_kw: float = 0.0  # the car, only while it is charging
     ev_kwh: float = 0.0
     efficiency: float = 0.9  # round trip
+    packs: tuple[tuple[float, float], ...] = ()  # (kWh, %) of each pack with its own inverter; they share ``max_kw`` equally
+
+
+def share(energy: float, room: list[float], lim: float) -> list[float]:
+    """Split ``energy`` over packs: equal shares, each at most ``lim`` and its own room; what one can't take the
+    others get, up to their limit. So once the small pack is full only the other inverters still charge."""
+    out, left = [0.0] * len(room), max(energy, 0.0)
+    for _ in room:
+        free = [k for k, r in enumerate(room) if min(r, lim) - out[k] > 1e-9]
+        if not free or left <= 1e-9:
+            break
+        part = left / len(free)
+        for k in free:
+            add = min(part, min(room[k], lim) - out[k])
+            out[k] += add
+            left -= add
+    return out
+
+
+def _packs(i: Inputs) -> tuple[list[float], list[float]]:
+    """Capacity and stored kWh of each pack (one pack when none are given)."""
+    if len(i.packs) < 2:
+        return [i.cap_kwh], [i.soc / 100 * i.cap_kwh]
+    return [c for c, _ in i.packs], [c * s / 100 for c, s in i.packs]
+
+
+def with_level(i: Inputs, soc: float) -> Inputs:
+    """The same battery at ``soc`` % overall, moved there the way it charges: equal energy into each pack."""
+    if len(i.packs) < 2:
+        return replace(i, soc=soc)
+    caps, have = _packs(i)
+    move = soc / 100 * sum(caps) - sum(have)
+    if move >= 0:
+        have = [h + d for h, d in zip(have, share(move, [c - h for c, h in zip(caps, have)], math.inf), strict=True)]
+    else:
+        have = [h - d for h, d in zip(have, share(-move, have, math.inf), strict=True)]
+    return replace(i, soc=soc, packs=tuple((c, h / c * 100) for c, h in zip(caps, have, strict=True)))
 
 
 def _hour(t: datetime) -> float:
@@ -75,7 +112,9 @@ def project(i: Inputs, now: datetime, *, speed: float | None = None, grid: Grid 
     half = math.sqrt(min(max(i.efficiency, 0.5), 1.0))
     speed = pace(i.pv_made, i.pv_day, _hour(now), i.sunrise, i.sunset) if speed is None else speed
     bought, bought_end = 0.0, None
-    stored, floor = i.soc / 100 * i.cap_kwh, i.reserve / 100 * i.cap_kwh
+    caps, have = _packs(i)
+    lows = [c * i.reserve / 100 for c in caps]
+    fulls: list[datetime | None] = [now if h >= c * FULL / 100 else None for c, h in zip(caps, have, strict=True)]
     ev_left = i.ev_kwh
     peak, peak_at, full_at = i.soc, now, now if i.soc >= FULL else None
     levels = [(now, i.soc)]
@@ -84,29 +123,35 @@ def project(i: Inputs, now: datetime, *, speed: float | None = None, grid: Grid 
         # steps end on the quarter hour, so a charge never runs past the end of the cheap window
         nxt = t.replace(minute=t.minute // 15 * 15, second=0, microsecond=0) + STEP
         dt = (nxt - t).total_seconds() / 3600
-        a, b, lim = _hour(t), min(_hour(t) + dt, 24.0), i.max_kw * dt
+        a, b, lim = _hour(t), min(_hour(t) + dt, 24.0), i.max_kw / len(caps) * dt
         pv = i.pv_day * speed * (sun_share(b, i.sunrise, i.sunset) - sun_share(a, i.sunrise, i.sunset))
         ev = min(i.ev_kw * dt, ev_left)
         ev_left -= ev
         net = pv - i.profile[t.hour] * dt - ev
-        if grid and grid.start <= t < grid.end and stored < grid.level / 100 * i.cap_kwh - 0.01:
-            into = min(max(grid.kw * dt, net), lim)  # the inverter holds this rate; sun counts towards it
-            into = min(into, max((grid.level / 100 * i.cap_kwh - stored) / half, net, 0.0))
-            bought += max(into - net, 0.0)
-            stored, bought_end = min(stored + into * half, i.cap_kwh), nxt
-        elif net >= 0:
-            stored = min(stored + min(net, lim) * half, i.cap_kwh)
-        elif stored > floor:
-            stored = max(stored - min(-net, lim) / half, floor)
+        stored, want = sum(have), max(net, 0.0)
+        target = grid.level / 100 * sum(caps) if grid and grid.start <= t < grid.end else 0.0
+        forced = grid is not None and stored < target - 0.01
+        if grid and forced:  # the inverters hold this rate; sun counts towards it
+            want = max(min(grid.kw * dt, (target - stored) / half), want)
+        if net >= 0 or forced:
+            into = share(want, [(c - h) / half for c, h in zip(caps, have, strict=True)], lim)
+            have = [h + d * half for h, d in zip(have, into, strict=True)]
+            if forced and sum(into) > net + 1e-6:
+                bought += sum(into) - max(net, 0.0)
+                bought_end = nxt
+        else:
+            out = share(-net, [max(h - low, 0.0) * half for h, low in zip(have, lows, strict=True)], lim)
+            have = [h - d / half for h, d in zip(have, out, strict=True)]
         t = nxt
-        soc = stored / i.cap_kwh * 100
+        fulls = [f or (t if h >= c * FULL / 100 else None) for f, c, h in zip(fulls, caps, have, strict=True)]
+        soc = sum(have) / sum(caps) * 100
         levels.append((t, soc))
         if soc > peak + 0.05:
             peak, peak_at = soc, t
         if full_at is None and soc >= FULL:
             full_at = t
     return {"peak": round(peak, 1), "peak_at": peak_at, "full_at": full_at, "pace": round(speed, 2), "levels": levels,
-            "grid_kwh": round(bought, 1), "grid_end": bought_end}
+            "grid_kwh": round(bought, 1), "grid_end": bought_end, "pack_full": fulls}
 
 
 def level_at(p: dict[str, Any], when: datetime) -> float:
@@ -141,7 +186,7 @@ def stop_level(i: Inputs, at: datetime, ready: datetime, speed: float, goal: flo
     lo, hi = i.reserve, goal
     for _ in range(12):
         mid = (lo + hi) / 2
-        if level_at(project(replace(sun, soc=mid), at, speed=speed), ready) >= min(goal, FULL):
+        if level_at(project(with_level(sun, mid), at, speed=speed), ready) >= min(goal, FULL):
             hi = mid
         else:
             lo = mid
@@ -164,7 +209,7 @@ def charge_plan(i: Inputs, now: datetime, opens: datetime, closes: datetime, rea
     out = {"do": False, "stop": stop, "kwh": 0.0, "kw": kw, "ready": ready, "start": None, "end": None, "short": False}
     alone = project(i, now, speed=speed)
     if level_at(alone, closes) >= stop - 1:
-        return {**out, "at_ready": round(level_at(alone, ready), 1)}
+        return {**out, "at_ready": round(level_at(alone, ready), 1), "pack_full": alone["pack_full"]}
     full = lambda power: level_at(project(i, now, speed=speed, grid=Grid(first, closes, power, stop)), closes) >= stop - 0.5
     top = max(kw, min(kw_max or kw, i.max_kw))
     while kw < top and not full(kw):
@@ -177,9 +222,9 @@ def charge_plan(i: Inputs, now: datetime, opens: datetime, closes: datetime, rea
     p = project(i, now, speed=speed, grid=Grid(start, closes, kw, stop))
     got = level_at(p, closes)
     if p["grid_kwh"] < MIN_KWH:
-        return {**out, "at_ready": round(level_at(alone, ready), 1)}
+        return {**out, "at_ready": round(level_at(alone, ready), 1), "pack_full": alone["pack_full"]}
     return {**out, "do": True, "start": start, "end": p["grid_end"] or closes, "kwh": p["grid_kwh"],
-            "at_ready": round(level_at(p, ready), 1), "short": got < stop - 1,
+            "at_ready": round(level_at(p, ready), 1), "short": got < stop - 1, "pack_full": p["pack_full"],
             "minutes": round(((p["grid_end"] or closes) - start).total_seconds() / 60)}
 
 

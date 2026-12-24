@@ -1,5 +1,11 @@
 # Hearth — changelog
 
+## 0.99.0
+
+- New: the charge plan models batteries split into packs with their own inverter (for example 30 kWh host and 20 kWh follower). When the small pack is full, only the other inverter still charges, so the plan starts earlier or charges harder.
+- New: the "Full by" card shows each pack's level and when it fills. Host and follower charge sensors are found by name, or can be set.
+- New: Battery setup on that card: total charge rate, usual grid charge power, pack sizes and pack sensors.
+
 ## 0.98.0
 
 - New: Charge plan. Hearth works out the grid charge needed to be full when the evening feed-in window opens: time needed, latest safe start, charge power, cost, and the level to stop at so the afternoon sun still has room.
