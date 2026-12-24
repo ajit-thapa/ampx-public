@@ -94,6 +94,8 @@ const HEARTH_CSS = `
 .ax-wl{display:grid;gap:6px}.ax-wi{display:flex;align-items:center;gap:6px;padding:7px 10px;border-radius:12px;background:var(--concave);box-shadow:var(--sunken-sm);font-size:12.5px}.ax-wi>label,.ax-wi>span{flex:1;display:flex;align-items:center;gap:8px;min-width:0}.ax-wi svg{width:15px;height:15px}.ax-wi button{border:0;background:var(--convex);box-shadow:var(--raised-xs);border-radius:8px;min-width:28px;height:26px;color:inherit;font:inherit;font-size:12px;cursor:pointer}.ax-wi button:disabled{opacity:.3}
 .ax-f select{font:inherit;padding:7px 9px;border-radius:10px;border:0;background:var(--concave);box-shadow:var(--sunken-sm);color:inherit}.ax-f input[type=color]{width:48px;height:30px;padding:0;border:0;background:none}
 .ax-al{position:relative}.ax-al-x{position:absolute;top:8px;right:8px;width:26px;height:26px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:17px;cursor:pointer;opacity:.6}.ax-al-x:hover{opacity:1;background:color-mix(in srgb,var(--muted) 14%,transparent)}.ax-al>div{padding-right:22px}
+.al{margin-bottom:18px;border-radius:22px;background:var(--convex);box-shadow:var(--raised-sm);padding:6px 20px;--ac:#3FA77A}.al.info{--ac:#C98A1B}.al.warn{--ac:#D2553F}.al>header{display:flex;align-items:center;gap:12px;min-height:48px}.al>header>i{width:10px;height:10px;border-radius:50%;background:var(--ac);flex:none}.al.warn>header>i{box-shadow:0 0 0 5px color-mix(in srgb,var(--ac) 20%,transparent)}.al h2{flex:1;margin:0;font-size:16px;font-weight:600;letter-spacing:-.01em}.al .ax-gear{position:static;flex:none}
+.al-row{display:flex;gap:14px;padding:14px 0;border-top:1px solid color-mix(in srgb,var(--muted) 15%,transparent);--ac:#C98A1B}.al-row.warn{--ac:#D2553F}.al-ic{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--ac) 15%,transparent);color:var(--ac)}.al-ic svg{width:19px;height:19px}.al-t{flex:1;min-width:0}.al-t b{display:block;font-size:15px;font-weight:600;line-height:1.35}.al-t p{margin:3px 0 0;font-size:13.5px;line-height:1.45}.al-t small{display:block;margin-top:4px;font-size:12.5px;color:var(--muted)}.al-go{border:0;background:transparent;color:var(--accent);font:inherit;font-size:13.5px;font-weight:600;min-height:40px;padding:0 10px 0 0;cursor:pointer}.inner .al-row .ax-al-x{position:static;flex:none;margin:-8px -10px 0 0}.al-hide{border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;min-height:40px;padding:0 8px;cursor:pointer}.al-hide:hover{color:var(--ink)}.al summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:13.5px;color:var(--muted);border-top:1px solid color-mix(in srgb,var(--muted) 15%,transparent)}#energy-intro:empty{display:none}#energy-alerts{margin-top:18px}
 .ax-al-sum{border-radius:18px;background:var(--convex);box-shadow:var(--raised-sm);padding:0}.ax-al-sum>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:13px 16px;cursor:pointer;min-width:0}.ax-al-sum>summary::-webkit-details-marker{display:none}.ax-al-sum b{font-size:14px;font-weight:600;flex:none}.ax-al-peek{flex:1;min-width:0;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ax-al-dot{width:9px;height:9px;border-radius:50%;flex:none;background:#E9A23B}.ax-al-dot.warn{background:#E26D5A;box-shadow:0 0 0 4px color-mix(in srgb,#E26D5A 20%,transparent)}.ax-al-sum[open]>summary{border-bottom:1px solid color-mix(in srgb,var(--muted) 14%,transparent)}.ax-al-sum .ax-al-list{padding:12px}.ax-al-sum .ax-al{box-shadow:none;background:var(--concave)}
 .section-head .ax-gear,.block-head .ax-gear,.ax-al-sum>summary .ax-gear{position:static;flex:none}.block-head>.count{margin-left:auto}.ax-alerts .section-head{display:flex;align-items:center;justify-content:space-between}.ax-al-list{display:grid;gap:10px}.ax-al{display:flex;gap:12px;padding:13px 15px;border-radius:18px;background:var(--convex);box-shadow:var(--raised-sm);border-left:4px solid var(--ac)}.ax-al.warn{--ac:#E26D5A}.ax-al.info{--ac:#E9A23B}.ax-al-ic{flex:none;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:color-mix(in srgb,var(--ac) 16%,transparent);color:var(--ac)}.ax-al-ic svg{width:18px;height:18px}.ax-al b{font-size:14px;font-weight:600}.ax-al p{margin:2px 0 0;font-size:12px;color:var(--muted)}.ax-al .ax-al-adv{color:var(--ink);display:flex;gap:6px;align-items:flex-start;margin-top:6px}.ax-al-adv svg{width:14px;height:14px;flex:none;margin-top:2px;color:var(--ac)}
 /* --- type scale: a touch larger than before, so the small print is readable --- */
@@ -1555,7 +1557,7 @@ class HearthHome extends HTMLElement {
     this._eview = v;
     this.markEview(v);
     const ext = this.$('#energy-ext'), own = v === 'today';
-    this.$('#energy-body').hidden = !own; this.$('#energy-intro').hidden = !own; ext.hidden = own;
+    this.$('#energy-body').hidden = !own; this.$('#energy-alerts').hidden = !own; this.$('#energy-intro').hidden = !own; ext.hidden = own;
     const fslot = this.$('#hearth-flow-slot'); if (fslot) fslot.hidden = !own;  // the live flow belongs to Today only
     if (own) return;
     if (!this._studio) {
@@ -2193,7 +2195,7 @@ class HearthHome extends HTMLElement {
   /* ---- Widget builder: hide / reorder any section on Home, Energy and the car tab, plus custom entity widgets ---- */
   layoutItems(page) {
     const root = this.$(`#${page}`); if (!root) return [];
-    const sel = {home:':scope > .section, :scope > #ax-advice, :scope .overview > *', energy:'#hearth-flow-slot, #energy-body > *', car:'#car-body .cv > *, #car-body .cv-grid3 > *'}[page];
+    const sel = {home:':scope > .section, :scope > #ax-advice, :scope .overview > *', energy:'#energy-alerts > *, #hearth-flow-slot, #energy-body > *', car:'#car-body .cv > *, #car-body .cv-grid3 > *'}[page];
     if (!sel) return [];
     const els = [...root.querySelectorAll(sel)].filter(el => !el.matches('.cv-grid3, #ax-now-fallback, .ax-custom-wrap') && !el.closest('.ax-custom-wrap'));
     return els.map(el => {
@@ -2771,7 +2773,7 @@ class HearthHome extends HTMLElement {
     const moreBlock = more ? `<details class="ax-more"><summary>${T('Forecast & history')}</summary>${more}</details>` : '';
     // Order: anything that needs you, then today (solar, plan, bill), then the detail, folded.
     const fold = (title, body) => body ? `<details class="ax-more"><summary>${T(title)}</summary>${body}</details>` : '';
-    return this.setupCard() + this.overrideNotice() + this.hearthAlerts(d) + this.block('Solar','sun',today + this.hearthSolar(d)) + this.hearthPlan(d) + this.hearthBill(d)
+    return this.setupCard() + this.overrideNotice() + this.block('Solar','sun',today + this.hearthSolar(d)) + this.hearthPlan(d) + this.hearthBill(d)
       + moreBlock + fold('Price rules and grid guard', this.hearthPriceRules() + this.hearthGuard()) + fold('What Hearth has learned', this.hearthNeeds() + this.hearthReadiness());
   }
   /* Price / battery / EV cards sit next to the energy flow (flow card side panel is turned off). */
@@ -2781,9 +2783,7 @@ class HearthHome extends HTMLElement {
     const card = slot && slot.querySelector('hearth-flow-card');
     if (!card) { if (fallback) fallback.innerHTML = html; return; }
     if (fallback) fallback.innerHTML = '';
-    let col = card.querySelector('.ax-nowcol');
-    if (!col) { col = document.createElement('div'); col.className = 'ax-nowcol'; col.slot = 'side'; card.appendChild(col); }
-    if (col.__html !== html) { col.innerHTML = html; col.__html = html; }
+    card.querySelector('.ax-nowcol')?.remove(); // the flow stands alone; battery and car have their own tabs
   }
   hearthSolar(d,compact = false) {
     const p = d.profile || {}, solar = p.solar || {}, e = d.energy || {};
@@ -2840,15 +2840,23 @@ class HearthHome extends HTMLElement {
     ].filter(Boolean).join('');
     return `<div class="ax-solar-card"><div class="ax-solar-top"><div><span class="ax-live-k">${T('Now')}</span><b class="ax-live-v">${format(Math.round(live * 100) / 100,'kW')}</b></div><span class="ax-verdict">${escapeHTML(verdict)}</span></div>${chart}<div class="ax-stats">${stats}</div></div>`;
   }
+  /* What needs you, in one card above the flow: what to do first, the reason under it, and where to do it. */
   hearthAlerts(d) {
-    let snoozed = {}; try { snoozed = JSON.parse(localStorage.getItem('hearth-alert-snooze') || '{}'); } catch (e) { snoozed = {}; }
-    const now = Date.now(), list = (d.alerts || []).filter(a => !(snoozed[a.id] > now));
-    if (!list.length) return '';
-    const glyph = id => id === 'soc_ev' ? 'car' : id === 'soc_devices' ? 'sensor' : id === 'ai_gateway' ? 'wifi' : id === 'big_load' ? 'fire' : id.startsWith('grid') ? 'power' : 'bolt';
-    const card = a => `<article class="ax-al ${a.level}"><span class="ax-al-ic">${icon(glyph(a.id))}</span><div><b>${escapeHTML(a.title)}</b><p>${escapeHTML(a.text)}</p><p class="ax-al-adv">${icon('spark')}${escapeHTML(a.advice)}</p></div><button class="ax-al-x" data-act="snooze" data-id="${escapeHTML(a.id)}" aria-label="Hide for 4 hours" title="Hide for 4 hours">×</button></article>`;
+    const now = Date.now(), hid = this.snoozed(), o = d.outlook || {}, c = o.charge;
+    const all = [...(d.alerts || [])];
+    if (c?.do && now >= Date.parse(c.start) - 15 * 6e4 && now < Date.parse(c.end)) all.push({id:'charge_plan', level:'info', title:'Grid charge planned now', advice:o.text, text:''});
+    const list = all.filter(a => !(hid[a.id] > now)).sort((a, b) => (a.level === 'warn' ? 0 : 1) - (b.level === 'warn' ? 0 : 1)), hidden = all.length - list.length;
+    const glyph = id => id === 'soc_ev' ? 'car' : id === 'soc_devices' ? 'sensor' : id === 'ai_gateway' ? 'wifi' : id === 'big_load' ? 'fire' : id === 'charge_plan' ? 'clock' : id.startsWith('grid') ? 'power' : 'bolt';
+    const to = {soc_ev:['car','Open car'], soc_battery:['battery','Open battery'], charge_plan:['battery','See the plan']};
+    const row = a => { const g = to[a.id], go = g && this.tabVisible(g[0]) ? `<button class="al-go" data-go="${g[0]}">${g[1]} ›</button>` : '';
+      const why = a.advice && a.text && /\$|\d+ min/.test(a.text) ? `<small>${escapeHTML(a.text)}</small>` : ''; // only when it adds a cost or a time
+      return `<article class="al-row ${a.level === 'warn' ? 'warn' : 'info'}"><span class="al-ic">${icon(glyph(a.id))}</span><div class="al-t"><b>${escapeHTML(a.title)}</b><p>${escapeHTML(a.advice || a.text)}</p>${why}${go}</div><button class="ax-al-x" data-act="snooze" data-id="${escapeHTML(a.id)}" aria-label="Hide ${escapeHTML(a.title)} for 4 hours" title="Hide for 4 hours">×</button></article>`; };
     const warn = list.filter(a => a.level === 'warn').length;
-    return `<section class="section ax-alerts"><div class="section-head"><h2>Alerts</h2>${this.gear('alerts')}</div><div class="ax-al-list">${list.map(card).join('')}</div></section>`;
+    const head = warn ? `${warn} ${warn === 1 ? 'thing needs' : 'things need'} you` : list.length ? 'Good to know' : 'Nothing needs you';
+    const more = list.slice(2);
+    return `<section class="al ${warn ? 'warn' : list.length ? 'info' : 'ok'}"><header><i aria-hidden="true"></i><h2>${head}</h2>${hidden ? `<button class="al-hide" data-act="unsnooze">Show ${hidden} hidden</button>` : ''}${this.gear('alerts')}</header>${list.slice(0, 2).map(row).join('')}${more.length ? `<details data-dd="al"${this._ddOpen?.has('al') ? ' open' : ''}><summary>${more.length} more</summary>${more.map(row).join('')}</details>` : ''}</section>`;
   }
+  snoozed() { try { return JSON.parse(localStorage.getItem('hearth-alert-snooze') || '{}') || {}; } catch (e) { return {}; } }
   /* Home: the decision logic in plain view: who is in charge, the rule ladder with the rule that is deciding now,
      the last decision and its reason, and the next move in the 48 h plan. */
   hearthLogic(d) {
@@ -2926,7 +2934,7 @@ class HearthHome extends HTMLElement {
       <section id="climate" class="inner" hidden><h1 class="page-title">${T('Climate')}</h1><p class="intro" id="climate-intro"></p><div id="climate-body"></div></section>
       <section id="heating" class="inner" hidden><h1 class="page-title">${T('Heating')}</h1><p class="intro" id="heating-intro"></p><div id="heating-body"></div></section>
       <section id="weather" class="inner" hidden><h1 class="page-title">${T('Weather')}</h1><p class="intro" id="weather-intro"></p><div id="weather-body"></div></section>
-      <section id="energy" class="inner" hidden><div class="ax-ehead"><h1 class="page-title">${T('Energy')}</h1><div class="ax-seg ax-eview" role="group" aria-label="${T('Energy views')}">${ENERGY_MENU.map(([k,l,g])=>`<button data-eview="${k}"${g ? ` data-egroup="${g}"` : ''}>${T(l)}</button>`).join('')}</div></div><div class="ax-seg ax-eview ax-esub" id="energy-sub" role="group" aria-label="${T('Devices')}" hidden>${ENERGY_DEVICES.map(([k,l])=>`<button data-eview="${k}">${T(l)}</button>`).join('')}</div><p class="intro" id="energy-intro"></p><div id="energy-body"></div><div id="energy-ext" hidden></div></section>
+      <section id="energy" class="inner" hidden><div class="ax-ehead"><h1 class="page-title">${T('Energy')}</h1><div class="ax-seg ax-eview" role="group" aria-label="${T('Energy views')}">${ENERGY_MENU.map(([k,l,g])=>`<button data-eview="${k}"${g ? ` data-egroup="${g}"` : ''}>${T(l)}</button>`).join('')}</div></div><div class="ax-seg ax-eview ax-esub" id="energy-sub" role="group" aria-label="${T('Devices')}" hidden>${ENERGY_DEVICES.map(([k,l])=>`<button data-eview="${k}">${T(l)}</button>`).join('')}</div><p class="intro" id="energy-intro"></p><div id="energy-alerts"></div><div id="energy-body"></div><div id="energy-ext" hidden></div></section>
       <section id="security" class="inner" hidden><h1 class="page-title">${T('Security')}</h1><div id="security-body"></div></section>
       <section id="battery" class="inner" hidden><h1 class="page-title">${T('Battery')}</h1><p class="intro" id="battery-intro"></p><div id="battery-body"></div></section>
       <section id="car" class="inner" hidden><h1 class="page-title" id="car-title">Car</h1><p class="intro" id="car-intro"></p><div id="car-body"></div></section>
@@ -3932,10 +3940,11 @@ class HearthHome extends HTMLElement {
       return this.entityTile(row,{name:d.name,glyph:'bolt',toggle:false,state:[today && `${T('today')} ${this.stateText(today)}`,power && this.stateText(power)].filter(Boolean).join(' · ')});
     }).join('');
     const spike = this.hearth()?.household?.spike;
-    this.$('#energy-intro').textContent = spike?.summary ? spike.summary : (energy && available(energy) ? T('The house is drawing {p}',{p:this.stateText(energy)}) : T('Usage and costs from your meters'));
+    this.$('#energy-intro').textContent = spike?.summary || '';
     const ax = this.hearthBlocks() + '<div id="ax-now-fallback"></div>';
     const body = ax || (this.block('Meters','bolt',cards ? `<div class="cards">${cards}</div>` : '') + this.block('Devices','device',devices ? `<div class="entity-grid">${devices}</div>` : ''));
     this.energyView();
+    this.setHTML('#energy-alerts',this.hearth() ? this.hearthAlerts(this.hearth()) : '');
     this.setHTML('#energy-body',body || `<p class="empty">${T(this.config?.energy_page || this.config?.energy ? 'None of the entities in “energy_page” were found in Home Assistant.' : 'Add an “energy_page” section to the card configuration.')}</p>`);
     this.placeNow();
   }
@@ -4617,6 +4626,7 @@ class HearthHome extends HTMLElement {
     if (act === 'reload') { this._reloaded = true; try { location.reload(true); } catch (e) { location.reload(); } return; }
     if (act === 'builder') { this.openBuilder(); return; }
     if (act === 'hist') { this._histDays = Number(button.dataset.step) || 7; this.render(); return; }
+    if (act === 'unsnooze') { try { localStorage.removeItem('hearth-alert-snooze'); } catch (e) { /* storage blocked */ } this.queue(); return; }
     if (act === 'snooze') { try { const m = JSON.parse(localStorage.getItem('hearth-alert-snooze') || '{}'); m[button.dataset.id] = Date.now() + 4 * 3600e3; localStorage.setItem('hearth-alert-snooze', JSON.stringify(m)); } catch (e) { /* storage blocked: hide until reload */ this._snoozeMem = {...(this._snoozeMem || {}), [button.dataset.id]: 1}; button.closest('.ax-al')?.remove(); } this.invalidate?.(); this.render(); return; }
     if (act === 'look') {
       this.lookPick = LOOKS.some(l => l.id === button.dataset.look) ? button.dataset.look : 'liquid';

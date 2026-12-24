@@ -1,5 +1,14 @@
 # Hearth — changelog
 
+## 0.103.0
+
+- Change: Energy > Today opens with alerts, then the energy flow at full width.
+- Change: the price, home battery and EV panel beside the flow is gone. Those details are on the Battery and car tabs and in the plan.
+- New: the grid in the energy flow shows the price while power moves: the buy or feed-in rate, and what it costs or earns per hour.
+- Change: alerts are one card with what to do first. Warnings lead, two are shown, the rest fold, and hidden alerts can be brought back.
+- New: the alert card says when a planned grid charge is due.
+- Fix: the glow round the orbs was cut off at the edge of the picture.
+
 ## 0.102.0
 
 - New: Sports tab in place of F1. Cricket for Nepal and Australia, the Big Bash and world events; Champions League, Premier League, La Liga, Serie A, Bundesliga, Ligue 1, Europa League and A-League; AFL, NRL and Formula 1. Live scores, fixtures, results and league tables.

@@ -71,3 +71,25 @@ test("Hearth decides is one line: what it is doing, when, and the next move", as
   assert.match(frag(w, html(el, data())).querySelector(".hs-main").textContent, /Waiting for the first decision/);
   w.close();
 });
+
+test("Energy alerts: one card, warnings first, two shown, hidden ones can come back", async () => {
+  const { w, el } = await mount([]);
+  el.tabVisible = () => true;
+  const d = data({ alerts: [alert({ id: "big_load", title: "Big load", text: "Running at 32c, about $0.31 so far." }), alert({ id: "soc_ev", level: "warn", title: "<i>Car</i>", text: "below 30%" }), alert({ id: "x", title: "Third" })],
+    outlook: { text: "Charge now", charge: { do: true, start: new Date(Date.now() - 6e5).toISOString(), end: new Date(Date.now() + 36e5).toISOString() } } });
+  let c = frag(w, el.hearthAlerts(d));
+  assert.match(c.querySelector("h2").textContent, /1 thing needs you/);
+  const top = [...c.querySelectorAll(".al > .al-row")];
+  assert.equal(top.length, 2);
+  assert.equal(top[0].querySelector("b").textContent, "<i>Car</i>");
+  assert.equal(top[0].querySelector("[data-go]").dataset.go, "car");
+  assert.equal(top[0].querySelector("small"), null, "a reason that adds nothing is left out");
+  assert.match(top[1].querySelector("small").textContent, /\$0\.31/);
+  assert.match(c.querySelector("details").textContent, /2 more[\s\S]*Grid charge planned now/);
+  w.localStorage.setItem("hearth-alert-snooze", JSON.stringify({ soc_ev: Date.now() + 36e5 }));
+  c = frag(w, el.hearthAlerts(d));
+  assert.match(c.querySelector("h2").textContent, /Good to know/);
+  assert.match(c.querySelector("[data-act=unsnooze]").textContent, /Show 1 hidden/);
+  assert.match(frag(w, el.hearthAlerts(data())).textContent, /Nothing needs you/);
+  w.close();
+});

@@ -5,6 +5,7 @@
  *   title: Energy flow
  *   ev_power: sensor.ev_charger_power
  *   pv: sensor.x  grid: sensor.x  battery: sensor.x  load: sensor.x  soc: sensor.x  ev_soc: sensor.x
+ *   import_rate: sensor.x  feed_in_rate: sensor.x   # c/kWh; by default Hearth's own rate sensors
  *   grid_invert: false   battery_invert: true     # battery +charging, grid +import after inversion
  *   theme: auto | light | dark
  *   style: neural | classic        # neural is the particle ring; classic is the plain diagram
@@ -107,6 +108,15 @@
       // a house-load sensor that already leaves the car out (house_load_excl_ev) is the home as it stands; any other load includes the car
       const exclEv = loadSensor !== null && /excl|without|ex_?ev|no_?ev/i.test(String(this._opt("load") || ""));
       return { pv, grid, batt, ev, home: exclEv ? load : Math.max(load - ev, 0) };
+    }
+
+    /** What the grid costs or earns right now, or null when it is idle or no rate is known. Rates are c/kWh. */
+    _gridPrice(kw) {
+      if (Math.abs(kw) <= 0.05) return null;
+      const buying = kw > 0, rate = this._num(this._opt(buying ? "import_rate" : "feed_in_rate") || `sensor.hearth_${buying ? "import" : "feed_in"}_rate`);
+      if (rate === null) return null;
+      const hour = Math.abs(kw) * rate / 100, pays = buying ? hour >= 0 : hour < 0; // a negative feed-in rate costs money, a negative import rate earns it
+      return { rate: `${Number(rate.toFixed(1))}c/kWh`, hour: `${pays ? "costs" : "earns"} $${Math.abs(hour).toFixed(2)}/h` };
     }
 
     _dark() {
@@ -300,9 +310,10 @@
       N.forEach((n, i) => {
         const [x, y] = n.c, a = n.a, col = n.col;
         ctx.globalCompositeOperation = "source-over";
-        let g = ctx.createRadialGradient(x, y, R * 0.7, x, y, R * (1.5 + a * 0.45));
+        const glow = Math.min(R * (1.5 + a * 0.45), x, W - x, y, H - y); // fades out before the edge of the canvas
+        let g = ctx.createRadialGradient(x, y, R * 0.7, x, y, glow);
         g.addColorStop(0, rgb(col, dk ? 0.1 + a * 0.3 : 0.06 + a * 0.2)); g.addColorStop(1, rgb(col, 0));
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R * (1.5 + a * 0.45), 0, 6.2832); ctx.fill();
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, glow, 0, 6.2832); ctx.fill();
         g = ctx.createRadialGradient(x - R * 0.25, y - R * 0.3, R * 0.1, x, y, R);
         g.addColorStop(0, rgb(col, dk ? 0.34 + a * 0.18 : 0.2 + a * 0.1)); g.addColorStop(1, rgb(col, dk ? 0.14 : 0.1));
         ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R, 0, 6.2832); ctx.fill();
@@ -330,6 +341,12 @@
         ctx.fillStyle = rgb(col, 1); ctx.font = `700 ${Math.round(11 * fs)}px ${mono}`; ctx.fillText(n.name, x, y - R * 0.44);
         ctx.fillStyle = ink; ctx.font = `700 ${Math.round(26 * fs)}px ${mono}`; ctx.fillText(n.val, x, y + 8 * fs);
         ctx.fillStyle = mu; ctx.font = `${Math.round(11 * fs)}px ${mono}`; ctx.fillText(n.sub, x, y + R * 0.52);
+        const pr = n.id === "grid" ? this._gridPrice(cur.grid) : null;
+        if (pr) { // price under the grid orb, in the colour of the flow
+          const py = y + R + (narrow ? 27 : 34);
+          ctx.fillStyle = dk ? rgb(col, 1) : ink; ctx.font = `700 ${narrow ? 13 : 16}px ${mono}`; ctx.fillText(pr.rate, x, py);
+          ctx.fillStyle = mu; ctx.font = `${narrow ? 11 : 13}px ${mono}`; ctx.fillText(pr.hour, x, py + (narrow ? 16 : 20));
+        }
       });
     }
 
@@ -352,7 +369,7 @@
       const W = 600, H = 440, CX = 300, CY = 222, R = 96, r = 28, th = 0.55, cT = Math.cos(th), sT = Math.sin(th);
       const SRC = [
         { ang: -Math.PI / 2, node: [300, 52], col: K.sun, kw: cur.pv, dir: 1, name: "SOLAR", val: cur.pv },
-        { ang: Math.PI, node: [64, 222], col: cur.grid > 0.05 ? K.imp : cur.grid < -0.05 ? K.exp : K.idle, kw: cur.grid, dir: cur.grid >= 0 ? 1 : -1, name: "GRID", val: cur.grid, tag: cur.grid > 0.05 ? "IMPORT" : cur.grid < -0.05 ? "EXPORT" : "" },
+        { ang: Math.PI, node: [64, 222], col: cur.grid > 0.05 ? K.imp : cur.grid < -0.05 ? K.exp : K.idle, kw: cur.grid, dir: cur.grid >= 0 ? 1 : -1, name: "GRID", val: cur.grid, tag: `${cur.grid > 0.05 ? "IMPORT" : cur.grid < -0.05 ? "EXPORT" : ""} ${(this._gridPrice(cur.grid) || {}).rate || ""}`.trim() },
         { ang: 0, node: [536, 222], col: K.bat, kw: cur.batt, dir: cur.batt <= 0 ? 1 : -1, name: tg.bName.toUpperCase(), val: cur.batt, arc: tg.soc !== null ? cur.soc : null },
         { ang: Math.PI / 2, node: [300, 396], col: K.car, kw: cur.ev, dir: -1, name: tg.eName.toUpperCase(), val: cur.ev, arc: tg.evSoc !== null ? cur.es : null },
       ];
@@ -478,7 +495,8 @@
       const names = (this._map || {}).names || {};
       const dark = this._dark();
       const lk = this._lk();
-      const sig = JSON.stringify([f, soc, evSoc, pvToday, dark, !!this._cfg.embedded, lk]);
+      const price = this._gridPrice(f.grid);
+      const sig = JSON.stringify([f, soc, evSoc, pvToday, price, dark, !!this._cfg.embedded, lk]);
       if (sig === this._sig) return;
       this._sig = sig;
 
@@ -487,7 +505,7 @@
       const homeKw = f.home + f.ev, a = kw => Math.min(Math.abs(kw) / 6, 1);
       const txt = {
         solar: [fmt(f.pv), pvToday !== null ? `${pvToday.toFixed(1)} kWh today` : ""],
-        grid: [fmt(f.grid), f.grid > 0.05 ? "importing" : f.grid < -0.05 ? "exporting" : "idle"],
+        grid: [fmt(f.grid), `${f.grid > 0.05 ? "importing" : f.grid < -0.05 ? "exporting" : "idle"}${price ? ` · ${price.rate.replace("/kWh", "")}` : ""}`],
         batt: [soc !== null ? `${Math.round(soc)}%` : fmt(f.batt), f.batt > 0.05 ? `charging ${fmt(f.batt)}` : f.batt < -0.05 ? `giving ${fmt(f.batt)}` : "standby"],
         car: [f.ev >= 0.05 ? fmt(f.ev) : evSoc !== null ? `${Math.round(evSoc)}%` : "—", f.ev >= 0.05 ? (evSoc !== null ? `charging · ${Math.round(evSoc)}%` : "charging") : "not charging"],
         home: [fmt(f.home), f.pv > 0.05 ? `${Math.min(100, Math.round((f.pv / Math.max(homeKw, 0.01)) * 100))}% solar` : ""],
@@ -511,7 +529,7 @@
           if (tv && tv.textContent !== v) tv.textContent = v;
           if (ts && ts.textContent !== sub) ts.textContent = sub;
         }
-        if (neural && this._cv) this._cv.setAttribute("aria-label", `Live energy flow: solar ${fmt(f.pv)}, grid ${fmt(f.grid)}, battery ${soc !== null ? Math.round(soc) + "%" : fmt(f.batt)}, home ${fmt(f.home)}`);
+        if (neural && this._cv) this._cv.setAttribute("aria-label", `Live energy flow: solar ${fmt(f.pv)}, grid ${f.grid > 0.05 ? "importing " : f.grid < -0.05 ? "exporting " : ""}${fmt(f.grid)}${price ? ` at ${price.rate}, ${price.hour}` : ""}, battery ${soc !== null ? Math.round(soc) + "%" : fmt(f.batt)}, home ${fmt(f.home)}`);
         const bn = root.querySelector('[data-k="batt"]');
         if (bn) bn.style.setProperty("--lv", lvl.toFixed(1));
         root.querySelectorAll(".soc").forEach((el, i) => {
@@ -656,7 +674,7 @@ ha-card.lk-flat.dark{--bg:#0e0f12;--surf:#08090b;--hi:#1a1c21;--lo:#000;--tx:#f2
 .fl.neural.orbs{aspect-ratio:760/620;max-width:none;width:100%;border-radius:0;background:transparent;box-shadow:none}
 ha-card.orbs:not(.emb){padding:10px 12px 12px}
 ha-card.orbs .hd{margin:2px 6px 0}
-ha-card.emb .fl.neural.orbs{max-height:none}
+ha-card.emb .fl.neural.orbs{max-height:none;max-width:820px;margin:0 auto}
 .fl.neural{aspect-ratio:600/440;max-width:480px;margin:0 auto;border-radius:22px;background:var(--surf);box-shadow:inset 3px 3px 8px var(--lo),inset -3px -3px 8px var(--hi)}
 ha-card.emb .fl{max-height:440px;margin:0 auto}
 .ln{fill:none;stroke:var(--track);stroke-width:4;stroke-linecap:round}
@@ -738,7 +756,7 @@ ha-card{container-type:inline-size}
     const saved = Object.assign({}, (home.uiPrefs || {}).flow || {});
     delete saved.hide;
     ["grid_invert", "battery_invert"].forEach(k => { if (k in saved) saved[k] = !!Number(saved[k]); });
-    const cfg = { ...(evkw ? { ev_power: evkw } : {}), ...(flow && typeof flow === "object" ? flow : {}), ...saved, embedded: true, ...(home.localName === "hearth-home" ? { side: false, slot: true } : {}) };
+    const cfg = { ...(evkw ? { ev_power: evkw } : {}), ...(flow && typeof flow === "object" ? flow : {}), ...saved, embedded: true, ...(home.localName === "hearth-home" ? { side: false } : {}) };
     const sig = JSON.stringify(cfg), card = slot.querySelector("hearth-flow-card");
     if (slot.__cfg !== sig) { card.setConfig(cfg); slot.__cfg = sig; }
     slot.hidden = !!home._eview && home._eview !== "today"; // Today only; other Energy views have their own content

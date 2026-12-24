@@ -77,3 +77,27 @@ test("power readings: W and kW sensors, inverted battery, home with and without 
   near(mk({}, { ...base, "sensor.b": S(0), "sensor.ev": S(1.5) })._flows().home, 0.5);
   near(mk({ load: "sensor.house_load_excl_ev" }, { ...base, "sensor.b": S(0), "sensor.ev": S(1.5), "sensor.house_load_excl_ev": S(2) })._flows().home, 2);
 });
+
+test("the grid shows its price only while power moves, and which way the money goes", async () => {
+  const dom = new JSDOM("<!doctype html><body></body>", { runScripts: "outside-only", pretendToBeVisual: true });
+  const w = dom.window;
+  w.eval(fs.readFileSync(path.join(FRONT, "hearth-flow-card.js"), "utf8"));
+  const el = w.document.createElement("hearth-flow-card");
+  w.document.body.append(el);
+  el.setConfig({ pv: "sensor.pv", grid: "sensor.grid", battery: "sensor.b", load: "sensor.l", style: "classic" });
+  const h = hass(0, 5.0, 0, 1.5, 50, 0);
+  h.states["sensor.hearth_import_rate"] = S(11.11, "c/kWh");
+  h.states["sensor.hearth_feed_in_rate"] = S(28, "c/kWh");
+  el.hass = h;
+  await wait(30);
+  assert.match(el.shadowRoot.querySelector('[data-s="grid"]').textContent, /importing · 11\.1c/);
+  assert.deepEqual({ ...el._gridPrice(5) }, { rate: "11.1c/kWh", hour: "costs $0.56/h" });
+  assert.deepEqual({ ...el._gridPrice(-7) }, { rate: "28c/kWh", hour: "earns $1.96/h" });
+  assert.equal(el._gridPrice(0.01), null);
+  h.states["sensor.hearth_feed_in_rate"] = S(-4, "c/kWh");
+  assert.equal(el._gridPrice(-5).hour, "costs $0.20/h");
+  delete h.states["sensor.hearth_feed_in_rate"];
+  assert.equal(el._gridPrice(-5), null);
+  el.remove();
+  w.close();
+});
