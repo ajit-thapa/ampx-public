@@ -656,6 +656,9 @@
           "self_consumption": "Self-consumption"
         }
       },
+      "charge_plan": {
+        "name": "Charge plan"
+      },
       "battery_plan": {
         "name": "Battery plan"
       },

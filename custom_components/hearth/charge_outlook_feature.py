@@ -1,4 +1,4 @@
-"""Battery full outlook: three phone messages a day about reaching 100% (see charge_outlook.py).
+"""Battery full outlook: phone messages about being full before the evening feed-in window (see charge_outlook.py).
 
 Independent of Autopilot, so switching that off never silences them. Read-only: it never writes to a device."""
 
@@ -21,6 +21,7 @@ from .const import (
     CONF_CYCLE_COST,
     CONF_EXPORT_FLOOR,
     CONF_EXPORT_KW,
+    CONF_IMPORT_LIMIT,
     CONF_SOC,
     CONF_ST_DAY_LOAD,
     CONF_ST_DAY_PV,
@@ -85,11 +86,12 @@ class ChargeOutlook(Feature):
         rise, sets = self._sun(now)
         ev_kw = brain.live_flows().get("ev") or 0.0
         snap = brain.snapshot or {}
-        p = co.project(co.Inputs(
+        i = co.Inputs(
             soc=soc, cap_kwh=spec.capacity_kwh, reserve=spec.reserve_pct, max_kw=float(o.get(CONF_BATT_MAX_KW) or 10),
             pv_day=pv, profile=profile, sunrise=rise, sunset=sets, pv_made=energy._num(CONF_ST_DAY_PV),
             ev_kw=ev_kw if ev_kw > 0.5 else 0.0, ev_kwh=float(snap.get("ev_room") or 0.0), efficiency=spec.efficiency,
-        ), now)
+        )
+        p = co.project(i, now)
 
         def need(at: datetime) -> dict[str, Any]:
             return tariff.battery_budget(at, 100.0, spec.capacity_kwh, spec.reserve_pct, plan, energy.house_kwh_day,
@@ -120,11 +122,76 @@ class ChargeOutlook(Feature):
         top = co.topup((100 - p["peak"]) / 100 * cap, short / half, spare, buy=plan.shoulder, sell=plan.fit_evening,
                        sell_kwh=sell_kwh, window_kwh=float(o[CONF_TOPUP_KW]) * left_h * half, half=half,
                        wear=float(o.get(CONF_CYCLE_COST) or 0)) if tou else {"do": False, "why": "none", "kwh": 0.0}
+        # full by the evening window: worth it whenever a stored kWh sells for clearly more than it costs
+        gain = plan.fit_evening * half - plan.shoulder / half - float(o.get(CONF_CYCLE_COST) or 0)
+        ready, charge = max(at(f0), close), None
+        if tou and s1 > s0 and now < ready and (gain >= co.MIN_GAIN_C or top["why"] == "house"):
+            goal = 100.0 if gain >= co.MIN_GAIN_C else min(p["peak"] + top["kwh"] / cap * 100, 100.0)
+            room = float(o.get(CONF_BATT_MAX_KW) or 10)
+            if limit := float(o.get(CONF_IMPORT_LIMIT) or 0):  # leave the house its share of the grid limit
+                room = min(room, max(limit - max(profile[s0:s1] or [0.0]) - i.ev_kw, 1.0))
+            charge = co.charge_plan(i, now, at(s0), close, ready, min(float(o[CONF_TOPUP_KW]), room), goal, room)
+            if charge:
+                charge["cost"] = round(charge["kwh"] * plan.shoulder / 100, 2)
         kwh = max(min(spare, sell_kwh) if tou else spare, 0.0)
-        return {**p, "soc": soc, "pv": pv, "topup": top, "window": f"{s0:02d}:00 and {s1:02d}:00",
+        return {**p, "soc": soc, "pv": pv, "topup": top, "charge": charge, "ready": ready if tou else None,
+                "at_ready": round(co.level_at(p, ready), 1), "sun_stop": co.stop_level(i, now, ready, p["pace"] * co.SUN_TRUST) if tou else None,
+                "window": f"{s0:02d}:00 and {s1:02d}:00",
                 "export": {"kwh": round(kwh, 1), "floor": max(floor, co.level_at(p, eve) - kwh / half / cap * 100),
                            "house": n["house"], "until": n["until"], "start": eve.strftime("%H:%M") if tou else "",
                            "dollars": round(kwh * plan.fit_evening / 100, 2) if tou else None}}
+
+    def status(self) -> dict[str, Any] | None:
+        """The outlook for the panel and the sensor: plain values, times as ISO text."""
+        now = dt_util.now()
+        if (o := self.outlook(now)) is None:
+            return None
+        iso = lambda t: t.isoformat(timespec="minutes") if t else None
+        c = o["charge"]
+        if o["soc"] >= co.FULL:
+            text = co.full_text(o)
+        elif c:
+            text = co.plan_text(c) if c["do"] else f"No grid charge needed: the sun should fill it by {c['ready']:%H:%M}."
+        elif o["ready"] and now < o["ready"]:
+            text = f"Heading for about {o['at_ready']:.0f}% by {o['ready']:%H:%M}."
+        else:
+            text = "Next outlook tomorrow morning."
+        return {
+            "soc": round(o["soc"], 1), "peak": o["peak"], "full_at": iso(o["full_at"]), "ready": iso(o["ready"]),
+            "at_ready": c["at_ready"] if c and c["do"] else o["at_ready"], "sun_only": o["at_ready"], "solar_pace": o["pace"], "text": text,
+            "charge": {**c, "ready": iso(c["ready"]), "start": iso(c["start"]), "end": iso(c["end"])} if c else None,
+            "levels": [[iso(t), round(v, 1)] for t, v in o["levels"][::2]], "export_kwh": o["export"]["kwh"],
+        }
+
+    def grid_charging(self) -> bool:
+        """The battery is taking grid power right now."""
+        live = self.brain.live_flows()
+        return live["batt"] > 0.8 and live["grid"] > 0.8 and live["batt"] > live["pv"] - (live["load"] - live["ev"]) + 0.5
+
+    async def _guide(self, now: datetime) -> str | None:
+        """Start, stop and running-late messages around the grid charge. Quiet while Autopilot drives the battery."""
+        if self.brain.autopilot.controls:
+            return None
+        plan = self.brain.energy.plan()
+        s0, s1 = plan.shoulder_window
+        inside = s0 <= now.hour < s1
+        if not inside and not (now.hour >= s1 and not self.day.get("late")):
+            return None
+        o = self.outlook(now)
+        if o is None or not o["ready"] or now >= o["ready"]:
+            return None
+        if inside:
+            c, charging = o["charge"], self.grid_charging()
+            if charging and not self.day.get("stop") and o["sun_stop"] is not None and o["soc"] >= o["sun_stop"]:
+                await self._tell("stop", co.stop_text(o["soc"], o["ready"]))
+                return "stop"
+            if c and c["do"] and not charging and not self.day.get("start") and now >= c["start"]:
+                await self._tell("start", co.start_text(c, o["soc"]))
+                return "start"
+        elif o["at_ready"] < 95 and now >= o["ready"] - timedelta(hours=2, minutes=30):
+            await self._tell("late", co.late_text(o["soc"], o["at_ready"], o["ready"]))
+            return "late"
+        return None
 
     # ---- the messages -----------------------------------------------------------------------------------
     def _morning_at(self, now: datetime) -> datetime:
@@ -186,11 +253,14 @@ class ChargeOutlook(Feature):
                 self.day.update(peak=o["peak"], at=now.isoformat(), load=self.brain.energy._num(CONF_ST_DAY_LOAD))
                 await self._tell("morning", co.morning_text(o))
                 return "morning"
-            return None
+            if now < due + timedelta(hours=2):
+                return None
         close = self.brain.energy.plan().shoulder_window[1]
         last = now.replace(hour=close if 13 <= close <= 16 else 14, minute=0, second=0, microsecond=0) - timedelta(minutes=30)
         if (not self.day.get("midday") and self.day.get("peak") is not None and now.hour >= 12 and now < last
                 and (o := self.outlook(now)) and co.behind(o, self.day["peak"])):
+            if (c := o["charge"]) and c["do"] and c["start"] <= now + timedelta(minutes=15):
+                self.day["start"] = True  # this message already says to charge now
             await self._tell("midday", co.midday_text(o, self.day["peak"], self._extra_use(now)))
             return "midday"
-        return None
+        return await self._guide(now)

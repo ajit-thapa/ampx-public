@@ -97,7 +97,7 @@ async def test_dull_morning_recommends_the_cheap_window(hass: HomeAssistant):
     brain, calls = await _brain(hass, soc="30", forecast="15", made="2")
     assert await brain.charge_outlook.check(_at(9, 35)) == "morning"
     text = calls[0].data["message"]
-    assert "won't reach 100%" in text and "Top up about" in text and "10:00 and 14:00" in text
+    assert "won't reach 100%" in text and "Charge from the grid 10:0" in text and "to 14:00" in text
 
 
 async def test_midday_warns_only_when_the_day_falls_behind(hass: HomeAssistant):
@@ -160,3 +160,89 @@ async def test_autopilot_advice_does_not_repeat_the_morning_message(hass: HomeAs
     brain.charge_outlook.day = {}
     await brain.autopilot.decide("topup", execute=False)
     assert len(calls) == 1
+
+
+# ---- the grid charge: least energy, latest start, never outside the cheap window ----
+
+
+def _plan(now=None, kw=5.0, kw_max=10.0, **kw_in):
+    now = now or NOON.replace(hour=9, minute=32)
+    at = lambda h: NOON.replace(hour=h)
+    return co.charge_plan(_inputs(**kw_in), now, at(10), at(14), at(17), kw, kw_max=kw_max)
+
+
+def test_no_grid_charge_when_the_sun_does_it():
+    assert _plan(soc=60.0, pv_day=70.0)["do"] is False
+
+
+def test_charge_stays_in_the_window_and_leaves_room_for_the_sun():
+    for soc in (15.0, 30.0, 45.0, 60.0):
+        for pv in (5.0, 15.0, 25.0, 35.0):
+            c = _plan(soc=soc, pv_day=pv)
+            if c["do"]:
+                assert c["start"] >= NOON.replace(hour=10) and c["end"] <= NOON.replace(hour=14)
+                assert c["minutes"] <= 240 and c["kw"] <= 10
+                assert c["stop"] <= 100
+    c = _plan(soc=45.0, pv_day=40.0)
+    assert c["stop"] < 97 and c["at_ready"] >= 97
+
+
+def test_time_needed_shrinks_as_the_battery_fills_and_power_rises_when_late():
+    low, high = _plan(soc=35.0, pv_day=30.0), _plan(soc=60.0, pv_day=30.0)
+    assert high["minutes"] < low["minutes"] and high["start"] > low["start"]
+    late = _plan(now=NOON.replace(hour=13), soc=60.0, pv_day=30.0)
+    assert late["start"] == NOON.replace(hour=13) and late["kw"] > high["kw"]
+
+
+def test_too_little_time_is_said_plainly():
+    c = _plan(now=NOON.replace(hour=13, minute=30), soc=20.0, pv_day=10.0)
+    assert c["short"] and "Even so it gets to about" in co.plan_text(c)
+    assert _plan(now=NOON.replace(hour=14)) is None
+
+
+async def _flows(brain, **kw):
+    live = {"pv": 1.0, "grid": 0.0, "batt": 0.0, "ev": 0.0, "load": 1.0, **kw}
+    brain.live_flows = lambda: live
+
+
+async def test_start_and_stop_messages(hass: HomeAssistant):
+    brain, calls = await _brain(hass, soc="55", forecast="25", made="4")
+    c = brain.charge_outlook
+    await _flows(brain)
+    assert await c.check(_at(9, 35)) == "morning"
+    hass.states.async_set(HOME["studio_day_pv"], "11")
+    seen = [await c.check(_at(h, m)) for h in (10, 11, 12, 13) for m in (0, 15, 30, 45)]
+    assert seen.count("start") == 1
+    assert any("Start charging the battery now" in x.data["message"] for x in calls)
+    await _flows(brain, grid=6.0, batt=5.0)
+    hass.states.async_set(HOME["battery_soc"], "98")
+    assert await c.check(_at(13, 50)) == "stop"
+    assert "Stop the grid charge now" in calls[-1].data["message"]
+
+
+async def test_autopilot_in_charge_keeps_the_guide_quiet(hass: HomeAssistant):
+    brain, _ = await _brain(hass, soc="30", forecast="10", made="1")
+    brain.opts["autopilot_mode"] = "auto"
+    await _flows(brain)
+    c = brain.charge_outlook
+    c.day = {"d": dt_util.now().date().isoformat(), "morning": True, "midday": True}
+    assert await c.check(_at(11)) is None
+
+
+async def test_late_warning_after_the_window(hass: HomeAssistant):
+    brain, calls = await _brain(hass, soc="60", forecast="20", made="14")
+    await _flows(brain)
+    c = brain.charge_outlook
+    c.day = {"d": dt_util.now().date().isoformat(), "morning": True}
+    assert await c.check(_at(14, 5)) is None
+    assert await c.check(_at(14, 35)) == "late"
+    assert "hold the car" in calls[-1].data["message"] and await c.check(_at(14, 40)) is None
+
+
+async def test_status_is_plain_data_for_the_panel(hass: HomeAssistant):
+    import json
+
+    brain, _ = await _brain(hass)
+    st = brain.charge_outlook.status()
+    json.dumps(st)
+    assert st["text"] and st["ready"][11:16] == "17:00" and hass.states.get("sensor.hearth_charge_plan") is not None

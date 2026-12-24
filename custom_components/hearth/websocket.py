@@ -200,6 +200,7 @@ async def ws_overview(hass: HomeAssistant, connection, msg) -> None:
             "heating": list(brain.heating.rules.values()),
             "sealion7": brain.sealion7.status(),
             "care": brain.care.status(),
+            "outlook": brain.charge_outlook.status(),
             "suggestions": [x for x in brain.learning.suggestions if x["status"] == "new"],
             "visitors": {
                 "log": brain.visitors.log[-15:][::-1],

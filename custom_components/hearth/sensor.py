@@ -152,6 +152,11 @@ SENSORS: tuple[HearthSensorDescription, ...] = (
         attrs=lambda b: {k: v for k, v in (b.energy.plan_result or {}).items() if k != "rows"},
     ),
     HearthSensorDescription(
+        key="charge_plan", translation_key="charge_plan", icon="mdi:battery-clock",
+        value=lambda b: (b.charge_outlook.status() or {}).get("text"),
+        attrs=lambda b: {k: v for k, v in (b.charge_outlook.status() or {}).items() if k not in ("text", "levels")},
+    ),
+    HearthSensorDescription(
         key="mpc_readiness", translation_key="mpc_readiness", icon="mdi:gauge-full",
         device_class=SensorDeviceClass.ENUM, options=["not_ready", "ready", "soaking", "promoted"],
         value=lambda b: b.readiness.status()["state"],

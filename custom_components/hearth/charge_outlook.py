@@ -2,21 +2,23 @@
 
 Walks the rest of the day in quarter hours: forecast solar (scaled by how the panels are really doing today)
 minus the usual house use, into a battery with a charge limit. From that: the peak level, when it is full,
-whether a cheap-window grid top-up pays, and how much is safe to export once it is full. Advice only.
+whether a cheap-window grid top-up pays, and how much is safe to export once it is full. When a top-up pays,
+``charge_plan`` finds the least grid energy and the latest start that still has the battery full by the evening
+feed-in window, leaving room for the afternoon sun. Advice only.
 """
 
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from typing import Any
 
 STEP = timedelta(minutes=15)
-STEP_H = 0.25
 FULL = 99.0  # % that counts as full: many inverters stop a little short of 100
 NEAR = 97.0  # a forecast peak at or above this is "about full"
 MIN_KWH = 1.5  # smaller gaps are not worth a grid top-up
+SUN_TRUST = 0.9  # plan the grid charge on 90% of the solar still to come
 MIN_GAIN_C = 3.0  # cents per kWh a top-up must earn before it is worth cycling the battery
 
 
@@ -58,33 +60,53 @@ def pace(made: float | None, day_kwh: float, hour: float, rise: float, sets: flo
     return min(max(made / due, 0.2), 1.4)
 
 
-def project(i: Inputs, now: datetime) -> dict[str, Any]:
+@dataclass(frozen=True)
+class Grid:
+    """A forced charge: from ``start`` to ``end`` at ``kw`` into the battery, stopping at ``level`` %."""
+
+    start: datetime
+    end: datetime
+    kw: float
+    level: float
+
+
+def project(i: Inputs, now: datetime, *, speed: float | None = None, grid: Grid | None = None) -> dict[str, Any]:
     """Battery level through to midnight: the peak, when it comes, and the level by time."""
     half = math.sqrt(min(max(i.efficiency, 0.5), 1.0))
-    speed = pace(i.pv_made, i.pv_day, _hour(now), i.sunrise, i.sunset)
+    speed = pace(i.pv_made, i.pv_day, _hour(now), i.sunrise, i.sunset) if speed is None else speed
+    bought, bought_end = 0.0, None
     stored, floor = i.soc / 100 * i.cap_kwh, i.reserve / 100 * i.cap_kwh
-    lim, ev_left = i.max_kw * STEP_H, i.ev_kwh
+    ev_left = i.ev_kwh
     peak, peak_at, full_at = i.soc, now, now if i.soc >= FULL else None
     levels = [(now, i.soc)]
     t, end = now, now.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)
     while t < end:
-        a, b = _hour(t), min(_hour(t) + STEP_H, 24.0)
+        # steps end on the quarter hour, so a charge never runs past the end of the cheap window
+        nxt = t.replace(minute=t.minute // 15 * 15, second=0, microsecond=0) + STEP
+        dt = (nxt - t).total_seconds() / 3600
+        a, b, lim = _hour(t), min(_hour(t) + dt, 24.0), i.max_kw * dt
         pv = i.pv_day * speed * (sun_share(b, i.sunrise, i.sunset) - sun_share(a, i.sunrise, i.sunset))
-        ev = min(i.ev_kw * STEP_H, ev_left)
+        ev = min(i.ev_kw * dt, ev_left)
         ev_left -= ev
-        net = pv - i.profile[t.hour] * STEP_H - ev
-        if net >= 0:
+        net = pv - i.profile[t.hour] * dt - ev
+        if grid and grid.start <= t < grid.end and stored < grid.level / 100 * i.cap_kwh - 0.01:
+            into = min(max(grid.kw * dt, net), lim)  # the inverter holds this rate; sun counts towards it
+            into = min(into, max((grid.level / 100 * i.cap_kwh - stored) / half, net, 0.0))
+            bought += max(into - net, 0.0)
+            stored, bought_end = min(stored + into * half, i.cap_kwh), nxt
+        elif net >= 0:
             stored = min(stored + min(net, lim) * half, i.cap_kwh)
         elif stored > floor:
             stored = max(stored - min(-net, lim) / half, floor)
-        t += STEP
+        t = nxt
         soc = stored / i.cap_kwh * 100
         levels.append((t, soc))
         if soc > peak + 0.05:
             peak, peak_at = soc, t
         if full_at is None and soc >= FULL:
             full_at = t
-    return {"peak": round(peak, 1), "peak_at": peak_at, "full_at": full_at, "pace": round(speed, 2), "levels": levels}
+    return {"peak": round(peak, 1), "peak_at": peak_at, "full_at": full_at, "pace": round(speed, 2), "levels": levels,
+            "grid_kwh": round(bought, 1), "grid_end": bought_end}
 
 
 def level_at(p: dict[str, Any], when: datetime) -> float:
@@ -111,6 +133,56 @@ def topup(gap_kwh: float, short_kwh: float, spare_kwh: float, *, buy: float, sel
     return {"do": False, "why": "margin", "kwh": 0.0}
 
 
+def stop_level(i: Inputs, at: datetime, ready: datetime, speed: float, goal: float = 100.0) -> float:
+    """The lowest level (%) at ``at`` from which the sun alone still reaches ``goal`` by ``ready``."""
+    sun = replace(i, ev_kw=0.0, ev_kwh=0.0)
+    if at >= ready:
+        return goal
+    lo, hi = i.reserve, goal
+    for _ in range(12):
+        mid = (lo + hi) / 2
+        if level_at(project(replace(sun, soc=mid), at, speed=speed), ready) >= min(goal, FULL):
+            hi = mid
+        else:
+            lo = mid
+    return round(hi, 1)
+
+
+def charge_plan(i: Inputs, now: datetime, opens: datetime, closes: datetime, ready: datetime, kw: float,
+                goal: float = 100.0, kw_max: float | None = None) -> dict[str, Any] | None:
+    """The smallest, latest grid charge in the cheap window that has the battery at ``goal`` by ``ready``.
+
+    Late, because the forecast is surest then and an early charge would fill the room the sun needs; the sun
+    after now is trusted only to ``SUN_TRUST`` and the start is one step early, so a passing cloud does not
+    spoil it. ``kw`` is the usual charge power; it is raised in whole kW up to ``kw_max`` only when the window is
+    too short for it. None once the window has closed."""
+    first = max(now, opens)
+    if first >= closes or kw <= 0:
+        return None
+    speed = pace(i.pv_made, i.pv_day, _hour(now), i.sunrise, i.sunset) * SUN_TRUST
+    stop = stop_level(i, closes, ready, speed, goal)
+    out = {"do": False, "stop": stop, "kwh": 0.0, "kw": kw, "ready": ready, "start": None, "end": None, "short": False}
+    alone = project(i, now, speed=speed)
+    if level_at(alone, closes) >= stop - 1:
+        return {**out, "at_ready": round(level_at(alone, ready), 1)}
+    full = lambda power: level_at(project(i, now, speed=speed, grid=Grid(first, closes, power, stop)), closes) >= stop - 0.5
+    top = max(kw, min(kw_max or kw, i.max_kw))
+    while kw < top and not full(kw):
+        kw = min(math.floor(kw) + 1.0, top)
+    out["kw"] = kw
+    start = closes - STEP
+    while start > first and level_at(project(i, now, speed=speed, grid=Grid(start, closes, kw, stop)), closes) < stop - 0.5:
+        start -= STEP
+    start = max(start - STEP, first)
+    p = project(i, now, speed=speed, grid=Grid(start, closes, kw, stop))
+    got = level_at(p, closes)
+    if p["grid_kwh"] < MIN_KWH:
+        return {**out, "at_ready": round(level_at(alone, ready), 1)}
+    return {**out, "do": True, "start": start, "end": p["grid_end"] or closes, "kwh": p["grid_kwh"],
+            "at_ready": round(level_at(p, ready), 1), "short": got < stop - 1,
+            "minutes": round(((p["grid_end"] or closes) - start).total_seconds() / 60)}
+
+
 # ---- wording ------------------------------------------------------------------------------------------------
 
 
@@ -118,8 +190,42 @@ def _hm(t: datetime) -> str:
     return t.strftime("%H:%M")
 
 
+def took(minutes: int) -> str:
+    h, m = divmod(int(minutes), 60)
+    return f"{h} h {m} min" if h and m else f"{h} h" if h else f"{m} min"
+
+
+def plan_text(c: dict[str, Any]) -> str:
+    """The grid charge in one or two sentences."""
+    cost = f", about ${c['cost']:.2f}" if c.get("cost") else ""
+    ready = _hm(c["ready"])
+    head = f"Charge from the grid {_hm(c['start'])} to {_hm(c['end'])} ({took(c['minutes'])}) at {c['kw']:g} kW, {c['kwh']:.0f} kWh{cost}"
+    if c["short"] or c["at_ready"] < NEAR:
+        return f"{head}. Even so it gets to about {c['at_ready']:.0f}% by {ready}: hold the car and heavy loads."
+    if c["stop"] >= 99:
+        return f"{head} to be full by {ready}."
+    return f"{head} and stop at {c['stop']:.0f}%. The sun does the rest by {ready}."
+
+
+def start_text(c: dict[str, Any], soc: float) -> str:
+    return f"Start charging the battery now ({soc:.0f}%). {plan_text(c)}"
+
+
+def stop_text(soc: float, ready: datetime) -> str:
+    return f"Stop the grid charge now: at {soc:.0f}% the sun can fill the battery by {_hm(ready)}."
+
+
+def late_text(soc: float, level: float, ready: datetime) -> str:
+    return (f"Battery is at {soc:.0f}% and heading for about {level:.0f}% by {_hm(ready)}. "
+            "The cheap window is over, so hold the car and heavy loads to let the sun catch up.")
+
+
 def _advice(o: dict[str, Any]) -> str:
-    t = o["topup"]
+    t, c = o["topup"], o.get("charge")
+    if c and c["do"]:
+        return plan_text(c)
+    if c:
+        return f"No grid charge needed: the sun should fill it by {_hm(c['ready'])}."
     if t["do"]:
         why = ("so the house does not buy dearer power before the next cheap window" if t["why"] == "house"
                else f"to sell tonight, about ${t['dollars']:.2f} ahead")

@@ -1,5 +1,12 @@
 # Hearth — changelog
 
+## 0.98.0
+
+- New: Charge plan. Hearth works out the grid charge needed to be full when the evening feed-in window opens: time needed, latest safe start, charge power, cost, and the level to stop at so the afternoon sun still has room.
+- New: phone messages "Start charging now" and "Stop now, the sun does the rest", plus a warning in the afternoon if the battery won't be full in time.
+- New: "Full by" card on the Battery tab, and a Charge plan sensor for automations and dashboards.
+- Change: the grid charge is only ever planned inside the cheap window. If time is short, the plan raises the charge power up to the battery and grid import limits.
+
 ## 0.97.0
 
 - New: Battery full outlook, three phone messages about reaching 100%. Before the cheap window: the expected peak, when it is full, and whether a grid top-up is worth it. Midday: a warning when clouds or high use put the battery behind. At 100%: how much is safe to export tonight after the house's needs.

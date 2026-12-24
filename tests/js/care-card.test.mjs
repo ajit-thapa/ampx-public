@@ -122,3 +122,22 @@ test("Battery tab: shows only when a pack is configured, renders both cards, che
   assert.match(root.querySelector("#battery-body").textContent, /ok/);
   w.close();
 });
+
+test("Battery tab: the outlook card shows the target time, the grid charge and escapes its text", async () => {
+  const { w, el } = await mount([]);
+  const lv = Array.from({ length: 20 }, (_, i) => [`2026-12-25T${String(9 + Math.floor(i / 2)).padStart(2, "0")}:${i % 2 ? "30" : "00"}+11:00`, 40 + i * 2]);
+  const o = { soc: 40, sun_only: 72, at_ready: 100, solar_pace: 0.8, ready: "2026-12-25T17:00+11:00", text: "<img src=x>", levels: lv,
+    charge: { do: true, start: "2026-12-25T11:30+11:00", end: "2026-12-25T14:00+11:00", minutes: 150, kw: 5, stop: 84 } };
+  el._hearthData = { care: { packs: [pack()], profiles: PROFILES }, outlook: o };
+  el.ui.page = "battery"; el.signatures = {}; el.queue();
+  await new Promise((r) => setTimeout(r, 40));
+  const card = el.shadowRoot.querySelector("#battery-body .outlook");
+  assert.match(card.textContent, /Full by 17:00/);
+  assert.match(card.textContent, /11:30–14:00/);
+  assert.match(card.textContent, /2 h 30 min/);
+  assert.ok(card.querySelector(".ol-grid") && !card.innerHTML.includes("NaN"));
+  assert.equal(card.querySelector("img"), null);
+  el._hearthData = { care: { packs: [pack()], profiles: PROFILES } };
+  assert.equal(el.outlookCard(), "");
+  w.close();
+});
