@@ -127,6 +127,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_set_options)
     websocket_api.async_register_command(hass, ws_setup_check)
     websocket_api.async_register_command(hass, ws_repair)
+    websocket_api.async_register_command(hass, ws_appwrite_check)
     websocket_api.async_register_command(hass, ws_setup_pick)
     websocket_api.async_register_command(hass, ws_plans_save)
     websocket_api.async_register_command(hass, ws_upload)
@@ -211,6 +212,7 @@ async def ws_overview(hass: HomeAssistant, connection, msg) -> None:
             "battery": brain.charge_outlook.battery(),
             "repair": brain.repair.status(),
             "database": brain.database.status(),
+            "appwrite": brain.appwrite.status(),
             "plan_review": brain.charge_outlook.report(),
             "suggestions": [x for x in brain.learning.suggestions if x["status"] == "new"],
             "visitors": {
@@ -609,6 +611,21 @@ async def ws_repair(hass: HomeAssistant, connection, msg) -> None:
         connection.send_error(msg["id"], "failed", str(err))
         return
     connection.send_result(msg["id"], {"done": done, "repair": brain.repair.status()})
+
+
+@websocket_api.websocket_command({vol.Required("type"): "hearth/appwrite_check"})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_appwrite_check(hass: HomeAssistant, connection, msg) -> None:
+    """Try the saved Appwrite connection now. It takes no address or key: those only come from the settings form."""
+    brain = _brain(hass)
+    if brain is None:
+        connection.send_error(msg["id"], "not_loaded", "Hearth is not set up")
+        return
+    if not brain.appwrite.configured():
+        connection.send_error(msg["id"], "not_configured", "Set up Appwrite first")
+        return
+    connection.send_result(msg["id"], await brain.appwrite.check())
 
 
 @websocket_api.websocket_command({vol.Required("type"): "hearth/setup_check"})

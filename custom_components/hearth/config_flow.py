@@ -328,7 +328,7 @@ FACE_HIDDEN = frozenset({
 MENU = ["studio", "energy", "tariff_type", "automation", "assistant", "profile"]
 GROUPS: dict[str, list[str]] = {
     "automation": ["autopilot", "price_rules", "guard"],
-    "assistant": ["general", "gateway", "briefing", "house", "history"],
+    "assistant": ["general", "gateway", "briefing", "house", "history", "appwrite"],
 }
 AUTOMATION = ("autopilot", "price_rules", "guard")
 
@@ -486,6 +486,18 @@ def gateway_schema(hass, current: dict[str, Any], models: list[str]) -> vol.Sche
     return vol.Schema({vol.Optional(k, description={"suggested_value": current.get(k, DEFAULTS.get(k))}): v for k, v in fields.items()})
 
 
+def appwrite_schema(current: dict[str, Any]) -> vol.Schema:
+    fields = {
+        CONF_AW_URL: sel.TextSelector(),  # not a URL box: a bare host name is fine, Hearth completes it
+        CONF_AW_PROJECT: sel.TextSelector(),
+        CONF_AW_KEY: sel.TextSelector(sel.TextSelectorConfig(type=sel.TextSelectorType.PASSWORD)),
+        CONF_AW_VERIFY: sel.BooleanSelector(),
+        SAVE_ANYWAY: sel.BooleanSelector(),
+    }
+    return vol.Schema({vol.Optional(k, description={"suggested_value": current.get(k, DEFAULTS.get(k, False))}): v for k, v in fields.items()})
+
+
+SAVE_ANYWAY = "appwrite_save_anyway"
 GATEWAY_BLANK = (CONF_GW_URL, CONF_GW_KEY, CONF_GW_PROMPT, CONF_GW_TASK_MODEL)
 
 
@@ -704,6 +716,31 @@ class HearthOptionsFlow(OptionsFlow):
 
     async def async_step_history(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         return await self._section("history", user_input)
+
+    async def async_step_appwrite(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Appwrite: tried before it is saved, so a typing mistake shows up here and not weeks later."""
+        from . import appwrite
+
+        current = self._current()
+        errors: dict[str, str] = {}
+        detail = ""
+        if user_input is not None:
+            data = {k: str(user_input.get(k) or "").strip() for k in (CONF_AW_URL, CONF_AW_PROJECT, CONF_AW_KEY)}
+            data[CONF_AW_VERIFY] = bool(user_input.get(CONF_AW_VERIFY, True))
+            if not any(data[k] for k in (CONF_AW_URL, CONF_AW_PROJECT, CONF_AW_KEY)):
+                return self.async_create_entry(data={**current, **data})  # emptied: off
+            result = await appwrite.check(self.hass, data)
+            try:
+                data[CONF_AW_URL] = appwrite.endpoint(data[CONF_AW_URL])
+                usable = bool(data[CONF_AW_PROJECT] and data[CONF_AW_KEY])
+            except appwrite.Fault:
+                usable = False
+            if result["ok"] or (usable and user_input.get(SAVE_ANYWAY)):
+                return self.async_create_entry(data={**current, **data})
+            errors, detail = {"base": appwrite.FORM_ERRORS.get(result["step"], "appwrite_address")}, result["text"]
+            current = {**current, **data}
+        return self.async_show_form(step_id="appwrite", data_schema=appwrite_schema(current), errors=errors,
+                                    description_placeholders={"error": detail})
 
     async def async_step_house(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         return await self._section("house", user_input)

@@ -29,6 +29,7 @@ from homeassistant.util import dt as dt_util
 from . import advisor, ai_providers, ladder, sensor_check, sensor_health, watch_rules
 from . import alerts as alerts_mod
 from . import orb as orb_mod
+from .appwrite_feature import AppwriteLink
 from .autopilot import Autopilot
 from .backup import Backup
 from .briefing import Briefing
@@ -165,6 +166,7 @@ class Hearth:
         self.sports = Sports(self)
         self.repair = Repair(self)
         self.database = HearthDatabase(self)
+        self.appwrite = AppwriteLink(self)
         self.readiness = Readiness(self)
         self.motion_lights = MotionLights(self)
         self.heating = Heating(self)
@@ -195,7 +197,7 @@ class Hearth:
             self.heating, self.security, self.visitors, self.briefing, self.backup, self.autopilot,
             self.sealion7, self.household, self.solar, self.consumption, self.readiness, self.price_rules,
             self.powerguard, self.history, self.care, self.charge_outlook, self.cloud, self.evidence,
-            self.sports, self.repair, self.database,
+            self.sports, self.repair, self.database, self.appwrite,
         )
 
     # ---- lifecycle ------------------------------------------------------

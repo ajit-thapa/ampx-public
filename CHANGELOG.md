@@ -1,5 +1,11 @@
 # Hearth — changelog
 
+## 0.106.0
+
+- New: connect Hearth to an Appwrite server, under Configure > Assistant > Appwrite. The connection is tried before it is saved
+- New: Check connection button in Hearth settings > Appwrite. It says what is wrong: address, certificate, project ID, API key or missing permission
+- New: the API key is only entered in Home Assistant, never shown on the panel, and left out of backups, the database and diagnostics. It is never sent over plain http outside your home, or to an address the server redirects to
+
 ## 0.105.0
 
 - New: Hearth keeps its data in one database, `hearth.db`, beside the older files. It still reads from the older files, so nothing you see changes yet

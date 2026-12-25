@@ -197,7 +197,8 @@
           "gateway": "AI gateway",
           "briefing": "Briefings and reports",
           "house": "House, cameras and learning",
-          "history": "Long history and InfluxDB"
+          "history": "Long history and InfluxDB",
+          "appwrite": "Appwrite"
         }
       },
       "gateway": {
@@ -550,12 +551,34 @@
           "cloud_url": "The web app address you sign in at. It must start with https, except on your local network.",
           "cloud_token": "In the web app: Settings, Home Assistant, Link a home. It is shown once. Sends solar, house, grid and battery power, battery level and prices, nothing else."
         }
+      },
+      "appwrite": {
+        "title": "Appwrite",
+        "description": "Connect Hearth to your Appwrite server. Hearth checks the connection when you submit. It only reads the server version and the list of databases, and sends nothing about your home. Empty the first three fields to turn it off.",
+        "data": {
+          "appwrite_url": "Server address",
+          "appwrite_project": "Project ID",
+          "appwrite_api_key": "API key",
+          "appwrite_verify_ssl": "Check the server's certificate",
+          "appwrite_save_anyway": "Save even if the check fails"
+        },
+        "data_description": {
+          "appwrite_url": "For example https://appwrite.example.com or 192.168.1.20:8080. Hearth adds /v1.",
+          "appwrite_project": "In Appwrite: your project, Settings.",
+          "appwrite_api_key": "In Appwrite: your project, API keys. It needs databases.read.",
+          "appwrite_verify_ssl": "Turn off only for your own server with its own certificate.",
+          "appwrite_save_anyway": "For a server that is switched off right now."
+        }
       }
     },
     "error": {
       "cannot_connect": "Cannot reach the gateway. Check the host, port and that it is running. ({error})",
       "invalid_auth": "The gateway refused the API key. ({error})",
-      "not_openai_compatible": "The gateway answered, but not with an OpenAI-style model list. Use the API root, e.g. http://host:20128/v1 for OmniRoute. What came back: {error}"
+      "not_openai_compatible": "The gateway answered, but not with an OpenAI-style model list. Use the API root, e.g. http://host:20128/v1 for OmniRoute. What came back: {error}",
+      "appwrite_address": "{error}",
+      "appwrite_project": "{error}",
+      "appwrite_key": "{error}",
+      "appwrite_scope": "{error}"
     }
   },
   "entity": {

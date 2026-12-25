@@ -62,6 +62,11 @@ CONF_INFLUX_URL = "influx_url"
 CONF_INFLUX_ORG = "influx_org"  # InfluxDB 2: the organisation. Empty means InfluxDB 1 (the bucket is then the database)
 CONF_INFLUX_BUCKET = "influx_bucket"
 CONF_INFLUX_TOKEN = "influx_token"
+CONF_AW_URL = "appwrite_url"  # Appwrite connection; empty is off
+CONF_AW_PROJECT = "appwrite_project"
+CONF_AW_KEY = "appwrite_api_key"
+CONF_AW_VERIFY = "appwrite_verify_ssl"
+APPWRITE_KEYS = (CONF_AW_URL, CONF_AW_PROJECT, CONF_AW_KEY, CONF_AW_VERIFY)
 CONF_CLOUD_URL = "cloud_url"  # Hearth Cloud: opt-in push of live readings to a linked web app. Empty is off
 CONF_CLOUD_TOKEN = "cloud_token"  # the link token the web app showed once (hearth_...)
 CONF_HEALTH_PUSH = "health_push"  # phone alert for house health (low device batteries, offline devices, updates)
@@ -309,6 +314,10 @@ DEFAULTS: dict[str, object] = {
     CONF_INFLUX_ORG: "",
     CONF_INFLUX_BUCKET: "",
     CONF_INFLUX_TOKEN: "",
+    CONF_AW_URL: "",
+    CONF_AW_PROJECT: "",
+    CONF_AW_KEY: "",
+    CONF_AW_VERIFY: True,
     CONF_CLOUD_URL: "",
     CONF_CLOUD_TOKEN: "",
     CONF_HEALTH_IGNORE: [],

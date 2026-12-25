@@ -14,7 +14,7 @@ from homeassistant.core import HomeAssistant
 from .const import DOMAIN
 
 REDACT_WORDS = ("key", "token", "password", "secret", "url", "photo", "name", "prompt", "camera",
-                "doorbell", "notify", "address", "phone", "email", "latitude", "longitude")
+                "doorbell", "appwrite_project", "notify", "address", "phone", "email", "latitude", "longitude")
 DECISIONS = 20
 
 

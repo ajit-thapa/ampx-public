@@ -77,6 +77,7 @@ const HEARTH_CSS = `
 .dm-src{font-size:10.5px;padding:3px 8px;border-radius:99px;background:color-mix(in srgb,var(--m) 15%,transparent);color:var(--m);font-weight:600;letter-spacing:.04em}
 .dm-hero{display:flex;gap:14px;align-items:center;padding:14px;border-radius:18px;background:linear-gradient(135deg,color-mix(in srgb,var(--m) 16%,transparent),transparent 70%),var(--concave);box-shadow:var(--sunken-sm)}.dm-hero h3{margin:0;font-size:18px;font-weight:600;letter-spacing:-.02em}.dm-hero p{margin:4px 0 0;font-size:13px;line-height:1.45}
 .dm-score{flex:none;width:64px;height:64px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(closest-side,var(--low,#fff) 80%,transparent 82%),conic-gradient(var(--m) calc(var(--s,70)*1%),color-mix(in srgb,var(--muted) 20%,transparent) 0);box-shadow:var(--raised-xs)}.dm-score b{font-size:22px;font-weight:600;line-height:1}.dm-score span{font-size:9px;color:var(--muted);text-align:center}
+.aw{display:flex;gap:11px;align-items:flex-start;padding:13px 14px;border-radius:16px;background:var(--concave);box-shadow:var(--sunken-sm)}.aw i{width:10px;height:10px;margin-top:5px;border-radius:50%;background:var(--muted);flex:none}.aw.ok i{background:#1FA67A}.aw.bad i{background:#E26D5A}.aw b{display:block;font-size:14px;font-weight:600;line-height:1.4;overflow-wrap:anywhere}.aw span{display:block;margin-top:3px;font-size:12px;color:var(--muted);overflow-wrap:anywhere}.aw-b{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .orb-fix{position:absolute;z-index:6;top:6px;right:6px;min-height:32px;padding:0 12px 0 26px;border:0;border-radius:99px;background:var(--convex);box-shadow:var(--raised-xs);color:var(--ink);font-family:inherit;font-size:12.5px;font-weight:600;line-height:1;cursor:pointer}.orb-fix[hidden]{display:none}.orb-fix::before{content:"";position:absolute;left:11px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:#E9A23B}.orb-fix::after{content:"";position:absolute;inset:-6px}
 .fx{display:grid;gap:10px;padding:14px;border-radius:18px;background:var(--concave);box-shadow:var(--sunken-sm)}.fx-h{display:flex;align-items:center;gap:8px}.fx-h i{width:9px;height:9px;border-radius:50%;background:#1FA67A;flex:none}.fx.warn .fx-h i,.fx.working .fx-h i{background:#E9A23B}.fx h4{margin:0;flex:1;font-size:14px;font-weight:600}.fx button{min-height:36px;padding:0 13px;border:0;border-radius:99px;background:var(--convex);box-shadow:var(--raised-xs);color:var(--ink);font-family:inherit;font-size:12.5px;font-weight:600;line-height:1;cursor:pointer}.fx button:disabled{opacity:.55;cursor:default}.fx .fx-go{background:#E9A23B;color:#1B1408;box-shadow:none}.fx-i{padding-top:10px;border-top:1px solid color-mix(in srgb,var(--ink) 10%,transparent)}.fx-i b{font-size:13px;font-weight:600;overflow-wrap:anywhere}.fx-i p,.fx-s,.fx-m{margin:3px 0 0;font-size:12.5px;line-height:1.45;color:var(--muted);overflow-wrap:anywhere}.fx-m{color:var(--ink)}.fx-b{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}.fx summary{cursor:pointer;font-size:12px;color:var(--muted);padding:6px 0}.fx ul{list-style:none;margin:4px 0 8px;padding:0;display:grid;gap:6px;font-size:12px}.fx li{display:grid;grid-template-columns:58px 1fr;gap:8px;overflow-wrap:anywhere}.fx time,.fx small{color:var(--muted);font-size:11.5px}
 .dm-acts{display:grid;gap:8px}.dm-act{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:14px;background:var(--convex);box-shadow:var(--raised-xs)}.dm-act svg{width:16px;height:16px;color:var(--m);flex:none;margin-top:2px}.dm-act b{display:block;font-size:13px;font-weight:600}.dm-act span{font-size:11.5px;color:var(--muted)}
@@ -1381,12 +1382,29 @@ class HearthHome extends HTMLElement {
   gear() { return ''; }  // settings live in one hub (top-bar gear), not on every widget
   /* ---- Settings hub: how the dashboard looks. The home's sensors are picked once, in the Hearth setup ---- */
   allGroups() {
-    const out = {setup: {title:'Home setup', store:'setup', fields:[]}};
+    const out = {setup: {title:'Home setup', store:'setup', fields:[]}, appwrite: {title:'Appwrite', store:'info', fields:[]}};
     for (const [id,g] of Object.entries(this.tileSchema())) {
       const fields = g.fields.filter(f => !f.src && !(id === 'charge' && f.key === 'target' && this.profileAt('ev.target')));  // a sensor the setup names is not a tile setting
       if (fields.length || (g.rows || []).length) out['tile:' + id] = {...g, fields, store:'ui', tile:id};
     }
     return out;
+  }
+  // The Appwrite connection: what the last check said, a button to check again, and the way to the form that holds the key.
+  appwriteHtml() {
+    const a = this.hearth()?.appwrite || {}, l = a.last, busy = this._awBusy, admin = this._hass?.user?.is_admin;
+    const when = l?.at ? new Date(l.at) : null, at = when && !isNaN(when) ? `${when.toLocaleDateString(undefined, {weekday:'short', day:'numeric', month:'short'})}, ${this.time(when)}` : '';
+    const state = busy ? ['', 'Checking…'] : this._awErr ? ['bad', this._awErr] : !a.configured ? ['', 'Not set up'] : !l ? ['', 'Not checked yet'] : [l.ok ? 'ok' : 'bad', l.text];
+    const list = !busy && l?.ok && l.databases?.length ? `<p class="ax-note">Databases: ${escapeHTML(l.databases.join(', '))}</p>` : '';
+    return `<div class="aw ${state[0]}" role="status"><i aria-hidden="true"></i><div><b>${escapeHTML(state[1])}</b>${a.host ? `<span>${escapeHTML(a.host)}</span>` : ''}${at && !busy ? `<span>Checked ${escapeHTML(at)}</span>` : ''}</div></div>${list}
+      ${admin ? `<div class="aw-b">${a.configured ? `<button class="mini" data-aw-check${busy ? ' disabled' : ''}>Check connection</button>` : ''}<button class="mini" data-act="setup">${icon('settings')}${a.configured ? 'Change' : 'Set up'}</button></div>
+      <p class="ax-note">The address and key are entered in Home Assistant: Configure › Assistant › Appwrite. Hearth doesn't store anything in Appwrite yet.</p>` : ''}`;
+  }
+  async appwriteCheck(done) {
+    if (this._awBusy) return;
+    this._awBusy = true; this._awErr = ''; done();
+    try { const r = await this._hass.callWS({type:'hearth/appwrite_check'}); if (this._hearthData) this._hearthData = {...this._hearthData, appwrite:r}; }
+    catch (e) { this._awErr = e?.message || 'The check could not run'; }
+    this._awBusy = false; done();
   }
   // What the one setup has picked, read-only here, with one way to change it.
   setupSummary() {
@@ -1469,7 +1487,7 @@ class HearthHome extends HTMLElement {
         return `<label class="ax-f"><span>${escapeHTML(f.label)}</span><input id="${id}" data-k="${f.key}" data-t="text" value="${escapeHTML(String(v))}"></label>`;
       };
       const fields = g.fields.filter(show);
-      const isSetup = g.store === 'setup';
+      const isSetup = g.store === 'setup', isInfo = isSetup || g.store === 'info';
       const rows = (g.rows || []).map(r => `<label class="ax-r"><input type="checkbox" data-row="${escapeHTML(r)}" ${(tileCur?.hide || []).includes(r) ? '' : 'checked'}>${escapeHTML(r)}</label>`).join('');
       const nav = ids.filter(i => !filter || groups[i].fields.some(show) || i === gid)
         .map(i => `<button data-g="${i}" aria-pressed="${i === gid}">${escapeHTML(groups[i].title)}${badCount(groups[i]) ? '<i class="ax-dot" title="an entity here is missing or unavailable"></i>' : ''}</button>`).join('');
@@ -1477,10 +1495,10 @@ class HearthHome extends HTMLElement {
         <header><b>${icon('settings')} Settings</b><input class="ax-hs" placeholder="Search settings…" value="${escapeHTML(filter)}" aria-label="Search settings"><button data-x aria-label="Close">×</button></header>
         <div class="ax-hub-body"><nav class="ax-hub-nav">${nav}</nav><div class="ax-hub-main">
           <h3>${escapeHTML(g.title)}</h3>${lists}
-          ${isSetup ? this.setupSummary() : fields.length ? `<div class="ax-fields">${fields.map(field).join('')}</div>` : ''}
+          ${isSetup ? this.setupSummary() : g.store === 'info' ? this.appwriteHtml() : fields.length ? `<div class="ax-fields">${fields.map(field).join('')}</div>` : ''}
           ${rows ? `<h4>${escapeHTML(g.rowsLabel || 'Show')}</h4><div class="ax-rows">${rows}</div>` : ''}
         </div></div>
-        <footer>${g.store === 'ui' ? '<button data-reset class="quiet">Reset tile</button>' : ''}<button data-export class="quiet">Export</button><button data-import class="quiet">Import</button><span class="ax-msg"></span>${isSetup ? '' : '<button data-save>Save</button>'}</footer></div>`;
+        <footer>${g.store === 'ui' ? '<button data-reset class="quiet">Reset tile</button>' : ''}<button data-export class="quiet">Export</button><button data-import class="quiet">Import</button><span class="ax-msg"></span>${isInfo ? '' : '<button data-save>Save</button>'}</footer></div>`;
       sheet.querySelectorAll('input[data-t=entity]').forEach(inp => inp.addEventListener('input', () => { const [txt,c] = status(inp.value.trim()); const em = inp.nextElementSibling; em.textContent = txt; em.style.color = c; }));
     };
     const msg = t => { const m = sheet.querySelector('.ax-msg'); if (m) m.textContent = t; };
@@ -1517,6 +1535,7 @@ class HearthHome extends HTMLElement {
       if (t.closest('[data-export]')) { exportSettings(); return; }
       if (t.closest('[data-import]')) { importSettings(); return; }
       if (t.closest('[data-save]')) return save();
+      if (t.closest('[data-aw-check]')) { void this.appwriteCheck(() => { if (sheet.isConnected && gid === 'appwrite') draw(); }); return; }
       if (t.closest('[data-act=setup]')) { sheet.remove(); this.openSetup(); return; }
       if (t.closest('[data-reset]')) { try { const r = await this._hass.callWS({type:'hearth/ui_set', tile:groups[gid].tile, settings:null}); this.uiPrefs = r.ui || {}; draw(); this.render(); } catch (e) { msg(e?.message || 'Could not reset'); } }
     });

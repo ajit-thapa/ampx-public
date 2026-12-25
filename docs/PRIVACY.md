@@ -15,11 +15,12 @@ Hearth is a Home Assistant integration. It runs on your own Home Assistant and h
 - **Phone notifications**: alerts go through the Home Assistant notify service you pick.
 - **Speakers and TTS**: spoken text goes to the TTS engine you pick, which may be a cloud service.
 - **InfluxDB**: if you add a server, Hearth writes its hourly energy rows there.
+- **Appwrite**: if you add a server, Hearth asks it for its version and the list of databases when you save, on first start and when you tap Check connection. It sends the project ID and API key to that server and nothing about your home.
 - **Sports**: while the Sports tab is open, Hearth asks ESPN's public score pages for fixtures and tables. It sends your country and time zone for cricket, and never the teams you follow. Team badges load from ESPN in your browser. Hide the tab to stop it.
 - **Hearth Cloud**: if you paste a link address and token, Hearth sends live solar, house, grid and battery power, battery level, current prices and its version to that web app every 30 seconds to 5 minutes. Nothing else, and nothing is opened to the internet. Clear the token to stop.
 - **Your own integrations**: Hearth controls your battery, charger and car only through the Home Assistant entities you pick. Those integrations may talk to their own clouds.
 
-Hearth reads weather, prices and solar forecasts only from entities you already have. Its only other web requests are to the AI gateway, InfluxDB and Hearth Cloud, when you set them up, and to ESPN for the Sports tab.
+Hearth reads weather, prices and solar forecasts only from entities you already have. Its only other web requests are to the AI gateway, InfluxDB, Appwrite and Hearth Cloud, when you set them up, and to ESPN for the Sports tab.
 
 ## Diagnostics
 
