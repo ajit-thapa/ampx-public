@@ -203,9 +203,16 @@ class History(Feature):
             self._flush()
         if not self._acc:
             self._acc = {"h": hour, "s": defaultdict(float), "n": defaultdict(int)}
+        for name, v in self.measure(now).items():
+            if v is not None:
+                self._acc["s"][name] += float(v)
+                self._acc["n"][name] += 1
+
+    def measure(self, now: datetime) -> dict[str, float | None]:
+        """Power, charge level and prices at this moment; None for a sensor that is down."""
         flows = self.brain.live_flows()
         imp, fit = self._price(now)
-        values = {
+        values: dict[str, float | None] = {
             "pv": flows.get("pv"), "load": flows.get("load"), "grid": flows.get("grid"), "batt": flows.get("batt"),
             "soc": self._soc(), "import_c": imp, "feed_in_c": fit,
         }
@@ -228,10 +235,7 @@ class History(Feature):
             values["load"] = None
         elif values["load"] is not None:
             values["load"] = max(float(values["load"]) - float(flows.get("ev") or 0.0), 0.0)
-        for name, v in values.items():
-            if v is not None:
-                self._acc["s"][name] += float(v)
-                self._acc["n"][name] += 1
+        return values
 
     def _flush(self) -> None:
         acc, self._acc = self._acc, None

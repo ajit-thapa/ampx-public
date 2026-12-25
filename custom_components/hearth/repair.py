@@ -21,6 +21,7 @@ from .const import (
     CONF_RATE_LOW_PEAK,
     CONF_RATE_OFF_PEAK,
     CONF_RATE_SHOULDER,
+    CONF_SUPPLY,
     CONF_TARIFF_TYPE,
     DEFAULTS,
 )
@@ -30,7 +31,7 @@ FEED_KEYS = (CONF_FIT_EVENING, CONF_FIT_MORNING, CONF_FIT_OTHER)
 RATE_NAMES = {
     CONF_RATE_SHOULDER: "cheap window", CONF_RATE_OFF_PEAK: "off-peak", CONF_RATE_HIGH_PEAK: "peak (summer)",
     CONF_RATE_LOW_PEAK: "peak (rest of year)", CONF_FIT_EVENING: "evening export", CONF_FIT_MORNING: "morning export",
-    CONF_FIT_OTHER: "other export",
+    CONF_FIT_OTHER: "other export", CONF_SUPPLY: "daily supply",
 }
 
 # Entity domains that can be linked to. A service call such as `light.turn_on` looks the same, so callers skip those keys.
@@ -64,6 +65,14 @@ def example_rates(opts: dict[str, Any]) -> bool:
         return False
 
 
+def saved_rates(options: dict[str, Any]) -> dict[str, float]:
+    """The rates in a saved copy of the settings, or nothing when it only holds the examples or is incomplete."""
+    keys = (*IMPORT_KEYS, *FEED_KEYS)
+    if any(k not in options for k in keys) or example_rates(options):
+        return {}
+    return {k: float(options[k]) for k in (*keys, CONF_SUPPLY) if k in options}
+
+
 def _settled(values: list[float], default: float) -> float | None:
     """The figure most of these hours agree on, leaving out hours that already used the example rate."""
     seen = Counter(round(v, 3) for v in values if abs(v - default) > 0.0005 and 0 <= v <= 200)
@@ -93,7 +102,7 @@ def recover_rates(imports: Iterable[tuple[datetime, float]], feeds: Iterable[tup
 
 
 def rates_text(rates: dict[str, float]) -> str:
-    return ", ".join(f"{RATE_NAMES[k]} {rates[k]:g}c" for k in (*IMPORT_KEYS, *FEED_KEYS) if k in rates)
+    return ", ".join(f"{RATE_NAMES[k]} {rates[k]:g}c" for k in (*IMPORT_KEYS, *FEED_KEYS, CONF_SUPPLY) if k in rates)
 
 
 # ---- links ------------------------------------------------------------------------

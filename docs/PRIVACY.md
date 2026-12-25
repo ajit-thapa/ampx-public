@@ -5,6 +5,7 @@ Hearth is a Home Assistant integration. It runs on your own Home Assistant and h
 ## What stays on your Home Assistant
 
 - Settings, household memory, reminders, routines, the decision journal and learned patterns, in Home Assistant's storage (`.storage/hearth_*`).
+- The same information in Hearth's own database, `<config>/hearth.db`, with a nightly copy in `<config>/hearth_backups/`. Keys, tokens and passwords are left out of the database and of Hearth's backup files.
 - Photos you upload, under `<config>/hearth/`.
 - Energy history, read from Home Assistant's own recorder.
 
@@ -26,4 +27,4 @@ The diagnostics download (Settings > Devices & services > Hearth) leaves out key
 
 ## Removing your data
 
-Delete the Hearth integration, then delete `<config>/hearth/` and any `.storage/hearth_*` files.
+Delete the Hearth integration, then delete `<config>/hearth/`, `<config>/hearth.db`, `<config>/hearth_backups/` and any `.storage/hearth*` files.

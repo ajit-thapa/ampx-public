@@ -84,6 +84,7 @@ from .const import (
     STORAGE_VERSION,
 )
 from .consumption_feature import Consumption
+from .database_feature import HearthDatabase
 from .energy import EnergyBrain
 from .energy import hour as hour_of
 from .evidence_feature import Evidence
@@ -163,6 +164,7 @@ class Hearth:
         self.cloud = CloudSync(self)
         self.sports = Sports(self)
         self.repair = Repair(self)
+        self.database = HearthDatabase(self)
         self.readiness = Readiness(self)
         self.motion_lights = MotionLights(self)
         self.heating = Heating(self)
@@ -193,7 +195,7 @@ class Hearth:
             self.heating, self.security, self.visitors, self.briefing, self.backup, self.autopilot,
             self.sealion7, self.household, self.solar, self.consumption, self.readiness, self.price_rules,
             self.powerguard, self.history, self.care, self.charge_outlook, self.cloud, self.evidence,
-            self.sports, self.repair,
+            self.sports, self.repair, self.database,
         )
 
     # ---- lifecycle ------------------------------------------------------

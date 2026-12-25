@@ -2182,9 +2182,10 @@ class HearthHome extends HTMLElement {
     const log = (r.log || []).filter(l => l.kind !== 'try').slice(0, 6).map(l => `<li><time>${escapeHTML(when(l.at))}</time>${escapeHTML(l.text)}</li>`).join('');
     const head = r.total ? `${r.total} ${r.total === 1 ? 'thing' : 'things'} to fix` : !c.at ? 'First check runs a few minutes after a restart' : r.state === 'working' ? 'Working around a fault' : 'System healthy';
     const seen = c.at ? `${c.entities || 0} entities, ${c.integrations || 0} integrations and ${c.links || 0} links checked at ${this.time(new Date(c.at))}` : '';
+    const db = this.hearth()?.database, stored = db?.at ? `${Number(db.readings || 0).toLocaleString()} readings in the new database (${(Number(db.size || 0) / 1048576).toFixed(1)} MB), ${(db.off || []).length ? 'not yet in step with the old files' : 'in step with the old files'}` : '';
     return `<section class="fx ${r.total ? 'warn' : escapeHTML(r.state)}"><div class="fx-h"><i aria-hidden="true"></i><h4>${head}</h4>${admin ? `<button data-fix="scan"${busy ? ' disabled' : ''}>${busy === 'scan' ? 'Checking…' : 'Check now'}</button>` : ''}</div>
       ${this._fixMsg ? `<p class="fx-m" role="status">${escapeHTML(this._fixMsg)}</p>` : ''}${stand}${list.slice(0, 3).map(item).join('')}${more.length ? `<details data-dd="fx"${this._ddOpen?.has('fx') ? ' open' : ''}><summary>${r.total - 3} more</summary>${more.map(item).join('')}</details>` : ''}
-      ${log ? `<details data-dd="fxlog"${this._ddOpen?.has('fxlog') ? ' open' : ''}><summary>Repair log</summary><ul>${log}</ul>${r.undo && admin ? '<button data-fix="undo">Undo last dashboard fix</button>' : ''}</details>` : ''}${seen ? `<small>${seen}</small>` : ''}</section>`;
+      ${log ? `<details data-dd="fxlog"${this._ddOpen?.has('fxlog') ? ' open' : ''}><summary>Repair log</summary><ul>${log}</ul>${r.undo && admin ? '<button data-fix="undo">Undo last dashboard fix</button>' : ''}</details>` : ''}${seen ? `<small>${seen}</small>` : ''}${stored ? `<small>${stored}</small>` : ''}</section>`;
   }
   async repairDo(action, id) {
     if (this._fixBusy) return;

@@ -210,6 +210,7 @@ async def ws_overview(hass: HomeAssistant, connection, msg) -> None:
             "outlook": brain.charge_outlook.status(),
             "battery": brain.charge_outlook.battery(),
             "repair": brain.repair.status(),
+            "database": brain.database.status(),
             "plan_review": brain.charge_outlook.report(),
             "suggestions": [x for x in brain.learning.suggestions if x["status"] == "new"],
             "visitors": {

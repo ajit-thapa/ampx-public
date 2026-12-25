@@ -1,5 +1,17 @@
 # Hearth — changelog
 
+## 0.105.0
+
+- New: Hearth keeps its data in one database, `hearth.db`, beside the older files. It still reads from the older files, so nothing you see changes yet
+- New: readings every five minutes are kept for two years and hourly ones for good
+- New: a changed rate starts from today and past days keep the price they had. Example rates are never stored as your tariff
+- New: each sensor, battery pack, plan, decision, alert and setting change has its own record
+- New: the database is copied every night, and a damaged file is replaced by that copy and kept aside
+- New: the orb shows whether the database agrees with the older files
+- New: lost rates are looked up in Hearth and AmpX backup files first, daily supply charge included
+- Fix: keys and tokens are no longer written to Hearth's backup files, and are removed from the ones already there
+- Change: Hearth Cloud is paused; nothing at home uses it
+
 ## 0.104.0
 
 - New: the orb looks after its own system. It checks every integration, every link in Hearth, dashboards, automations, scripts and the voice assistant, and every setting, every 15 minutes

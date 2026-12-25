@@ -22,7 +22,7 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.util import dt as dt_util
 
 from . import repair, sensor_check
-from .const import CONF_HEALTH_IGNORE, CONF_MODE, CONF_SOC, CONF_ST_BATT, CONF_ST_GRID, CONF_ST_PV, DOMAIN
+from .const import CONF_HEALTH_IGNORE, CONF_MODE, CONF_SOC, CONF_ST_BATT, CONF_ST_GRID, CONF_ST_PV, CONF_SUPPLY, DOMAIN
 from .discovery import CAR, RULES, _ok
 from .feature import Feature
 
@@ -101,7 +101,7 @@ class Repair(Feature):
         now = now or dt_util.utcnow()
         self._scan_at = now
         found: dict[str, dict[str, Any]] = {}
-        for check in (self._integrations, self._own_links, self._outside_links, self._voice, self._rates, self._settings):
+        for check in (self._integrations, self._own_links, self._outside_links, self._voice, self._rates, self._settings, self._storage):
             try:
                 for item in await check(now):
                     found[item["id"]] = item
@@ -368,13 +368,17 @@ class Repair(Feature):
     async def _rates(self, _now: datetime) -> list[dict[str, Any]]:
         if not repair.example_rates(self.brain.opts):
             return []
-        rates = (self.items.get("rates") or {}).get("rates") or await self._old_rates()
+        held = self.items.get("rates") or {}
+        saved = None if held.get("rates") else await self.brain.backup.old_rates()
+        rates, where = (held["rates"], held["where"]) if held.get("rates") else (saved[0], f"the backup of {saved[1]}") if saved else (
+            await self._old_rates(), "your price history")
         base = {"id": "rates", "from": "_rates", "kind": "rates", "title": "Prices shown are examples, not your plan"}
         if not rates:
             return [{**base, "text": "Enter the rates from your bill once in Hearth setup. Every price, plan and saving uses them.",
                      "link": f"/config/integrations/integration/{DOMAIN}"}]
-        return [{**base, "rates": rates, "button": "Use my old rates",
-                 "text": f"Found in your history: {repair.rates_text(rates)}. Check them against your bill. The daily supply charge has to be typed in."}]
+        supply = "" if CONF_SUPPLY in rates else " The daily supply charge has to be typed in."
+        return [{**base, "rates": rates, "where": where, "button": "Use my old rates",
+                 "text": f"Found in {where}: {repair.rates_text(rates)}. Check them against your bill.{supply}"}]
 
     async def _old_rates(self) -> dict[str, float]:
         if "recorder" not in self.hass.config.components:
@@ -403,6 +407,12 @@ class Repair(Feature):
         if self.snap.get("day") != today:
             self.snap = {"day": today, "options": repair.snapshot(options)}
         return []
+
+    async def _storage(self, _now: datetime) -> list[dict[str, Any]]:
+        if not (error := self.brain.database.status()["error"]):
+            return []
+        return [{"id": "database", "from": "_storage", "kind": "storage", "title": "Hearth's database can't be written",
+                 "text": f"{error}. Nothing is lost: the older files still hold everything. Check the free disk space."}]
 
     # ---- what a person can tap ------------------------------------------------------
     async def apply(self, item_id: str) -> str:

@@ -65,3 +65,11 @@ test("Hearth's own price beats the one named on the card, and the car target com
   assert.equal(el.tcfg("charge").target, 70);
   w.close();
 });
+test("the sheet says whether the new database is in step", async () => {
+  const { w, el } = await mount([]);
+  el._hearthData = { repair: REPAIR, database: { at: "2026-12-25T01:00:00+00:00", readings: 12345, size: 3145728, off: [] } }; el.openMind();
+  assert.match(el._mind.querySelector(".fx").textContent, /12,345 readings in the new database \(3\.0 MB\), in step with the old files/);
+  el._hearthData = { repair: REPAIR, database: { at: null } }; el.drawMind();
+  assert.doesNotMatch(el._mind.querySelector(".fx").textContent, /new database/);
+  w.close();
+});
