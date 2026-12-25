@@ -77,7 +77,7 @@ const HEARTH_CSS = `
 .dm-src{font-size:10.5px;padding:3px 8px;border-radius:99px;background:color-mix(in srgb,var(--m) 15%,transparent);color:var(--m);font-weight:600;letter-spacing:.04em}
 .dm-hero{display:flex;gap:14px;align-items:center;padding:14px;border-radius:18px;background:linear-gradient(135deg,color-mix(in srgb,var(--m) 16%,transparent),transparent 70%),var(--concave);box-shadow:var(--sunken-sm)}.dm-hero h3{margin:0;font-size:18px;font-weight:600;letter-spacing:-.02em}.dm-hero p{margin:4px 0 0;font-size:13px;line-height:1.45}
 .dm-score{flex:none;width:64px;height:64px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(closest-side,var(--low,#fff) 80%,transparent 82%),conic-gradient(var(--m) calc(var(--s,70)*1%),color-mix(in srgb,var(--muted) 20%,transparent) 0);box-shadow:var(--raised-xs)}.dm-score b{font-size:22px;font-weight:600;line-height:1}.dm-score span{font-size:9px;color:var(--muted);text-align:center}
-.aw{display:flex;gap:11px;align-items:flex-start;padding:13px 14px;border-radius:16px;background:var(--concave);box-shadow:var(--sunken-sm)}.aw i{width:10px;height:10px;margin-top:5px;border-radius:50%;background:var(--muted);flex:none}.aw.ok i{background:#1FA67A}.aw.bad i{background:#E26D5A}.aw b{display:block;font-size:14px;font-weight:600;line-height:1.4;overflow-wrap:anywhere}.aw span{display:block;margin-top:3px;font-size:12px;color:var(--muted);overflow-wrap:anywhere}.aw-b{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.aw{display:flex;gap:11px;align-items:flex-start;padding:13px 14px;border-radius:16px;background:var(--concave);box-shadow:var(--sunken-sm)}.aw i{width:10px;height:10px;margin-top:5px;border-radius:50%;background:var(--muted);flex:none}.aw.ok i{background:#1FA67A}.aw.bad i{background:#E26D5A}.aw b{display:block;font-size:14px;font-weight:600;line-height:1.4;overflow-wrap:anywhere}.aw span{display:block;margin-top:3px;font-size:12px;color:var(--muted);overflow-wrap:anywhere}.aw-ask{margin-top:12px;padding:13px 14px;border-radius:16px;border:1px solid #E9A23B}.aw-ask b{font-size:14px;font-weight:600}.aw-ask p{margin:4px 0 0;font-size:12.5px;line-height:1.5;color:var(--muted)}.aw-b{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .orb-fix{position:absolute;z-index:6;top:6px;right:6px;min-height:32px;padding:0 12px 0 26px;border:0;border-radius:99px;background:var(--convex);box-shadow:var(--raised-xs);color:var(--ink);font-family:inherit;font-size:12.5px;font-weight:600;line-height:1;cursor:pointer}.orb-fix[hidden]{display:none}.orb-fix::before{content:"";position:absolute;left:11px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:#E9A23B}.orb-fix::after{content:"";position:absolute;inset:-6px}
 .fx{display:grid;gap:10px;padding:14px;border-radius:18px;background:var(--concave);box-shadow:var(--sunken-sm)}.fx-h{display:flex;align-items:center;gap:8px}.fx-h i{width:9px;height:9px;border-radius:50%;background:#1FA67A;flex:none}.fx.warn .fx-h i,.fx.working .fx-h i{background:#E9A23B}.fx h4{margin:0;flex:1;font-size:14px;font-weight:600}.fx button{min-height:36px;padding:0 13px;border:0;border-radius:99px;background:var(--convex);box-shadow:var(--raised-xs);color:var(--ink);font-family:inherit;font-size:12.5px;font-weight:600;line-height:1;cursor:pointer}.fx button:disabled{opacity:.55;cursor:default}.fx .fx-go{background:#E9A23B;color:#1B1408;box-shadow:none}.fx-i{padding-top:10px;border-top:1px solid color-mix(in srgb,var(--ink) 10%,transparent)}.fx-i b{font-size:13px;font-weight:600;overflow-wrap:anywhere}.fx-i p,.fx-s,.fx-m{margin:3px 0 0;font-size:12.5px;line-height:1.45;color:var(--muted);overflow-wrap:anywhere}.fx-m{color:var(--ink)}.fx-b{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}.fx summary{cursor:pointer;font-size:12px;color:var(--muted);padding:6px 0}.fx ul{list-style:none;margin:4px 0 8px;padding:0;display:grid;gap:6px;font-size:12px}.fx li{display:grid;grid-template-columns:58px 1fr;gap:8px;overflow-wrap:anywhere}.fx time,.fx small{color:var(--muted);font-size:11.5px}
 .dm-acts{display:grid;gap:8px}.dm-act{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:14px;background:var(--convex);box-shadow:var(--raised-xs)}.dm-act svg{width:16px;height:16px;color:var(--m);flex:none;margin-top:2px}.dm-act b{display:block;font-size:13px;font-weight:600}.dm-act span{font-size:11.5px;color:var(--muted)}
@@ -1392,12 +1392,34 @@ class HearthHome extends HTMLElement {
   // The Appwrite connection: what the last check said, a button to check again, and the way to the form that holds the key.
   appwriteHtml() {
     const a = this.hearth()?.appwrite || {}, l = a.last, busy = this._awBusy, admin = this._hass?.user?.is_admin;
-    const when = l?.at ? new Date(l.at) : null, at = when && !isNaN(when) ? `${when.toLocaleDateString(undefined, {weekday:'short', day:'numeric', month:'short'})}, ${this.time(when)}` : '';
+    const when = l?.at ? new Date(l.at) : null, at = when && !isNaN(when) ? `${when.toLocaleDateString(undefined, {weekday:'short', day:'numeric', month:'short', timeZone:this._hass?.config?.time_zone})}, ${this.time(when)}` : '';
     const state = busy ? ['', 'Checking…'] : this._awErr ? ['bad', this._awErr] : !a.configured ? ['', 'Not set up'] : !l ? ['', 'Not checked yet'] : [l.ok ? 'ok' : 'bad', l.text];
     const list = !busy && l?.ok && l.databases?.length ? `<p class="ax-note">Databases: ${escapeHTML(l.databases.join(', '))}</p>` : '';
     return `<div class="aw ${state[0]}" role="status"><i aria-hidden="true"></i><div><b>${escapeHTML(state[1])}</b>${a.host ? `<span>${escapeHTML(a.host)}</span>` : ''}${at && !busy ? `<span>Checked ${escapeHTML(at)}</span>` : ''}</div></div>${list}
       ${admin ? `<div class="aw-b">${a.configured ? `<button class="mini" data-aw-check${busy ? ' disabled' : ''}>Check connection</button>` : ''}<button class="mini" data-act="setup">${icon('settings')}${a.configured ? 'Change' : 'Set up'}</button></div>
-      <p class="ax-note">The address and key are entered in Home Assistant: Configure › Assistant › Appwrite. Hearth doesn't store anything in Appwrite yet.</p>` : ''}`;
+      <p class="ax-note">The address and key are entered in Home Assistant: Configure › Assistant › Appwrite.</p>` : ''}${a.configured ? this.appwriteCopyHtml(a, admin) : ''}`;
+  }
+  appwriteCopyHtml(a, admin) {
+    const c = a.copy || {}, b = this._awCopy || {}, day = iso => { const d = new Date(iso); return iso && !isNaN(d) ? `${d.toLocaleDateString(undefined, {weekday:'short', day:'numeric', month:'short', timeZone:this._hass?.config?.time_zone})}, ${this.time(d)}` : ''; };
+    const mb = n => `${(Number(n || 0) / 1048576).toFixed(1)} MB`;
+    const head = b.busy === 'send' ? ['', 'Sending a copy…'] : b.busy === 'restore' ? ['', 'Restoring…'] : b.busy ? ['', 'Looking for copies…'] : b.err ? ['bad', b.err] : b.done ? ['ok', b.done]
+      : a.copy_error ? ['bad', a.copy_error] : c.at ? ['ok', `Last copy ${day(c.at)}`] : [ '', a.backup ? 'The first copy goes out within the hour' : 'Nightly copy is off'];
+    const sub = c.at && !b.busy ? `<span>${a.copy_error ? `Last good copy ${escapeHTML(day(c.at))} · ` : ''}${mb(c.size)}${c.kept ? ` · ${Number(c.kept)} kept` : ''}</span>` : '';
+    const ask = b.ask ? `<div class="aw-ask"><b>Restore the copy from ${escapeHTML(day(b.ask.at))}?</b><p>It replaces Hearth's settings, rules and memories with the ones in that copy. Readings are only added. Hearth saves a backup of today first.</p><div class="aw-b"><button class="mini" data-aw-copy="restore">Restore</button><button class="mini" data-aw-copy="cancel">Cancel</button></div></div>` : '';
+    return `<h4>Nightly copy</h4><div class="aw ${head[0]}" role="status"><i aria-hidden="true"></i><div><b>${escapeHTML(head[1])}</b>${sub}</div></div>
+      ${admin && !b.ask ? `<div class="aw-b">${a.backup ? `<button class="mini" data-aw-copy="send"${b.busy ? ' disabled' : ''}>Copy now</button>` : ''}<button class="mini" data-aw-copy="find"${b.busy ? ' disabled' : ''}>Restore…</button></div>` : ''}${ask}`;
+  }
+  async appwriteCopy(action, done) {
+    const was = this._awCopy || {};
+    if (was.busy) return;
+    if (action === 'cancel') { this._awCopy = {}; done(); return; }
+    this._awCopy = {busy:action}; done();
+    try {
+      const r = await this._hass.callWS({type:'hearth/appwrite_copy', action, ...(action === 'restore' ? {item:was.ask?.id || ''} : {})});
+      if (this._hearthData && r.appwrite) this._hearthData = {...this._hearthData, appwrite:r.appwrite};
+      this._awCopy = action === 'find' ? (r.newest ? {ask:r.newest} : {err:'There is no copy in Appwrite yet'}) : {done:r.done || ''};
+    } catch (e) { this._awCopy = {err:e?.message || 'That did not work'}; }
+    done();
   }
   async appwriteCheck(done) {
     if (this._awBusy) return;
@@ -1535,6 +1557,7 @@ class HearthHome extends HTMLElement {
       if (t.closest('[data-export]')) { exportSettings(); return; }
       if (t.closest('[data-import]')) { importSettings(); return; }
       if (t.closest('[data-save]')) return save();
+      const cp = t.closest('[data-aw-copy]'); if (cp) { void this.appwriteCopy(cp.dataset.awCopy, () => { if (sheet.isConnected && gid === 'appwrite') draw(); }); return; }
       if (t.closest('[data-aw-check]')) { void this.appwriteCheck(() => { if (sheet.isConnected && gid === 'appwrite') draw(); }); return; }
       if (t.closest('[data-act=setup]')) { sheet.remove(); this.openSetup(); return; }
       if (t.closest('[data-reset]')) { try { const r = await this._hass.callWS({type:'hearth/ui_set', tile:groups[gid].tile, settings:null}); this.uiPrefs = r.ui || {}; draw(); this.render(); } catch (e) { msg(e?.message || 'Could not reset'); } }

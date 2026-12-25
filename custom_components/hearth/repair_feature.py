@@ -409,9 +409,12 @@ class Repair(Feature):
         return []
 
     async def _storage(self, _now: datetime) -> list[dict[str, Any]]:
+        out = []
+        if late := self.brain.appwrite.overdue():
+            out.append({"id": "appwrite_copy", "from": "_storage", "kind": "storage", "title": "No copy has reached Appwrite for days", "text": late})
         if not (error := self.brain.database.status()["error"]):
-            return []
-        return [{"id": "database", "from": "_storage", "kind": "storage", "title": "Hearth's database can't be written",
+            return out
+        return [*out, {"id": "database", "from": "_storage", "kind": "storage", "title": "Hearth's database can't be written",
                  "text": f"{error}. Nothing is lost: the older files still hold everything. Check the free disk space."}]
 
     # ---- what a person can tap ------------------------------------------------------

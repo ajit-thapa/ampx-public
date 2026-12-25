@@ -1,5 +1,12 @@
 # Hearth — changelog
 
+## 0.107.0
+
+- New: nightly copy to Appwrite, off until you turn it on. It holds your settings, rules, memories and energy history, and never your keys
+- New: copies go into a private bucket Hearth makes itself. The last 14 are kept, and Hearth refuses a bucket that other people can open
+- New: Copy now and Restore buttons in Hearth settings > Appwrite. Restore checks the whole copy first and saves a local backup before it changes anything
+- New: a missed or failed copy is tried again every hour, and the orb tells you after three days without one
+
 ## 0.106.0
 
 - New: connect Hearth to an Appwrite server, under Configure > Assistant > Appwrite. The connection is tried before it is saved

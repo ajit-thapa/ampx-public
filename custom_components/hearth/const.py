@@ -66,7 +66,8 @@ CONF_AW_URL = "appwrite_url"  # Appwrite connection; empty is off
 CONF_AW_PROJECT = "appwrite_project"
 CONF_AW_KEY = "appwrite_api_key"
 CONF_AW_VERIFY = "appwrite_verify_ssl"
-APPWRITE_KEYS = (CONF_AW_URL, CONF_AW_PROJECT, CONF_AW_KEY, CONF_AW_VERIFY)
+CONF_AW_BACKUP = "appwrite_backup"  # send a nightly copy there
+APPWRITE_KEYS = (CONF_AW_URL, CONF_AW_PROJECT, CONF_AW_KEY, CONF_AW_VERIFY, CONF_AW_BACKUP)
 CONF_CLOUD_URL = "cloud_url"  # Hearth Cloud: opt-in push of live readings to a linked web app. Empty is off
 CONF_CLOUD_TOKEN = "cloud_token"  # the link token the web app showed once (hearth_...)
 CONF_HEALTH_PUSH = "health_push"  # phone alert for house health (low device batteries, offline devices, updates)
@@ -318,6 +319,7 @@ DEFAULTS: dict[str, object] = {
     CONF_AW_PROJECT: "",
     CONF_AW_KEY: "",
     CONF_AW_VERIFY: True,
+    CONF_AW_BACKUP: False,
     CONF_CLOUD_URL: "",
     CONF_CLOUD_TOKEN: "",
     CONF_HEALTH_IGNORE: [],

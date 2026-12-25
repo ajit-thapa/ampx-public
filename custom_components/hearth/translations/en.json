@@ -554,19 +554,21 @@
       },
       "appwrite": {
         "title": "Appwrite",
-        "description": "Connect Hearth to your Appwrite server. Hearth checks the connection when you submit. It only reads the server version and the list of databases, and sends nothing about your home. Empty the first three fields to turn it off.",
+        "description": "Connect Hearth to your Appwrite server. Hearth checks the connection when you submit. With the nightly copy on, it stores a copy of its data in a private bucket there. Empty the first three fields to turn it off.",
         "data": {
           "appwrite_url": "Server address",
           "appwrite_project": "Project ID",
           "appwrite_api_key": "API key",
           "appwrite_verify_ssl": "Check the server's certificate",
+          "appwrite_backup": "Send a nightly copy to Appwrite",
           "appwrite_save_anyway": "Save even if the check fails"
         },
         "data_description": {
           "appwrite_url": "For example https://appwrite.example.com or 192.168.1.20:8080. Hearth adds /v1.",
           "appwrite_project": "In Appwrite: your project, Settings.",
-          "appwrite_api_key": "In Appwrite: your project, API keys. It needs databases.read.",
+          "appwrite_api_key": "In Appwrite: your project, API keys. It needs databases.read. For the nightly copy also buckets.read, buckets.write, files.read and files.write.",
           "appwrite_verify_ssl": "Turn off only for your own server with its own certificate.",
+          "appwrite_backup": "Settings without keys, rules, household memories and energy history. The last 14 copies are kept.",
           "appwrite_save_anyway": "For a server that is switched off right now."
         }
       }

@@ -237,6 +237,31 @@ class Database:
         db.executemany("UPDATE setting SET value = 'null', old_value = ?, changed_at = ? WHERE key = ?",
                        [(have[k], now, k) for k in set(have) - set(settings) if have[k] != "null"])
 
+    def adopt(self, other: Path, stamp: str) -> list[list[Any]]:
+        """Take over a restored copy. The file with more readings stays; the gaps are filled from the other one.
+        Returns every hourly row, in the order the older history file uses."""
+        copy = Database(other, other)
+        with closing(sqlite3.connect(other)) as db:
+            if db.execute("PRAGMA quick_check(1)").fetchone()[0] != "ok" or not db.execute("PRAGMA user_version").fetchone()[0]:
+                raise sqlite3.DatabaseError("the copy is damaged")
+        copy._migrate()
+
+        def count(path: Path) -> int:
+            with closing(sqlite3.connect(path)) as db:
+                return db.execute("SELECT COUNT(*) FROM reading").fetchone()[0]
+
+        extra = other
+        if count(other) > count(self.path):
+            extra = self.path.with_name(f"{self.path.name}.before-restore-{stamp}")  # kept, never deleted
+            self.path.replace(extra)
+            with closing(sqlite3.connect(other)) as src, closing(sqlite3.connect(self.path)) as dst:
+                src.backup(dst)
+        with closing(self._connect()) as db:
+            db.execute("ATTACH DATABASE ? AS extra", (str(extra),))
+            db.execute("INSERT OR IGNORE INTO main.reading SELECT * FROM extra.reading")
+            db.execute("DETACH DATABASE extra")
+            return [list(r) for r in db.execute("SELECT ts, pv, load, grid, battery, soc, import_c, export_c FROM reading WHERE res = 'hour' ORDER BY ts")]
+
     # ---- housekeeping ---------------------------------------------------------------
     def nightly(self, now_ts: int, today: str) -> None:
         """Drop what is past its keep date, then make a complete copy beside the other backups."""

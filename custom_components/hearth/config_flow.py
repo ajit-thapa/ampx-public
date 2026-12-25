@@ -492,6 +492,7 @@ def appwrite_schema(current: dict[str, Any]) -> vol.Schema:
         CONF_AW_PROJECT: sel.TextSelector(),
         CONF_AW_KEY: sel.TextSelector(sel.TextSelectorConfig(type=sel.TextSelectorType.PASSWORD)),
         CONF_AW_VERIFY: sel.BooleanSelector(),
+        CONF_AW_BACKUP: sel.BooleanSelector(),
         SAVE_ANYWAY: sel.BooleanSelector(),
     }
     return vol.Schema({vol.Optional(k, description={"suggested_value": current.get(k, DEFAULTS.get(k, False))}): v for k, v in fields.items()})
@@ -727,6 +728,7 @@ class HearthOptionsFlow(OptionsFlow):
         if user_input is not None:
             data = {k: str(user_input.get(k) or "").strip() for k in (CONF_AW_URL, CONF_AW_PROJECT, CONF_AW_KEY)}
             data[CONF_AW_VERIFY] = bool(user_input.get(CONF_AW_VERIFY, True))
+            data[CONF_AW_BACKUP] = bool(user_input.get(CONF_AW_BACKUP))
             if not any(data[k] for k in (CONF_AW_URL, CONF_AW_PROJECT, CONF_AW_KEY)):
                 return self.async_create_entry(data={**current, **data})  # emptied: off
             result = await appwrite.check(self.hass, data)

@@ -87,14 +87,35 @@ class HearthDatabase(Feature):
             return True
 
     async def _nightly(self, _now: datetime) -> None:
+        await self.copy_now()
+
+    async def adopt(self, other: Path) -> None:
+        """Bring back a restored copy, and fill the hours the older history file is missing."""
+        history, now = self.brain.history, dt_util.now()
+        if not self._ready and not await self.sync():
+            raise OSError(self.error)
+        async with self._lock:
+            rows = await self.hass.async_add_executor_job(self.db.adopt, other, now.strftime("%Y%m%d-%H%M%S"))
+            self._known.clear()
+            self._full_at = None
+        first = now.timestamp() - history.keep_days() * 86400
+        for row in rows:
+            if row[0] >= first:
+                history.rows.setdefault(row[0], row)
+        await history.store.async_save(history._dump())
+
+    async def copy_now(self) -> bool:
+        """Bring the database up to date and refresh the copy beside the backups."""
         if not await self.sync(everything=True):
-            return
+            return False
         now = dt_util.now()
         async with self._lock:
             try:
                 await self.hass.async_add_executor_job(self.db.nightly, int(now.timestamp()), now.date().isoformat())
             except Exception:
                 _LOGGER.warning("The nightly copy of hearth.db failed", exc_info=True)
+                return False
+        return True
 
     def status(self) -> dict[str, Any]:
         rows = self.info.get("rows") or {}

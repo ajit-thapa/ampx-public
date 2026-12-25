@@ -54,3 +54,23 @@ test("a failed check is shown as a fault; a guest gets no buttons", async () => 
   assert.ok(hub.querySelector(".aw.bad")); assert.equal(hub.querySelector("[data-aw-check]"), null);
   w.close();
 });
+test("restore asks first, names the copy's date, and sends its id only after a yes", async () => {
+  const calls = [], { w, el } = await mount(calls);
+  const base = el._hass.callWS, state = { configured: true, host: "aw.local", last: null, backup: true, copy: { at: "2026-12-24T16:24:00+00:00", size: 2097152, kept: 5 }, copy_error: "" };
+  el._hass.callWS = async (m) => { if (m.type !== "hearth/appwrite_copy") return base(m); calls.push(m);
+    return m.action === "find" ? { newest: { id: "hearth-20261224-162400", at: "2026-12-24T16:24:00+00:00", size: 5 }, appwrite: state } : { done: "Restored.", appwrite: state }; };
+  el._hearthData = { appwrite: state };
+  open(el);
+  const sent = () => calls.filter((c) => c.type === "hearth/appwrite_copy"), tap = async (a) => { el.root.querySelector(`[data-aw-copy=${a}]`).click(); await new Promise((r) => setTimeout(r, 20)); };
+  assert.match(el.root.querySelector(".ax-hub").textContent, /2\.0 MB · 5 kept/);
+  await tap("find");
+  assert.match(el.root.querySelector(".aw-ask").textContent, /Restore the copy from Thu/);
+  el._hass.config.time_zone = "Australia/Sydney";
+  assert.match(el.appwriteHtml(), /Restore the copy from Fri/);   // day and hour from the same clock
+  await tap("cancel");
+  assert.equal(el.root.querySelector(".aw-ask"), null); assert.equal(sent().length, 1);
+  await tap("find"); await tap("restore");
+  assert.equal(JSON.stringify(sent().at(-1)), JSON.stringify({ type: "hearth/appwrite_copy", action: "restore", item: "hearth-20261224-162400" }));
+  assert.match(el.root.querySelector(".ax-hub").textContent, /Restored\./);
+  w.close();
+});

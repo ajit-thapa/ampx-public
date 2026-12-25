@@ -17,6 +17,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util import dt as dt_util
 
 from . import analysis, care, sensor_check, sports
+from .appwrite import Fault
 
 
 def _frontend_version() -> str:
@@ -128,6 +129,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_setup_check)
     websocket_api.async_register_command(hass, ws_repair)
     websocket_api.async_register_command(hass, ws_appwrite_check)
+    websocket_api.async_register_command(hass, ws_appwrite_copy)
     websocket_api.async_register_command(hass, ws_setup_pick)
     websocket_api.async_register_command(hass, ws_plans_save)
     websocket_api.async_register_command(hass, ws_upload)
@@ -626,6 +628,36 @@ async def ws_appwrite_check(hass: HomeAssistant, connection, msg) -> None:
         connection.send_error(msg["id"], "not_configured", "Set up Appwrite first")
         return
     connection.send_result(msg["id"], await brain.appwrite.check())
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "hearth/appwrite_copy", vol.Required("action"): vol.In(("send", "find", "restore")),
+     vol.Optional("item"): vol.All(str, vol.Length(max=40))}
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_appwrite_copy(hass: HomeAssistant, connection, msg) -> None:
+    """Send a copy now, look up the newest one, or bring one back."""
+    brain = _brain(hass)
+    if brain is None:
+        connection.send_error(msg["id"], "not_loaded", "Hearth is not set up")
+        return
+    link = brain.appwrite
+    if not link.configured() or (msg["action"] == "send" and not link.backing_up()):
+        connection.send_error(msg["id"], "not_configured", "Turn on the nightly copy in the Appwrite settings first")
+        return
+    out: dict[str, Any] = {}
+    try:
+        if msg["action"] == "send":
+            await link.send()
+        elif msg["action"] == "find":
+            out["newest"] = await link.newest()
+        else:
+            out["done"] = await link.restore(msg.get("item", ""))
+    except Fault as fault:
+        connection.send_error(msg["id"], "failed", fault.text)
+        return
+    connection.send_result(msg["id"], {**out, "appwrite": link.status()})
 
 
 @websocket_api.websocket_command({vol.Required("type"): "hearth/setup_check"})
