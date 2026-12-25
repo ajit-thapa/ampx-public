@@ -77,6 +77,8 @@ const HEARTH_CSS = `
 .dm-src{font-size:10.5px;padding:3px 8px;border-radius:99px;background:color-mix(in srgb,var(--m) 15%,transparent);color:var(--m);font-weight:600;letter-spacing:.04em}
 .dm-hero{display:flex;gap:14px;align-items:center;padding:14px;border-radius:18px;background:linear-gradient(135deg,color-mix(in srgb,var(--m) 16%,transparent),transparent 70%),var(--concave);box-shadow:var(--sunken-sm)}.dm-hero h3{margin:0;font-size:18px;font-weight:600;letter-spacing:-.02em}.dm-hero p{margin:4px 0 0;font-size:13px;line-height:1.45}
 .dm-score{flex:none;width:64px;height:64px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(closest-side,var(--low,#fff) 80%,transparent 82%),conic-gradient(var(--m) calc(var(--s,70)*1%),color-mix(in srgb,var(--muted) 20%,transparent) 0);box-shadow:var(--raised-xs)}.dm-score b{font-size:22px;font-weight:600;line-height:1}.dm-score span{font-size:9px;color:var(--muted);text-align:center}
+.orb-fix{position:absolute;z-index:6;top:6px;right:6px;min-height:32px;padding:0 12px 0 26px;border:0;border-radius:99px;background:var(--convex);box-shadow:var(--raised-xs);color:var(--ink);font-family:inherit;font-size:12.5px;font-weight:600;line-height:1;cursor:pointer}.orb-fix[hidden]{display:none}.orb-fix::before{content:"";position:absolute;left:11px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:#E9A23B}.orb-fix::after{content:"";position:absolute;inset:-6px}
+.fx{display:grid;gap:10px;padding:14px;border-radius:18px;background:var(--concave);box-shadow:var(--sunken-sm)}.fx-h{display:flex;align-items:center;gap:8px}.fx-h i{width:9px;height:9px;border-radius:50%;background:#1FA67A;flex:none}.fx.warn .fx-h i,.fx.working .fx-h i{background:#E9A23B}.fx h4{margin:0;flex:1;font-size:14px;font-weight:600}.fx button{min-height:36px;padding:0 13px;border:0;border-radius:99px;background:var(--convex);box-shadow:var(--raised-xs);color:var(--ink);font-family:inherit;font-size:12.5px;font-weight:600;line-height:1;cursor:pointer}.fx button:disabled{opacity:.55;cursor:default}.fx .fx-go{background:#E9A23B;color:#1B1408;box-shadow:none}.fx-i{padding-top:10px;border-top:1px solid color-mix(in srgb,var(--ink) 10%,transparent)}.fx-i b{font-size:13px;font-weight:600;overflow-wrap:anywhere}.fx-i p,.fx-s,.fx-m{margin:3px 0 0;font-size:12.5px;line-height:1.45;color:var(--muted);overflow-wrap:anywhere}.fx-m{color:var(--ink)}.fx-b{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}.fx summary{cursor:pointer;font-size:12px;color:var(--muted);padding:6px 0}.fx ul{list-style:none;margin:4px 0 8px;padding:0;display:grid;gap:6px;font-size:12px}.fx li{display:grid;grid-template-columns:58px 1fr;gap:8px;overflow-wrap:anywhere}.fx time,.fx small{color:var(--muted);font-size:11.5px}
 .dm-acts{display:grid;gap:8px}.dm-act{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:14px;background:var(--convex);box-shadow:var(--raised-xs)}.dm-act svg{width:16px;height:16px;color:var(--m);flex:none;margin-top:2px}.dm-act b{display:block;font-size:13px;font-weight:600}.dm-act span{font-size:11.5px;color:var(--muted)}
 .dm-parts summary{cursor:pointer;font-size:12px;color:var(--muted);margin-bottom:8px}.dm-p{display:grid;grid-template-columns:72px 1fr;column-gap:10px;align-items:center;margin:6px 0;font-size:12px}.dm-pb{height:7px;border-radius:99px;background:var(--concave);box-shadow:var(--sunken-sm);overflow:hidden}.dm-pb i{display:block;height:100%;background:var(--m);border-radius:99px}.dm-p em{grid-column:2;font-style:normal;font-size:10.5px;color:var(--muted)}
 .dm-chat{display:flex;flex-direction:column;gap:8px;max-height:36vh;overflow:auto}.dm-chat:empty{display:none}.dm-msg{max-width:85%;padding:9px 12px;border-radius:16px;font-size:13px;line-height:1.45;white-space:pre-wrap}.dm-msg.me{align-self:flex-end;background:var(--m);color:#fff;border-bottom-right-radius:5px}.dm-msg.ai{align-self:flex-start;background:var(--concave);box-shadow:var(--sunken-sm);border-bottom-left-radius:5px}
@@ -1325,14 +1327,14 @@ class HearthHome extends HTMLElement {
         e('ev_power','EV charger power','sensor','charger.power',{dc:'power',unit:PW,re:/(charger|wall.?connector|evse|wallbox|zappi|easee|juice)/i}),
         e('soc','Home battery SoC','sensor','battery.soc',bsoc),e('ev_soc','EV SoC','sensor','ev.soc',evsoc),
         n('grid_invert','Flip grid sign (1 = export is positive)',0,'','grid_invert'),n('battery_invert','Flip battery sign (1 = charging is negative)',1,'','battery.invert')]},
-      alerts:{title:'Energy alerts',fields:[n('soc_low','Alert when any SoC is below',30,'%'),n('ev_target','EV charge target for advice',80,'%'),
+      alerts:{title:'Energy alerts',fields:[n('soc_low','Alert when any SoC is below',30,'%'),
         n('import_kw','Grid import outside the cheap window above',0.3,'kW'),n('export_kw','Feed-in outside the cheap window above',0.3,'kW'),
         n('export_ok_c','Feed-in is fine at or above',20,'c/kWh'),n('big_kw','Big load (house, excl. EV) above',2,'kW'),n('push','Phone push for warnings (1 on, 0 off)',1,''),n('offer_ev','Ask on the phone to schedule EV charging (1/0)',1,''),n('live_push','Live charging notification (1/0)',1,'')],rows:['Home battery low','EV low','Grid import','Cheap feed-in','Big loads','Bill over budget','Battery full outlook','Device batteries'],rowsLabel:'Alert on'},
       plan:{title:'Plan, bill & history',fields:[],rows:['Timeline','Bill','Forecast','History']},
       bins:{title:'Bins',fields:[],rows:['Waste note']},
       vibe:{title:'Orb vibe',fields:[e('ess','Home battery SoC','sensor','battery.soc',bsoc),e('ev','EV SoC','sensor','ev.soc',evsoc),e('forecast','PV forecast today','sensor','solar.today',fc),e('produced','PV produced today','sensor','day.pv',pvDay),
         e('download','Internet download','sensor',null,{re:/(speedtest|internet|wan).*down/i}),e('ping','Internet ping','sensor',null,{re:/(speedtest|internet|wan).*ping/i}),
-        n('good_solar_kwh','Good solar day',30,'kWh'),n('good_mbps','Good internet',100,'Mbps')],rows:['Batteries','Solar','Weather','Internet','Health'],rowsLabel:'Count in score'},
+        n('good_solar_kwh','Good solar day',30,'kWh')],rows:['Batteries','Solar','Weather','Internet','Health'],rowsLabel:'Count in score'},
     };
   }
   /* Find the best entity for a field in this house. */
@@ -1371,6 +1373,8 @@ class HearthHome extends HTMLElement {
       else def[f.key] = set ? fromHearth : f.def;
       if (set) fixed[f.key] = fromHearth;  // picked in the setup: that pick wins over any old tile copy
     });
+    const own = this.profileAt('ev.target');  // the car has a target of its own: nothing here may say otherwise
+    if (tile === 'charge') { const pct = this.profileAt('ev.target_pct'); if (own && pct) fixed.target = pct; else if (pct) def.target = pct; }
     return {...def,...legacy,...((this.uiPrefs || {})[tile] || {}),...fixed};
   }
   shown(tile,row) { return !(((this.uiPrefs || {})[tile] || {}).hide || []).includes(row); }
@@ -1379,7 +1383,7 @@ class HearthHome extends HTMLElement {
   allGroups() {
     const out = {setup: {title:'Home setup', store:'setup', fields:[]}};
     for (const [id,g] of Object.entries(this.tileSchema())) {
-      const fields = g.fields.filter(f => !f.src);  // a sensor the setup names is not a tile setting
+      const fields = g.fields.filter(f => !f.src && !(id === 'charge' && f.key === 'target' && this.profileAt('ev.target')));  // a sensor the setup names is not a tile setting
       if (fields.length || (g.rows || []).length) out['tile:' + id] = {...g, fields, store:'ui', tile:id};
     }
     return out;
@@ -2159,11 +2163,46 @@ class HearthHome extends HTMLElement {
       const t = ev.target;
       if (t === sheet || t.closest('[data-x]')) { sheet.remove(); this._mind = null; return; }
       if (t.closest('[data-refresh]')) { this._orbAt = 0; this.loadOrb(this.vibe(), true); this.drawMind(true); return; }
-      const q = t.closest('[data-q]'); if (q) this.askMind(q.dataset.q);
+      const q = t.closest('[data-q]'); if (q) { this.askMind(q.dataset.q); return; }
+      const f = t.closest('[data-fix]'); if (f) { void this.repairDo(f.dataset.fix, f.dataset.id); return; }
+      const l = t.closest('[data-link]'); if (l) { sheet.remove(); this._mind = null; this.haNav(l.dataset.link); }
     });
     sheet.addEventListener('submit', ev => { ev.preventDefault(); const i = sheet.querySelector('.dm-ask input'); const v = i.value.trim(); if (v) { i.value = ''; this.askMind(v); } });
     this.root.appendChild(sheet);
     this.drawMind();
+  }
+  /* What the orb found wrong in its own system: one-tap fixes, stand-ins running now, and what it has already mended. */
+  repairHtml() {
+    const r = this.hearth()?.repair; if (!r) return '';
+    const admin = this._hass?.user?.is_admin, c = r.checked || {}, busy = this._fixBusy;
+    const when = iso => { const d = new Date(iso); return isNaN(d) ? '' : (d.toDateString() === new Date().toDateString() ? this.time(d) : d.toLocaleDateString(undefined, {weekday:'short', day:'numeric'})); };
+    const item = i => `<div class="fx-i"><b>${escapeHTML(i.title)}</b><p>${escapeHTML(i.text || '')}</p><div class="fx-b">${i.button && admin ? `<button class="fx-go" data-fix="apply" data-id="${escapeHTML(i.id)}"${busy ? ' disabled' : ''}>${escapeHTML(busy === i.id ? 'Fixing…' : i.button)}</button>` : ''}${i.link ? `<button data-link="${escapeHTML(i.link)}">Open</button>` : ''}${admin ? `<button data-fix="dismiss" data-id="${escapeHTML(i.id)}">Ignore</button>` : ''}</div></div>`;
+    const list = r.items || [], more = list.slice(3);
+    const stand = (r.standing || []).map(s => `<p class="fx-s">${escapeHTML(s.label)}: reading ${escapeHTML(s.now)} while ${escapeHTML(s.was)} is down</p>`).join('');
+    const log = (r.log || []).filter(l => l.kind !== 'try').slice(0, 6).map(l => `<li><time>${escapeHTML(when(l.at))}</time>${escapeHTML(l.text)}</li>`).join('');
+    const head = r.total ? `${r.total} ${r.total === 1 ? 'thing' : 'things'} to fix` : !c.at ? 'First check runs a few minutes after a restart' : r.state === 'working' ? 'Working around a fault' : 'System healthy';
+    const seen = c.at ? `${c.entities || 0} entities, ${c.integrations || 0} integrations and ${c.links || 0} links checked at ${this.time(new Date(c.at))}` : '';
+    return `<section class="fx ${r.total ? 'warn' : escapeHTML(r.state)}"><div class="fx-h"><i aria-hidden="true"></i><h4>${head}</h4>${admin ? `<button data-fix="scan"${busy ? ' disabled' : ''}>${busy === 'scan' ? 'Checking…' : 'Check now'}</button>` : ''}</div>
+      ${this._fixMsg ? `<p class="fx-m" role="status">${escapeHTML(this._fixMsg)}</p>` : ''}${stand}${list.slice(0, 3).map(item).join('')}${more.length ? `<details data-dd="fx"${this._ddOpen?.has('fx') ? ' open' : ''}><summary>${r.total - 3} more</summary>${more.map(item).join('')}</details>` : ''}
+      ${log ? `<details data-dd="fxlog"${this._ddOpen?.has('fxlog') ? ' open' : ''}><summary>Repair log</summary><ul>${log}</ul>${r.undo && admin ? '<button data-fix="undo">Undo last dashboard fix</button>' : ''}</details>` : ''}${seen ? `<small>${seen}</small>` : ''}</section>`;
+  }
+  async repairDo(action, id) {
+    if (this._fixBusy) return;
+    this._fixBusy = id || action; this._fixMsg = ''; this.drawMind();
+    try {
+      const r = await this._hass.callWS({type:'hearth/repair', action, ...(id ? {item:id} : {})});
+      if (this._hearthData) this._hearthData = {...this._hearthData, repair:r.repair};
+      this._fixMsg = r.done || ''; this._hearthAt = 0;
+    } catch (e) { this._fixMsg = e?.message || 'That did not work'; }
+    this._fixBusy = null; this.drawMind(); this.invalidate?.(); this.queue?.();
+  }
+  /* A small mark by the orb while something needs a hand or Hearth is working around a fault. The clock and chart stay as they are. */
+  orbMark() {
+    const b = this.$('#orb-fix'), r = this.hearth()?.repair; if (!b) return;
+    const on = Boolean(r && (r.total || r.state === 'working'));
+    b.hidden = !on; if (!on) return;
+    const text = r.total ? `${r.total} to fix` : 'Repairing';
+    if (b.textContent !== text) { b.textContent = text; b.setAttribute('aria-label', `${text}. Open the repair list`); }
   }
   drawMind(loading = false) {
     const sheet = this._mind; if (!sheet) return;
@@ -2171,11 +2210,12 @@ class HearthHome extends HTMLElement {
     const moodCol = {thriving:'#1FA67A', happy:'#3FA77A', calm:'#6C8EBF', tired:'#E9A23B', worried:'#E26D5A'}[o?.mood || vb?.persona] || '#6C8EBF';
     const parts = vb ? vb.parts.map(p => `<div class="dm-p"><span>${escapeHTML(p.k)}</span><div class="dm-pb"><i style="width:${Math.round(p.v * 100)}%"></i></div><em>${escapeHTML(p.t)}</em></div>`).join('') : '';
     const chat = (this._mindChat || []).map(m => `<div class="dm-msg ${m.who}">${escapeHTML(m.text)}</div>`).join('');
-    const prompts = [`When should I charge ${ev}?`, `Will the ${bat} last tonight?`, 'What is using power now?', 'How can I cut my bill this week?'];
-    const keep = sheet.querySelector('.dm-ask input')?.value || '';
+    const prompts = [...(this.hearth()?.repair?.total ? ['What is wrong and how do I fix it?'] : []), `When should I charge ${ev}?`, `Will the ${bat} last tonight?`, 'What is using power now?', 'How can I cut my bill this week?'];
+    const keep = sheet.querySelector('.dm-ask input')?.value || '', at = sheet.querySelector('.ax-mind')?.scrollTop || 0;
     sheet.innerHTML = `<div class="ax-panel ax-mind" role="dialog" aria-label="Hearth" style="--m:${moodCol}">
       <header><b><span class="dm-orb"></span>Hearth</b><span class="dm-src">${o ? (o.source === 'ai' ? 'AI' : 'rules') : ''}</span><button data-refresh aria-label="Refresh">${icon('arrow')}</button><button data-x aria-label="Close">×</button></header>
       <div class="dm-hero">${vb ? `<div class="dm-score" style="--s:${vb.score}"><b>${vb.score}</b><span>${escapeHTML(vb.label)}</span></div>` : ''}<div><h3>${escapeHTML(o?.headline || (loading || this._orbBusy ? 'Thinking…' : vb?.label || 'All calm'))}</h3><p>${escapeHTML(o?.insight || '')}</p></div></div>
+      ${this.repairHtml()}
       ${o?.actions?.length ? `<div class="dm-acts">${o.actions.map(a => `<div class="dm-act">${icon('spark')}<div><b>${escapeHTML(a.label)}</b>${a.why ? `<span>${escapeHTML(a.why)}</span>` : ''}</div></div>`).join('')}</div>` : ''}
       ${parts ? `<details class="dm-parts"><summary>What shapes the mood</summary>${parts}</details>` : ''}
       <div class="dm-chat">${chat}${this._mindBusy ? '<div class="dm-msg ai dm-typing"><i></i><i></i><i></i></div>' : ''}</div>
@@ -2183,6 +2223,7 @@ class HearthHome extends HTMLElement {
       <form class="dm-ask"><input placeholder="Ask your home…" maxlength="500" value="${escapeHTML(keep)}" aria-label="Ask your home"><button type="submit" aria-label="Send">${icon('arrow')}</button></form>
       <p class="ax-note">Answers come from your Hearth assistant with live home data; it can also act (lights, charging) if you ask.</p></div>`;
     const c = sheet.querySelector('.dm-chat'); if (c) c.scrollTop = c.scrollHeight;
+    if (at) sheet.querySelector('.ax-mind').scrollTop = at;
   }
   async askMind(q) {
     if (this._mindBusy) return;
@@ -2921,7 +2962,7 @@ class HearthHome extends HTMLElement {
           <ellipse cx="180" cy="180" rx="158" ry="75" transform="rotate(-32 180 180)" opacity=".66"/><ellipse cx="180" cy="180" rx="157" ry="86" transform="rotate(33 180 180)" opacity=".32"/>
           <g class="ring-calibration"><circle cx="180" cy="180" r="165" stroke-dasharray="1 10" opacity=".78"/><path d="M180 13v16m0 302v17M13 180h16m302 0h17M62 62l13 13m210 210 13 13M298 62l-13 13M75 285l-13 13" opacity=".55"/></g>
           <path class="trace" pathLength="1" d="M180 61a119 119 0 1 1-119 119"/><circle cx="180" cy="61" r="3.5" class="point"/><circle cx="180" cy="319" r="2.1" class="point secondary"/><g id="room-signals"></g>
-        </svg><svg class="pr" id="plan-ring" viewBox="-20 -20 400 400" role="slider" tabindex="0" aria-label="${T('Plan ring: drag or use arrow keys to move through the next 24 hours')}" data-plan-scrub="clock"></svg><div class="orb-contact" aria-hidden="true"></div><div class="scene" aria-hidden="true">${signalScenes}</div><button class="orb" data-act="orb" aria-label="${T('Show event or home status')}" aria-pressed="false"></button><time class="clock" aria-label="${T('Current time')}"></time><div class="orb-wx" id="orb-wx" hidden></div><span class="orb-caption"></span></div>
+        </svg><svg class="pr" id="plan-ring" viewBox="-20 -20 400 400" role="slider" tabindex="0" aria-label="${T('Plan ring: drag or use arrow keys to move through the next 24 hours')}" data-plan-scrub="clock"></svg><div class="orb-contact" aria-hidden="true"></div><div class="scene" aria-hidden="true">${signalScenes}</div><button class="orb" data-act="orb" aria-label="${T('Show event or home status')}" aria-pressed="false"></button><button class="orb-fix" id="orb-fix" data-act="orb-fix" hidden></button><time class="clock" aria-label="${T('Current time')}"></time><div class="orb-wx" id="orb-wx" hidden></div><span class="orb-caption"></span></div>
         <div class="stage-foot"><span id="stage-weather" class="weather"></span><button data-act="power" class="quiet" hidden>${T('Power draw')}</button><button data-act="close-event" class="quiet" hidden>${T('Close preview')}</button></div><button class="close-x" data-act="close-event" aria-label="${T('Close event preview')}">×</button><span class="signal-progress" aria-hidden="true" hidden></span></div>
         <div class="presets" id="presets" role="group" aria-label="${T('Scenes')}" hidden></div>
         <div id="ax-advice"></div>
@@ -3382,6 +3423,8 @@ class HearthHome extends HTMLElement {
     return this.row(id) || rows.find(row=>row.attrs.device_class === 'power' && /^(sensor\.)((house|home|mains|grid)_(power|active_power)|power_(house|home|mains|grid))$/.test(row.id) && available(row));
   }
 
+  /* The price every screen shows is Hearth's own; a price named on the card only fills in when Hearth has none. */
+  hearthPrice() { const row = this.hearth() ? this.row('sensor.hearth_import_rate') : null; return available(row) ? row : null; }
   /* ---------- "Now" cards ---------- */
   overview(rows,rooms) {
     const lights = rows.filter(row => this.isLight(row));
@@ -3390,7 +3433,7 @@ class HearthHome extends HTMLElement {
     const climateRow = climate.find(row=>row.id === this.config?.climate_entity) || climate[0];
     const energy = this.powerRow(rows);
     const priceId = this.config?.price_entity || this.config?.energy_page?.el_rate;
-    const price = this.row(priceId) || rows.find(row=>row.domain === 'sensor' && available(row) && row.attrs.unit_of_measurement && /agile|tariff|taryfa|octopus.*(rate|price)/.test(row.search));
+    const price = this.hearthPrice() || this.row(priceId) || rows.find(row=>row.domain === 'sensor' && available(row) && row.attrs.unit_of_measurement && /agile|tariff|taryfa|octopus.*(rate|price)/.test(row.search));
     const power = available(energy) ? format(energy.state,energy.attrs.unit_of_measurement || 'W') : '';
     const security = this.securityRows(rows);
     const urgent = security.filter(row=>(criticalClasses.has(row.attrs.device_class) && row.state === 'on') || row.state === 'triggered');
@@ -3636,6 +3679,7 @@ class HearthHome extends HTMLElement {
       this.$('#home-rooms-section').hidden = !this.tabVisible('rooms');
       if (this.tabVisible('rooms')) this.setHTML('#home-rooms',this.roomTiles(named.length ? named : rooms));
       this.setHTML('#ax-advice',this.hearthHome());
+      this.orbMark();
       this.planShow();
       this.setHTML('#room-signals',this.roomSignals(named));
       this.$('#activity').hidden = this.events.length === 0;
@@ -3922,7 +3966,7 @@ class HearthHome extends HTMLElement {
     const e = this.config?.energy_page || this.config?.energy || {};
     const r = key => this.row(e[key]);
     const energy = this.powerRow(rows);
-    const price = r('el_rate') || this.row(this.config?.price_entity);
+    const price = this.hearthPrice() || r('el_rate') || this.row(this.config?.price_entity);
     const pence = this.priceInPence(price), next = this.priceInPence(r('el_next'));
     const tile = (glyph,label,value,lines,active = false,extra = '') => `<article class="tile${active ? ' active' : ''}"><span class="label">${icon(glyph)}${escapeHTML(T(label))}</span><div class="card-body"><span class="big-value">${escapeHTML(value)}</span>${extra}${lines.filter(Boolean).length ? `<div class="device-rows">${lines.filter(Boolean).map(([k,v])=>`<div><span>${escapeHTML(T(k))}</span><b>${escapeHTML(v)}</b></div>`).join('')}</div>` : ''}</div></article>`;
     const val = key => r(key) ? this.stateText(r(key)) : null;
@@ -4644,6 +4688,7 @@ class HearthHome extends HTMLElement {
     if (act === 'gen-toggle') { this.showGen = !this.showGen; this.queue(); }
     if (act === 'gen-copy') void this.copyText(this.genYaml);
     if (act === 'tab-toggle') this.toggleTab(button.dataset.tab);
+    if (act === 'orb-fix') { this.openMind(); return; }
     if (act === 'orb') {
       if (this.ui.event) { this.showEvent(null); return; }
       // the orb opens its AI mind: its AI read of the home, the vibe parts and an ask box (a fresh event still wins)

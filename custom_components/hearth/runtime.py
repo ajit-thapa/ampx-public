@@ -99,6 +99,7 @@ from .motion_lights import MotionLights
 from .powerguard_feature import PowerGuard
 from .price_rules_feature import PriceRules
 from .readiness_feature import Readiness
+from .repair_feature import Repair
 from .routines import Routines
 from .sealion7_feature import Sealion7Feature
 from .security import Security
@@ -161,6 +162,7 @@ class Hearth:
         self.charge_outlook = ChargeOutlook(self)
         self.cloud = CloudSync(self)
         self.sports = Sports(self)
+        self.repair = Repair(self)
         self.readiness = Readiness(self)
         self.motion_lights = MotionLights(self)
         self.heating = Heating(self)
@@ -191,7 +193,7 @@ class Hearth:
             self.heating, self.security, self.visitors, self.briefing, self.backup, self.autopilot,
             self.sealion7, self.household, self.solar, self.consumption, self.readiness, self.price_rules,
             self.powerguard, self.history, self.care, self.charge_outlook, self.cloud, self.evidence,
-            self.sports,
+            self.sports, self.repair,
         )
 
     # ---- lifecycle ------------------------------------------------------
@@ -354,8 +356,9 @@ class Hearth:
 
     def _orb_context(self, vibe: dict[str, Any] | None) -> str:
         from .const import CONF_NAME_EV
-        return orb_mod.context(self.snapshot or {}, self.live_flows(), self.alerts, dt_util.now(), vibe=vibe,
+        text = orb_mod.context(self.snapshot or {}, self.live_flows(), self.alerts, dt_util.now(), vibe=vibe,
                                names={"battery": self.opts.get(CONF_NAME_BATTERY) or "", "ev": self.opts.get(CONF_NAME_EV) or ""})
+        return f"{text}\n{self.repair.brief()}"
 
     async def orb_read(self, vibe: dict[str, Any] | None = None, force: bool = False) -> dict[str, Any]:
         """The orb's take on the home: AI when available and in budget, rules otherwise. Cached 20 min."""
@@ -567,6 +570,18 @@ class Hearth:
             return mode
         return "timers" if self.opts.get(CONF_AUTO_TOPUP) or self.opts.get(CONF_AUTO_EXPORT) else "off"
 
+    def ev_target(self) -> float:
+        """The car's charge target, set in one place: the car's own target entity, else the figure on the car tile."""
+        from .const import CONF_EV_TARGET
+        ui = self.ui
+        for value in (self.energy._num(CONF_EV_TARGET), (ui.get("charge") or {}).get("target"), (ui.get("alerts") or {}).get("ev_target")):
+            try:
+                if value is not None and 0 < float(value) <= 100:
+                    return float(value)
+            except (TypeError, ValueError):
+                continue
+        return 80.0
+
     def _batteries(self) -> list[alerts_mod.Battery]:
         """Home battery, EV and every other battery-level sensor in the house."""
         from .const import (
@@ -581,7 +596,7 @@ class Hearth:
         out = [alerts_mod.Battery("battery", o.get(CONF_NAME_BATTERY) or "Home battery", snap.get("battery_soc"),
                                   f(CONF_BATTERY_KWH, 13.5), f(CONF_BATT_MAX_KW, 5.0), 100.0),
                alerts_mod.Battery("ev", o.get(CONF_NAME_EV) or "EV", snap.get("ev_soc"), f(CONF_EV_KWH, 60.0),
-                                  f(CONF_EV_CHARGER_KW, 7.0), float((self.ui.get("alerts") or {}).get("ev_target") or 80))]
+                                  f(CONF_EV_CHARGER_KW, 7.0), self.ev_target())]
         skip = {o.get(CONF_SOC), o.get(CONF_EV_SOC), *(o.get(CONF_HEALTH_IGNORE) or [])}
         for st in self.hass.states.async_all("sensor"):
             a = st.attributes
@@ -686,7 +701,7 @@ class Hearth:
         snap = self.snapshot or {}
         plug = self.hass.states.get(self.opts.get(CONF_EV_PLUG) or "")
         w = (int(str(self.opts.get(CONF_SHOULDER_START) or "10").split(":")[0]), int(str(self.opts.get(CONF_SHOULDER_END) or "14").split(":")[0]))
-        target = float(c.get("ev_target") or 80)
+        target = self.ev_target()
         if not alerts_mod.offer_ev_schedule(snap.get("ev_soc"), bool(plug and plug.state == "on"),
                                             (self.hass.states.get(sw) or {}).state == "on" if self.hass.states.get(sw) else False,
                                             now, w, target, self._ev_asked):

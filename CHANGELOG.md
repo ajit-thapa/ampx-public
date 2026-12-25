@@ -1,5 +1,16 @@
 # Hearth — changelog
 
+## 0.104.0
+
+- New: the orb looks after its own system. It checks every integration, every link in Hearth, dashboards, automations, scripts and the voice assistant, and every setting, every 15 minutes
+- New: a dead solar, grid, battery power or battery level sensor is covered by another sensor that has proven to read the same, and given back when the real one returns
+- New: an integration Hearth uses that goes silent is reloaded up to three times with longer waits. Hubs that carry the whole house (MQTT, Zigbee, Z-Wave, Matter and others) are never reloaded
+- New: one-tap fixes on the orb for wrong rates, lost settings, broken dashboard links (with undo) and a voice assistant that lost its brain. Broken automations are listed with the entity to use instead
+- New: Hearth notices when it is still using its example rates, and offers the old ones it finds in your price history
+- New: a daily copy of your settings, without passwords or keys, so a setup is entered once and can be put back
+- New: one phone message for new faults and one when a reported fault clears
+- Change: the car's charge target, the good internet speed and the import price are each set in one place and used everywhere
+
 ## 0.103.0
 
 - Change: Energy > Today opens with alerts, then the energy flow at full width.

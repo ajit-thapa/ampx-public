@@ -13,6 +13,7 @@ from typing import Any
 import voluptuous as vol
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util import dt as dt_util
 
 from . import analysis, care, sensor_check, sports
@@ -125,6 +126,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_action)
     websocket_api.async_register_command(hass, ws_set_options)
     websocket_api.async_register_command(hass, ws_setup_check)
+    websocket_api.async_register_command(hass, ws_repair)
     websocket_api.async_register_command(hass, ws_setup_pick)
     websocket_api.async_register_command(hass, ws_plans_save)
     websocket_api.async_register_command(hass, ws_upload)
@@ -146,7 +148,7 @@ def _profile(brain: Hearth) -> dict[str, Any]:
                     "invert": (1 if brain.flipped(CONF_ST_BATT_INVERT) else 0) if o.get(CONF_ST_BATT) else "",
                     "sign": (1 if brain.flipped(CONF_ST_BATT_INVERT) else -1) if o.get(CONF_ST_BATT) else ""},
         "ev": {"soc": o.get(CONF_EV_SOC) or "", "plug": o.get(CONF_EV_PLUG) or "", "target": o.get(CONF_EV_TARGET) or "",
-               "start": o.get(CONF_EV_START) or "", "capacity": f(CONF_EV_KWH, 60), "charger_kw": f(CONF_EV_CHARGER_KW, 7)},
+               "target_pct": brain.ev_target(), "start": o.get(CONF_EV_START) or "", "capacity": f(CONF_EV_KWH, 60), "charger_kw": f(CONF_EV_CHARGER_KW, 7)},
         "charger": {"power": o.get(CONF_ST_EV) or "", "energy": o.get(CONF_EV_ENERGY) or ""},
         "solar": {"power": o.get(CONF_ST_PV) or "", "forecast_now": o.get(CONF_PV_NOW) or "",
                   "today": o.get(CONF_PV_TODAY) or "", "tomorrow": o.get(CONF_PV_TOMORROW) or ""},
@@ -207,6 +209,7 @@ async def ws_overview(hass: HomeAssistant, connection, msg) -> None:
             "care": brain.care.status(),
             "outlook": brain.charge_outlook.status(),
             "battery": brain.charge_outlook.battery(),
+            "repair": brain.repair.status(),
             "plan_review": brain.charge_outlook.report(),
             "suggestions": [x for x in brain.learning.suggestions if x["status"] == "new"],
             "visitors": {
@@ -579,6 +582,32 @@ async def ws_action(hass: HomeAssistant, connection, msg) -> None:
         connection.send_error(msg["id"], "failed", str(err))
         return
     connection.send_result(msg["id"], {"result": result})
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "hearth/repair", vol.Required("action"): vol.In(("scan", "apply", "dismiss", "undo")),
+     vol.Optional("item"): vol.All(str, vol.Length(max=200))}
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_repair(hass: HomeAssistant, connection, msg) -> None:
+    """The orb's repairs: look again, carry out a fix it proposed, hide one, or put the last dashboard change back."""
+    brain = _brain(hass)
+    if brain is None:
+        connection.send_error(msg["id"], "not_loaded", "Hearth is not set up")
+        return
+    done = ""
+    try:
+        if msg["action"] == "scan":
+            await brain.repair.scan()
+        elif msg["action"] == "dismiss":
+            brain.repair.dismiss(msg.get("item", ""))
+        else:
+            done = await (brain.repair.undo_last() if msg["action"] == "undo" else brain.repair.apply(msg.get("item", "")))
+    except HomeAssistantError as err:
+        connection.send_error(msg["id"], "failed", str(err))
+        return
+    connection.send_result(msg["id"], {"done": done, "repair": brain.repair.status()})
 
 
 @websocket_api.websocket_command({vol.Required("type"): "hearth/setup_check"})

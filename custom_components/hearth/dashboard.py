@@ -37,7 +37,6 @@ def _t(key: str, label: str, category: str = "dashboard") -> Field:
 DASH_FIELDS: tuple[Field, ...] = (
     # Alerts
     _n("alerts.soc_low", "Alert when any battery is below", "%", "alerts"),
-    _n("alerts.ev_target", "EV charge target used in advice", "%", "alerts"),
     _n("alerts.import_kw", "Grid import outside the cheap window above", "kW", "alerts"),
     _n("alerts.export_kw", "Feed-in outside the cheap window above", "kW", "alerts"),
     _n("alerts.export_ok_c", "Feed-in is fine at or above", "c/kWh", "alerts"),
