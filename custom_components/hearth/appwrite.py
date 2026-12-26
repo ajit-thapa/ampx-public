@@ -230,8 +230,15 @@ class Client:
         except Fault as fault:
             if fault.status != 404:
                 raise
-        await self._do("POST", f"/tablesdb/{DATABASE}/tables", body_json={
-            "tableId": table, "name": table, "permissions": [], "rowSecurity": False, "enabled": True, "columns": columns})
+        for kind in ("double", "float"):   # servers have named the decimal column both ways
+            body = {"tableId": table, "name": table, "permissions": [], "rowSecurity": False, "enabled": True,
+                    "columns": [{**c, "type": kind if c["type"] in ("float", "double") else c["type"]} for c in columns]}
+            try:
+                await self._do("POST", f"/tablesdb/{DATABASE}/tables", body_json=body)
+                return True
+            except Fault as fault:
+                if fault.status != 400 or "Invalid type" not in fault.detail or kind == "float":
+                    raise
         return True
 
     async def upsert(self, table: str, rows: list[dict[str, Any]]) -> None:

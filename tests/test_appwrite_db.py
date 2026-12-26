@@ -81,3 +81,25 @@ def test_sensor_hours_sum_up_to_days(tmp_path):
     [day] = db.pull(sql, (86400 * 10 + 5000, 100))                              # the mark may sit mid-day: the whole day still comes
     assert day["hours"] == 2 and day["mean"] == 3.0 and day["low"] == 1.0 and day["high"] == 6.0 and day["change"] == 1.0
     assert db.columns("entity_hour")[0] == ("entity", "TEXT")
+
+
+async def test_a_server_that_names_decimals_float_is_tried_again(hass: HomeAssistant):
+    client = appwrite.Client(hass, {"appwrite_url": "http://x", "appwrite_project": "p", "appwrite_api_key": "k"})
+    seen = []
+
+    async def do(method, path, **kw):
+        if method == "GET":
+            gone = appwrite.Fault("address", "x")
+            gone.status = 404
+            raise gone
+        kind = kw["body_json"]["columns"][0]["type"]
+        seen.append(kind)
+        if kind == "double":
+            bad = appwrite.Fault("address", "x")
+            bad.status, bad.detail = 400, "Invalid type for attribute 'a': double"
+            raise bad
+        return {}
+
+    with patch.object(client, "_do", do):
+        assert await client.ensure_table("t", [{"key": "a", "type": "float", "required": False}])
+    assert seen == ["double", "float"]

@@ -1,5 +1,9 @@
 # Hearth — changelog
 
+## 0.110.1
+
+- Fix: Appwrite tables with decimal columns were refused; Hearth now uses the column type the server accepts.
+
 ## 0.110.0
 
 - New: Hearth's whole database now lives in Appwrite too. Once Appwrite is connected, Hearth makes a database called hearth there and keeps its tables (readings, plans, decisions, events, tariffs, settings without keys, rules, memories) in step every five minutes. History goes up by itself over a few hours; nothing to press or type.
