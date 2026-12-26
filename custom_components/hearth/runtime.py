@@ -95,6 +95,7 @@ from .gateway import GatewayClient
 from .heating import Heating
 from .history_feature import History
 from .household import Household
+from .improve_feature import Improve
 from .journal import Journal
 from .learning import Learning
 from .memory import MemoryBook
@@ -171,6 +172,7 @@ class Hearth:
         self.database = HearthDatabase(self)
         self.appwrite = AppwriteLink(self)
         self.appwrite_log = AppwriteLog(self)
+        self.improve = Improve(self)
         self.readiness = Readiness(self)
         self.motion_lights = MotionLights(self)
         self.heating = Heating(self)
@@ -201,7 +203,7 @@ class Hearth:
             self.heating, self.security, self.visitors, self.briefing, self.backup, self.autopilot,
             self.sealion7, self.household, self.solar, self.consumption, self.readiness, self.price_rules,
             self.powerguard, self.history, self.care, self.charge_outlook, self.cloud, self.evidence,
-            self.sports, self.repair, self.rates, self.database, self.appwrite, self.appwrite_log,
+            self.sports, self.repair, self.rates, self.database, self.appwrite, self.appwrite_log, self.improve,
         )
 
     # ---- lifecycle ------------------------------------------------------

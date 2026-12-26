@@ -21,7 +21,7 @@ PLATFORMS = ["sensor", "conversation", "ai_task"]  # the last two only add entit
 PANEL_URL = "hearth"
 FRONTEND_PATH = f"/{DOMAIN}_static"
 FILES_PATH = f"/{DOMAIN}_files"  # photos uploaded from the panel, kept in <config>/hearth
-FRONTEND_VERSION = "0.110.1"  # cache-buster for the panel scripts
+FRONTEND_VERSION = "0.111.0"  # cache-buster for the panel scripts
 
 
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:

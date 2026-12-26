@@ -1,5 +1,10 @@
 # Hearth — changelog
 
+## 0.111.0
+
+- New: Hearth reviews itself every night from its own database. It scores each plan by how close its expected battery charge was to what happened, checks whether the battery was full by 17:00 on the last 14 days, counts how often each rule was actually carried out, and watches its own faults (database, Appwrite). Findings become plain lessons, told once each; the overview carries them as `improve`.
+- Change: it only writes scores and text. It changes no setting, sends no battery or car command and never touches code; the solar correction and battery calibration keep adjusting themselves as before.
+
 ## 0.110.1
 
 - Fix: Appwrite tables with decimal columns were refused; Hearth now uses the column type the server accepts.
