@@ -198,4 +198,4 @@ class AppwriteLink(Feature):
         on = self.configured()
         return {"configured": on, "host": urlsplit(str(self.brain.opts.get(CONF_AW_URL) or "")).netloc, "last": self.last if on else None,
                 "backup": self.backing_up(), "copy": {k: self.copy.get(k) for k in ("at", "size", "kept")} if on else {},
-                "copy_error": self.copy_error if on else ""}
+                "copy_error": self.copy_error if on else "", "log": self.brain.appwrite_log.status()}

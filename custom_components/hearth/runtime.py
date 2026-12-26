@@ -30,6 +30,7 @@ from . import advisor, ai_providers, ladder, sensor_check, sensor_health, watch_
 from . import alerts as alerts_mod
 from . import orb as orb_mod
 from .appwrite_feature import AppwriteLink
+from .appwrite_log_feature import AppwriteLog
 from .autopilot import Autopilot
 from .backup import Backup
 from .briefing import Briefing
@@ -169,6 +170,7 @@ class Hearth:
         self.rates = Rates(self)
         self.database = HearthDatabase(self)
         self.appwrite = AppwriteLink(self)
+        self.appwrite_log = AppwriteLog(self)
         self.readiness = Readiness(self)
         self.motion_lights = MotionLights(self)
         self.heating = Heating(self)
@@ -199,7 +201,7 @@ class Hearth:
             self.heating, self.security, self.visitors, self.briefing, self.backup, self.autopilot,
             self.sealion7, self.household, self.solar, self.consumption, self.readiness, self.price_rules,
             self.powerguard, self.history, self.care, self.charge_outlook, self.cloud, self.evidence,
-            self.sports, self.repair, self.rates, self.database, self.appwrite,
+            self.sports, self.repair, self.rates, self.database, self.appwrite, self.appwrite_log,
         )
 
     # ---- lifecycle ------------------------------------------------------

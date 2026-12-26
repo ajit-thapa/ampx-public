@@ -26,6 +26,8 @@ MAX_COPY = 500_000_000
 SLOW = aiohttp.ClientTimeout(total=180)
 CHUNK = 5 * 1024 * 1024            # Appwrite takes larger files in pieces of exactly this size
 BUCKET = "hearth-backups"
+DATABASE = "hearth"
+BATCH = 100                        # rows in one request
 COPY_ID = re.compile(r"^hearth-\d{8}-\d{6}$")
 LOCAL_NAMES = (".local", ".lan", ".home", ".internal", ".home.arpa")
 TAILNET = ipaddress.ip_network("100.64.0.0/10")  # Tailscale and similar: encrypted by the tunnel itself
@@ -39,6 +41,7 @@ class Fault(Exception):
     def __init__(self, step: str, text: str, kind: str = "") -> None:
         super().__init__(text)
         self.step, self.text, self.kind = step, text, kind  # kind = Appwrite's own error type
+        self.status, self.detail = 0, ""
 
 
 def at_home(host: str) -> bool:
@@ -206,8 +209,34 @@ class Client:
         if status not in ok:
             fault = explain(status, body)
             fault.kind = str(body.get("type") or "")
+            fault.status, fault.detail = status, str(body.get("message") or "")[:200]
             raise fault
         return body
+
+    # ---- Hearth's database: one table for each of Hearth's own, filled by `appwrite_log_feature` ----------------
+    async def ensure_database(self) -> None:
+        try:
+            await self._do("GET", f"/tablesdb/{DATABASE}")
+        except Fault as fault:
+            if fault.status != 404:
+                raise
+            await self._do("POST", "/tablesdb", body_json={"databaseId": DATABASE, "name": "Hearth"})
+
+    async def ensure_table(self, table: str, columns: list[dict[str, Any]]) -> bool:
+        """Make the table (private to the API key) with its columns. True when it was just made: its columns need a moment."""
+        try:
+            await self._do("GET", f"/tablesdb/{DATABASE}/tables/{table}")
+            return False
+        except Fault as fault:
+            if fault.status != 404:
+                raise
+        await self._do("POST", f"/tablesdb/{DATABASE}/tables", body_json={
+            "tableId": table, "name": table, "permissions": [], "rowSecurity": False, "enabled": True, "columns": columns})
+        return True
+
+    async def upsert(self, table: str, rows: list[dict[str, Any]]) -> None:
+        for start in range(0, len(rows), BATCH):
+            await self._do("PUT", f"/tablesdb/{DATABASE}/tables/{table}/rows", body_json={"rows": rows[start:start + BATCH]}, timeout=SLOW)
 
     async def ensure_bucket(self) -> None:
         """Make the bucket when it is missing, and refuse one that other people could read."""

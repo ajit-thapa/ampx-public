@@ -18,6 +18,8 @@ from .feature import Feature
 _LOGGER = logging.getLogger(__name__)
 FIRST_AFTER = 60              # let the other integrations bring their sensors up first
 FULL_EVERY = timedelta(hours=1)
+ENTITY_CAP = 400              # sensors logged hourly
+ENTITY_DAYS = 180             # how far back the first pass reaches
 WORRY_AFTER = 3               # failed writes in a row before a person hears of it
 
 
@@ -34,6 +36,8 @@ class HearthDatabase(Feature):
         self._full_at: datetime | None = None
         self._known: dict[int, tuple] = {}
         self._lock = asyncio.Lock()
+        self._busy_entities = False
+        self._entities_done = False
 
     def paths(self) -> tuple[Path, Path]:
         # never inside <config>/hearth/: that folder is served over http without a login
@@ -44,6 +48,8 @@ class HearthDatabase(Feature):
         self._unsubs.append(async_call_later(self.hass, FIRST_AFTER, self._tick))
         self._unsubs.append(async_track_time_change(self.hass, self._tick, minute=range(0, 60, 5), second=20))
         self._unsubs.append(async_track_time_change(self.hass, self._nightly, hour=3, minute=12, second=40))
+        self._unsubs.append(async_call_later(self.hass, 300, self._entities))
+        self._unsubs.append(async_track_time_change(self.hass, self._entities, minute=40, second=30))
 
     async def _tick(self, _now: datetime) -> None:
         await self.sync()
@@ -85,6 +91,35 @@ class HearthDatabase(Feature):
             self.fails, self.error = 0, ""
             self.info["at"] = now.isoformat(timespec="seconds")
             return True
+
+    async def _entities(self, _now: datetime | None = None) -> None:
+        """Hourly statistics of every Home Assistant sensor that has them. The first pass reaches back half a year."""
+        if not self._ready or self._busy_entities:
+            return
+        self._busy_entities = True
+        try:
+            from homeassistant.components.recorder import get_instance
+            from homeassistant.components.recorder.statistics import async_list_statistic_ids, statistics_during_period
+
+            known = await async_list_statistic_ids(self.hass)
+            ids = sorted({r["statistic_id"] for r in known if r.get("source") == "recorder" and "." in r["statistic_id"]})[:ENTITY_CAP]
+            start = dt_util.utcnow() - timedelta(days=ENTITY_DAYS if not self._entities_done else 3)
+            for at in range(0, len(ids), 50):
+                stats = await get_instance(self.hass).async_add_executor_job(
+                    statistics_during_period, self.hass, start, None, set(ids[at:at + 50]), "hour", None, {"mean", "min", "max", "change"})
+                rows = []
+                for eid, series in stats.items():
+                    for r in series:
+                        s = r["start"]
+                        ts = int(s.timestamp() if isinstance(s, datetime) else float(s))
+                        rows.append((eid, ts, r.get("mean"), r.get("min"), r.get("max"), r.get("change")))
+                if rows:
+                    await self.hass.async_add_executor_job(self.db.write_entities, rows)
+            self._entities_done = True
+        except Exception as err:   # Hearth's own readings do not depend on this
+            _LOGGER.debug("Sensor statistics were not logged: %s", err)
+        finally:
+            self._busy_entities = False
 
     async def _nightly(self, _now: datetime) -> None:
         await self.copy_now()

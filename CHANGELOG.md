@@ -1,5 +1,11 @@
 # Hearth — changelog
 
+## 0.110.0
+
+- New: Hearth's whole database now lives in Appwrite too. Once Appwrite is connected, Hearth makes a database called hearth there and keeps its tables (readings, plans, decisions, events, tariffs, settings without keys, rules, memories) in step every five minutes. History goes up by itself over a few hours; nothing to press or type.
+- New: hearth.db now logs the hourly statistics of every Home Assistant sensor that has them (up to 400, six months back on the first pass). Appwrite gets them as one row per sensor per day.
+- Change: the Appwrite status shows how many tables exist, rows sent and the last fault, such as a key that lacks databases.write.
+
 ## 0.109.1
 
 - Fix: Rates now set themselves a few minutes after a start, not twenty.

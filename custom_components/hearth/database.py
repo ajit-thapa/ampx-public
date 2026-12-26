@@ -17,9 +17,10 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
-SCHEMA = 1
+SCHEMA = 2
 KEEP_FINE_DAYS = 730   # five-minute readings; hourly ones are kept for good
 KEEP_PLAN_DAYS = 90
+KEEP_ENTITY_DAYS = 730  # hourly statistics of every Home Assistant sensor
 FIELDS = ("pv", "load", "grid", "battery", "car", "soc", "import_c", "export_c")
 
 TABLES = """
@@ -53,7 +54,10 @@ CREATE TABLE setting (key TEXT PRIMARY KEY, value TEXT NOT NULL, old_value TEXT,
 CREATE TABLE memory (id TEXT PRIMARY KEY, text TEXT NOT NULL, category TEXT NOT NULL, created TEXT, source TEXT, hits INTEGER NOT NULL) WITHOUT ROWID;
 CREATE TABLE learned (name TEXT PRIMARY KEY, data TEXT NOT NULL) WITHOUT ROWID;
 """
-COUNTED = ("asset", "source", "tariff", "reading", "asset_day", "plan", "decision", "event", "rule", "setting", "memory", "learned")
+ENTITY = """
+CREATE TABLE entity_hour (entity TEXT NOT NULL, ts INTEGER NOT NULL, mean REAL, low REAL, high REAL, change REAL, PRIMARY KEY (entity, ts)) WITHOUT ROWID;
+"""
+COUNTED = ("entity_hour", "asset", "source", "tariff", "reading", "asset_day", "plan", "decision", "event", "rule", "setting", "memory", "learned")
 
 
 def _json(value: Any) -> str:
@@ -124,6 +128,8 @@ class Database:
                 raise RuntimeError(f"hearth.db is version {have}, newer than this Hearth understands ({SCHEMA})")
             if have < 1:
                 db.executescript(f"BEGIN;{TABLES}PRAGMA user_version = 1;COMMIT;")
+            if have < 2:
+                db.executescript(f"BEGIN;{ENTITY}PRAGMA user_version = 2;COMMIT;")
 
     # ---- writing ------------------------------------------------------------------
     def write(self, batch: dict[str, Any]) -> None:
@@ -262,6 +268,28 @@ class Database:
             db.execute("DETACH DATABASE extra")
             return [list(r) for r in db.execute("SELECT ts, pv, load, grid, battery, soc, import_c, export_c FROM reading WHERE res = 'hour' ORDER BY ts")]
 
+    def write_entities(self, rows: list[tuple]) -> None:
+        """Hourly (entity, ts, mean, low, high, change) rows from Home Assistant's long-term statistics."""
+        with closing(self._connect()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                db.executemany("INSERT INTO entity_hour VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (entity, ts) DO UPDATE SET mean = excluded.mean, "
+                               "low = excluded.low, high = excluded.high, change = excluded.change", rows)
+                db.execute("COMMIT")
+            except BaseException:
+                db.execute("ROLLBACK")
+                raise
+
+    def columns(self, table: str) -> list[tuple[str, str]]:
+        """(name, declared type) of each column; ``table`` must be one of Hearth's own."""
+        with closing(self._connect()) as db:
+            return [(r["name"], r["type"]) for r in db.execute(f"PRAGMA table_info({table})")] if table.isidentifier() else []
+
+    def pull(self, sql: str, args: tuple = ()) -> list[dict[str, Any]]:
+        """Rows of a read-only query written by Hearth itself."""
+        with closing(self._connect()) as db:
+            return [dict(r) for r in db.execute(sql, args)]
+
     # ---- housekeeping ---------------------------------------------------------------
     def nightly(self, now_ts: int, today: str) -> None:
         """Drop what is past its keep date, then make a complete copy beside the other backups."""
@@ -269,6 +297,7 @@ class Database:
         with closing(self._connect()) as db:
             db.execute("DELETE FROM reading WHERE res = '5min' AND ts < ?", (now_ts - KEEP_FINE_DAYS * 86400,))
             db.execute("DELETE FROM plan WHERE made_at < ?", (old_plans,))
+            db.execute("DELETE FROM entity_hour WHERE ts < ?", (now_ts - KEEP_ENTITY_DAYS * 86400,))
             self.copy.parent.mkdir(parents=True, exist_ok=True)
             part = self.copy.with_name(self.copy.name + ".part")
             part.unlink(missing_ok=True)
