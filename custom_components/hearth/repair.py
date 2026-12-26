@@ -65,6 +65,16 @@ def example_rates(opts: dict[str, Any]) -> bool:
         return False
 
 
+def left_examples(opts: dict[str, Any]) -> list[str]:
+    """Prices still at the shipped example although others have been entered: easy to overlook, and they count in every sum."""
+    if (opts.get(CONF_TARIFF_TYPE) or "tou") != "tou" or example_rates(opts):
+        return []
+    try:
+        return [k for k in (*IMPORT_KEYS, CONF_SUPPLY) if float(opts.get(k, DEFAULTS[k])) == float(DEFAULTS[k])]
+    except (TypeError, ValueError):
+        return []
+
+
 def saved_rates(options: dict[str, Any]) -> dict[str, float]:
     """The rates in a saved copy of the settings, or nothing when it only holds the examples or is incomplete."""
     keys = (*IMPORT_KEYS, *FEED_KEYS)

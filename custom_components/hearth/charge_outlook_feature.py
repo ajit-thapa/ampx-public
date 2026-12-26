@@ -293,6 +293,7 @@ class ChargeOutlook(Feature):
             if last and self.grid_charging():
                 live, hours = self.brain.live_flows(), min((now - last).total_seconds() / 3600, 0.25)
                 self.day["grid"] = round(self.day.get("grid", 0.0) + min(live["batt"], live["grid"]) * hours, 3)
+                self.brain.save()  # a restart in the middle of a charge must not lose what was counted
             return False
         self.day["reviewed"] = True
         self.brain.save()

@@ -1,5 +1,12 @@
 # Hearth — changelog
 
+## 0.108.0
+
+- Fix: The battery plan no longer shows a big false house load in the evening when the daily meter corrects itself.
+- Fix: Grid charging counted for the plan review survives a restart.
+- Fix: Older days whose grid power was never recorded are worked out from the daily import and export meters.
+- New: Orb names single prices that are still Hearth's examples, such as the peak rate or the daily supply charge.
+
 ## 0.107.0
 
 - New: nightly copy to Appwrite, off until you turn it on. It holds your settings, rules, memories and energy history, and never your keys

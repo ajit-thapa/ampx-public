@@ -869,7 +869,7 @@ class HearthStudio extends HTMLElement {
           // daily counters reset at midnight; the wall connector's counter is lifetime, so diff against the previous hour
           let d = life ? (prevLife === undefined ? 0 : v - prevLife) : prev === undefined ? v : v - prev;
           if (life) { prevLife = v; if (d < 0) d = 0; }
-          if (d < 0) d = v;           // counter reset
+          if (d < 0) d = v < prev / 2 ? v : 0;  // a real reset starts near zero; a small dip is the meter correcting itself
           if (d > 40) d = 0;          // implausible hour: glitch
           last[p.key] = v;
           let h = hours.get(t);

@@ -31,6 +31,10 @@ from .const import (
     CONF_SOC,
     CONF_ST_BATT,
     CONF_ST_BATT_INVERT,
+    CONF_ST_DAY_CHARGE,
+    CONF_ST_DAY_DISCHARGE,
+    CONF_ST_DAY_EXPORT,
+    CONF_ST_DAY_IMPORT,
     CONF_ST_DAY_LOAD,
     CONF_ST_DAY_PV,
     CONF_ST_GRID,
@@ -270,7 +274,8 @@ class History(Feature):
             "load": o.get(CONF_ST_LOAD), "soc": o.get(CONF_SOC),
         }
         counters = {"pv": o.get(CONF_ST_DAY_PV), "load": o.get(CONF_ST_DAY_LOAD)}  # daily kWh: an hour's change is its mean kW
-        want = {i for i in [*ids.values(), *counters.values()] if i}
+        pairs = {"grid": (o.get(CONF_ST_DAY_IMPORT), o.get(CONF_ST_DAY_EXPORT)), "batt": (o.get(CONF_ST_DAY_CHARGE), o.get(CONF_ST_DAY_DISCHARGE))}
+        want = {i for i in [*ids.values(), *counters.values(), *pairs["grid"], *pairs["batt"]] if i}
         if not want:
             return 0
         try:
@@ -286,6 +291,7 @@ class History(Feature):
             return 0
         before = set(self.rows)
         added = self.merge_stats(stats, ids, counters)
+        self.mend_grid(stats, pairs)
         new = [t for t in self.rows if t not in before]
         if new and min(new) <= self._sent:
             self._sent = min(new) - 1  # hours the past filled in below the mark still have to go out; InfluxDB overwrites repeats
@@ -333,6 +339,40 @@ class History(Feature):
                     if have[i] is None and row[i] is not None:
                         have[i] = row[i]
         return added
+
+    def mend_grid(self, stats: Any, pairs: dict[str, tuple[Any, Any]]) -> int:
+        """Hours whose grid power was never recorded: work it out from the daily import and export counters.
+
+        Older days can hold a grid of zero all day although the meter counted kWh. Such a day takes its grid and battery
+        power from the counters; a day with real grid readings is left as it is. Returns days mended."""
+        def hourly(pair: tuple[Any, Any]) -> dict[int, float]:
+            sides = []
+            for eid in pair:
+                side: dict[int, float] = {}
+                for r in stats.get(str(eid), []) if eid else []:
+                    s, v = r["start"], r.get("change")
+                    if v is not None and float(v) < 60:
+                        side[hour_of(s.timestamp() if isinstance(s, datetime) else float(s))] = max(float(v), 0.0)
+                sides.append(side)
+            return {t: round(sides[0][t] - sides[1][t], 3) for t in sides[0].keys() & sides[1].keys()}
+
+        grid, batt = hourly(pairs["grid"]), hourly(pairs["batt"])
+        tz = dt_util.get_default_time_zone()
+        days: dict[str, list[int]] = {}
+        for t in self.rows:
+            days.setdefault(datetime.fromtimestamp(t, tz).strftime("%Y-%m-%d"), []).append(t)
+        mended = 0
+        for hours in days.values():
+            blank = all(abs(self.rows[t][3] or 0.0) < 0.05 for t in hours)
+            if not blank or sum(abs(grid.get(t, 0.0)) for t in hours) < 1:
+                continue
+            for t in hours:
+                if t in grid:
+                    self.rows[t][3] = grid[t]
+                if t in batt:
+                    self.rows[t][4] = batt[t]
+            mended += 1
+        return mended
 
     # ---- InfluxDB ---------------------------------------------------------
     async def push_influx(self) -> None:

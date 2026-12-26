@@ -366,6 +366,15 @@ class Repair(Feature):
 
     # ---- rates and settings ---------------------------------------------------------
     async def _rates(self, _now: datetime) -> list[dict[str, Any]]:
+        if left := repair.left_examples(self.brain.opts):
+            found = {k: v for k, v in (await self._old_rates()).items() if k in left}
+            names = ", ".join(f"{repair.RATE_NAMES[k]} {float(self.brain.opts[k]):g}c" for k in left)
+            item = {"id": f"rates:{','.join(left)}", "from": "_rates", "kind": "rates", "title": "Some prices are still Hearth's examples",
+                    "text": f"Still at the example value: {names}. Check them against your bill, or tap Ignore if they are right.",
+                    "link": f"/config/integrations/integration/{DOMAIN}"}
+            if found:
+                item |= {"rates": found, "button": "Use my old rates", "text": f"{item['text']} Your price history says {repair.rates_text(found)}."}
+            return [item]
         if not repair.example_rates(self.brain.opts):
             return []
         held = self.items.get("rates") or {}

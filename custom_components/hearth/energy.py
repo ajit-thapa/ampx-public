@@ -386,8 +386,8 @@ class EnergyBrain:
                     d = v if not lifetime and prev is not None else 0.0
                 else:
                     d = v - prev
-                if d < 0:
-                    d = 0.0 if lifetime else v
+                if d < 0:  # a real reset starts near zero; a small dip is only the meter correcting itself
+                    d = v if not lifetime and v < prev / 2 else 0.0
                 prev = v
                 if 0 <= d < 30:
                     out[lt] = d
