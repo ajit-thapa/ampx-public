@@ -100,6 +100,7 @@ from .memory import MemoryBook
 from .motion_lights import MotionLights
 from .powerguard_feature import PowerGuard
 from .price_rules_feature import PriceRules
+from .rates_feature import Rates
 from .readiness_feature import Readiness
 from .repair_feature import Repair
 from .routines import Routines
@@ -165,6 +166,7 @@ class Hearth:
         self.cloud = CloudSync(self)
         self.sports = Sports(self)
         self.repair = Repair(self)
+        self.rates = Rates(self)
         self.database = HearthDatabase(self)
         self.appwrite = AppwriteLink(self)
         self.readiness = Readiness(self)
@@ -197,7 +199,7 @@ class Hearth:
             self.heating, self.security, self.visitors, self.briefing, self.backup, self.autopilot,
             self.sealion7, self.household, self.solar, self.consumption, self.readiness, self.price_rules,
             self.powerguard, self.history, self.care, self.charge_outlook, self.cloud, self.evidence,
-            self.sports, self.repair, self.database, self.appwrite,
+            self.sports, self.repair, self.rates, self.database, self.appwrite,
         )
 
     # ---- lifecycle ------------------------------------------------------

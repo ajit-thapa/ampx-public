@@ -1,5 +1,11 @@
 # Hearth — changelog
 
+## 0.109.0
+
+- New: Rates keep themselves right. Hearth reads the peak rate and daily supply charge from your retailer's own sensors and follows them when the bill changes.
+- New: A price still at Hearth's example is filled from the newest backup, or from the copy in Appwrite, with no button to press.
+- Change: The orb now says when it set rates and where it got them from.
+
 ## 0.108.0
 
 - Fix: The battery plan no longer shows a big false house load in the evening when the daily meter corrects itself.

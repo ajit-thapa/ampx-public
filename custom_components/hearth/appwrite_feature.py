@@ -20,7 +20,7 @@ from urllib.parse import urlsplit
 from homeassistant.helpers.event import async_track_time_change
 from homeassistant.util import dt as dt_util
 
-from . import appwrite, mirror
+from . import appwrite, mirror, repair
 from .const import APPWRITE_KEYS, CONF_AW_BACKUP, CONF_AW_KEY, CONF_AW_PROJECT, CONF_AW_URL
 from .feature import Feature
 
@@ -168,6 +168,24 @@ class AppwriteLink(Feature):
             keep = {k: v for k, v in entry.options.items() if k in APPWRITE_KEYS}
             self.hass.config_entries.async_update_entry(entry, options={**entry.options, **mirror.no_secrets(payload["options"]), **keep})
         return "Restored. Hearth is restarting with those settings."
+
+    async def old_rates(self) -> tuple[dict[str, float], str] | None:
+        """Your rates from the newest copy that still holds real ones, and when it was made. Nothing is changed."""
+        client = appwrite.Client(self.hass, self.brain.opts)
+        for copy in (await client.copies())[:KEEP]:
+            folder = await self.hass.async_add_executor_job(tempfile.TemporaryDirectory)
+            try:
+                path = Path(folder.name) / "copy.zip"
+                try:
+                    await client.download(copy["id"], path)
+                    payload = await self.hass.async_add_executor_job(unpack, path, Path(folder.name))
+                except appwrite.Fault:
+                    continue
+                if found := repair.saved_rates(payload["options"]):
+                    return found, made_at(copy["id"])
+            finally:
+                await self.hass.async_add_executor_job(folder.cleanup)
+        return None
 
     # ---- for the panel ------------------------------------------------------------------
     def overdue(self) -> str:

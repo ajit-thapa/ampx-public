@@ -141,16 +141,16 @@ async def test_coach_prompt_has_numbers_and_no_entity_ids(hass: HomeAssistant):
 
 
 async def test_coach_needs_readings(hass: HomeAssistant):
-    from homeassistant.exceptions import HomeAssistantError
     import pytest
+    from homeassistant.exceptions import HomeAssistantError
     brain = await _setup(hass)
     with pytest.raises(HomeAssistantError, match="Not enough readings"):
         await brain.care.coach("home")
 
 
 async def test_coach_needs_an_agent_and_a_known_pack(hass: HomeAssistant):
-    from homeassistant.exceptions import HomeAssistantError
     import pytest
+    from homeassistant.exceptions import HomeAssistantError
     brain = await _scored(hass)
     brain.opts["agent"] = ""
     brain.gateway_agent = None
@@ -180,8 +180,8 @@ async def test_coach_asks_once_then_serves_the_cache_until_forced(hass: HomeAssi
 
 
 async def test_coach_respects_the_hourly_ai_budget(hass: HomeAssistant):
-    from homeassistant.exceptions import HomeAssistantError
     import pytest
+    from homeassistant.exceptions import HomeAssistantError
     brain = await _scored(hass)
     brain.agent_id = lambda: "conversation.gemini"
     brain.ai_allowed = lambda: False

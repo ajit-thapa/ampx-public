@@ -2,7 +2,7 @@
 
 Mended without asking (each one reversible and logged): reload an integration that went completely silent, read a
 stand-in sensor while an energy sensor is dead, and follow Hearth's own renamed entities in Hearth's own settings.
-Everything that changes saved settings, rates, dashboards or the voice assistant is a proposal a person taps.
+Rates set themselves (rates_feature: tariff sensors, then a saved copy). Everything else that changes saved settings, dashboards or the voice assistant is a proposal a person taps.
 Never: battery or car commands, passwords and keys, deleting anything, or editing code."""
 
 from __future__ import annotations
