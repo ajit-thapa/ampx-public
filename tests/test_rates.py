@@ -57,3 +57,15 @@ async def test_rates_come_back_from_appwrite_when_nothing_else_has_them(hass: Ho
         changes = await brain.rates.sync()
     assert changes == {"rate_shoulder": 11.11, "rate_off_peak": 32.12, "fit_evening": 28.0}
     assert "Appwrite copy" in brain.repair.log[0]["text"] and update.call_count == 1
+
+
+async def test_the_first_pass_comes_a_few_minutes_after_a_start(hass: HomeAssistant):
+    brain = await _setup(hass, rate_high_peak=45.0, rate_low_peak=45.0, supply_charge=110.0)
+    for eid, state, unit in AGL:
+        hass.states.async_set(eid, state, {"unit_of_measurement": unit})
+    with patch.object(hass.config_entries, "async_update_entry") as update:
+        await brain.rates._tick(None)
+        assert not update.called                       # still settling
+        brain.rates._ready = None
+        await brain.rates._tick(None)
+    assert update.call_count == 1

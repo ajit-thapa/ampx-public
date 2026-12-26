@@ -1,5 +1,9 @@
 # Hearth — changelog
 
+## 0.109.1
+
+- Fix: Rates now set themselves a few minutes after a start, not twenty.
+
 ## 0.109.0
 
 - New: Rates keep themselves right. Hearth reads the peak rate and daily supply charge from your retailer's own sensors and follows them when the bill changes.

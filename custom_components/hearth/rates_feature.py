@@ -10,7 +10,7 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from homeassistant.core import CoreState
-from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers.event import async_call_later, async_track_time_interval
 from homeassistant.util import dt as dt_util
 
 from . import appwrite, rates
@@ -39,14 +39,14 @@ class Rates(Feature):
         return {"last": self.last}
 
     async def start(self) -> None:
+        self._ready = dt_util.utcnow() + SETTLE
         self._unsubs.append(async_track_time_interval(self.hass, self._tick, EVERY))
+        self._unsubs.append(async_call_later(self.hass, SETTLE + timedelta(seconds=5), self._tick))  # the first pass after a start waits for nobody
 
     async def _tick(self, _now: datetime) -> None:
         if self.hass.state is not CoreState.running or self._busy:
             return
-        now = dt_util.utcnow()
-        self._ready = self._ready or now + SETTLE
-        if now < self._ready:
+        if self._ready and dt_util.utcnow() < self._ready:
             return
         self._busy = True
         try:
