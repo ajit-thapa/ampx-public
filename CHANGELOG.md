@@ -1,5 +1,9 @@
 # Hearth — changelog
 
+## 0.111.2
+
+- Fix: The battery power limit now also counts the fastest discharge seen, because the two inverters do the same power both ways. Plans and notifications show 9.3 kW instead of the stored 5 kW.
+
 ## 0.111.1
 
 - Fix: Charge plans and notifications no longer cap at 5 kW when the inverter is the brain. The limit follows the fastest battery charge Hearth has seen (9.3 kW combined here), never below the setting.

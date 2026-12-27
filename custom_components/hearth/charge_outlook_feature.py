@@ -84,7 +84,7 @@ class ChargeOutlook(Feature):
         return HIDE not in (c.get("hide") or []) and push >= 1
 
     def limit(self) -> float:
-        """Most the battery can take at once, kW. The setting, raised to the fastest charge Hearth has seen
+        """Most the battery can take at once, kW. The setting, raised to the fastest battery power (charge or discharge) Hearth has seen
         in its own readings, so a locked default (5 kW) never hides what two inverters really do."""
         o = self.brain.opts
         base = float(o.get(CONF_BATT_MAX_KW) or 10)
@@ -94,7 +94,7 @@ class ChargeOutlook(Feature):
             try:
                 if self.brain.database._ready:
                     since = int(time.time()) - 30 * 86400
-                    rows = self.brain.database.db.pull("SELECT MAX(battery) AS m FROM reading WHERE res = '5min' AND ts >= ?", (since,))
+                    rows = self.brain.database.db.pull("SELECT MAX(ABS(battery)) AS m FROM reading WHERE res = '5min' AND ts >= ?", (since,))
                     self._peak = float((rows[0]["m"] if rows else 0) or 0.0)
             except Exception:
                 self._peak = 0.0
