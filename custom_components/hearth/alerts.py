@@ -96,14 +96,23 @@ def evaluate(snap: dict[str, Any], live: dict[str, float], now: datetime, batter
                     empty = None
                 last = f"; at the usual load the battery lasts about {rt['hours']:.1f} h{f' (to {empty})' if empty else ''}"
             tip = "" if inside else " Hold heavy loads (EV, dryer, pool) until the window."
-            add("soc_battery", "warn", f"{b.name} at {b.soc:.0f}%", f"{b.name} is below {soc_low:.0f}%.",
-                f"{when}{use.rstrip()}{last}.{tip}".replace(" .", "."))
+            batt, pv = float(live.get("batt") or 0), float(live.get("pv") or 0)
+            if batt > import_kw:
+                src = [n for n, on in (("solar", pv > import_kw), ("the grid", grid > import_kw)) if on]
+                frm = " and ".join(src) if src else "the house"
+                eta = f" {b.target:.0f}% in about {need / batt:.1f} h at this rate." if need > 0 else ""
+                add("soc_battery", "info", f"{b.name} at {b.soc:.0f}%, charging",
+                    f"{b.name} is below {soc_low:.0f}% and already charging.",
+                    f"Charging {batt:.1f} kW from {frm}.{eta}{use.rstrip()}.".replace(" .", "."))
+            else:
+                add("soc_battery", "warn", f"{b.name} at {b.soc:.0f}%", f"{b.name} is below {soc_low:.0f}%.",
+                    f"{when}{use.rstrip()}{last}.{tip}".replace(" .", "."))
 
     if devices and "soc_devices" not in skip:
         devices.sort(key=lambda d: d.soc)
         add("soc_devices", "info", f"{len(devices)} device batter{'y' if len(devices) == 1 else 'ies'} low",
             ", ".join(f"{d.name} {d.soc:.0f}%" for d in devices[:6]) + ("…" if len(devices) > 6 else ""),
-            "Replace or charge them soon.")
+            "Charge them soon.")
 
     s = sustain or Sustain()
     importing = not inside and grid > import_kw
@@ -132,3 +141,33 @@ def offer_ev_schedule(soc: float | None, plugged: bool, schedule_on: bool, now: 
     """Ask once a day to set the car's own charge schedule to the cheap window when it is plugged in, low and waiting."""
     return (soc is not None and plugged and not schedule_on and soc < target - 10
             and not _in_window(now, window) and asked_on != now.date())
+
+
+def battery_status(name: str, soc: float | None, cap_kwh: float, live: dict[str, float], now: datetime, *,
+                   window: tuple[int, int] = (10, 14), soc_low: float = 30.0, target: float = 100.0,
+                   flow_kw: float = 0.3) -> dict[str, str] | None:
+    """One live line for the home battery, read from the sensors: where it charges from, how fast, how long to go.
+    None when there is nothing worth showing (not charging and not low). ``key`` changes only when the story does."""
+    if soc is None:
+        return None
+    batt, pv = float(live.get("batt") or 0), float(live.get("pv") or 0)
+    grid, load = float(live.get("grid") or 0), float(live.get("load") or 0)
+    charging, draining = batt > flow_kw, batt < -flow_kw
+    if not charging and soc >= soc_low:
+        return None
+    if charging:
+        solar_in, grid_in = min(pv, batt) if pv > flow_kw else 0.0, max(grid, 0.0) if grid > flow_kw else 0.0
+        src = " + ".join(n for n, on in (("solar", solar_in > 0), ("grid", grid_in > 0)) if on) or "house surplus"
+        need = max(target - soc, 0) / 100 * cap_kwh
+        eta = f" · {target:.0f}% in {need / batt:.1f} h" if need > 0.2 else " · full"
+        title, body, state = f"{name} {soc:.0f}% · charging {batt:.1f} kW", f"From {src}{eta}. House {load:.1f} kW.", f"chg:{src}"
+    elif draining:
+        title, body, state = (f"{name} {soc:.0f}% · low, draining {-batt:.1f} kW",
+                              f"House {load:.1f} kW, not charging from solar or grid.", "drain")
+        if window[0] <= now.hour < window[1]:
+            body += " Cheap window is open: charge now."
+    else:
+        title, body, state = f"{name} {soc:.0f}% · low, idle", "No solar or grid flowing into the battery.", "idle"
+        if window[0] <= now.hour < window[1]:
+            body += " Cheap window is open: charge now."
+    return {"title": title, "message": body, "key": f"{state}:{int(soc // 5)}"}

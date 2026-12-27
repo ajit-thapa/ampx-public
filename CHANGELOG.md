@@ -1,5 +1,14 @@
 # Hearth — changelog
 
+## 0.111.3
+
+- New: Live battery notification. One quiet phone notification, rebuilt from the sensors (solar, grid, battery, house load): says where the battery charges from, how fast, hours to full, or that it is low and idle or draining. Updates in place when the story changes, clears when the battery is fine.
+
+## 0.111.3
+
+- Fix: Low-battery alert checks live flows. If the battery is already charging it says where from (solar, grid or both) and how long to target, not "Charge now". Idle battery still gets the charge advice.
+- Fix: Device batteries alert says "Charge them soon" (no battery replacement wording).
+
 ## 0.111.2
 
 - Fix: The battery power limit now also counts the fastest discharge seen, because the two inverters do the same power both ways. Plans and notifications show 9.3 kW instead of the stored 5 kW.

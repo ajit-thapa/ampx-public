@@ -643,6 +643,30 @@ class Hearth:
                     await self.speaker.push(f"{a['title']}. {a['advice']}", title="Hearth energy alert")
         await self._offer_ev_schedule(now, c)
         await self._live_push(now, live)
+        await self._battery_push(now, live, c, num, hour)
+
+    async def _battery_push(self, now: datetime, live: dict[str, float], c: dict[str, Any], num: Any, hour: Any) -> None:
+        """Quiet in-place notification for the home battery, rebuilt from the sensors whenever the story changes."""
+        from .const import CONF_SHOULDER_END, CONF_SHOULDER_START
+        svc = self._mobile_service()
+        if not svc or float(c.get("live_push", 1) or 0) < 1:
+            return
+        home = next((b for b in self._batteries() if b.kind == "battery"), None)
+        st = alerts_mod.battery_status(home.name, home.soc, home.capacity_kwh, live, now, soc_low=num("soc_low", 30.0),
+                                       window=(hour(self.opts.get(CONF_SHOULDER_START), 10), hour(self.opts.get(CONF_SHOULDER_END), 14))) if home else None
+        last = getattr(self, "_batt_push", None)
+        if st is None:
+            if last:
+                self._batt_push = None
+                await self.hass.services.async_call("notify", svc, {"message": "clear_notification", "data": {"tag": "hearth-battery"}}, blocking=False)
+            return
+        if last and last[0] == st["key"] and now - last[1] < timedelta(minutes=30):
+            return
+        if last and now - last[1] < timedelta(minutes=5):
+            return
+        self._batt_push = (st["key"], now)
+        await self.hass.services.async_call("notify", svc, {"title": st["title"], "message": st["message"],
+            "data": {"tag": "hearth-battery", "group": "hearth-live", "push": {"interruption-level": "passive"}}}, blocking=False)
 
     def _mobile_service(self) -> str | None:
         """The phone's notify service (notify.mobile_app_*) for pushes with buttons; the one matching Hearth's notify target wins."""
