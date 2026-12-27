@@ -665,7 +665,7 @@ class Hearth:
         if last and now - last[1] < timedelta(minutes=5):
             return
         self._batt_push = (st["key"], now)
-        await self.hass.services.async_call("notify", svc, {"title": st["title"], "message": st["message"],
+        await self.hass.services.async_call("notify", svc, {"title": "🔋 " + st["title"], "message": st["message"],
             "data": {"tag": "hearth-battery", "group": "hearth-live", "push": {"interruption-level": "passive"}}}, blocking=False)
 
     def _mobile_service(self) -> str | None:
@@ -743,7 +743,7 @@ class Hearth:
         self._ev_asked = now.date()
         name = self.opts.get(CONF_NAME_EV) or "EV"
         await self.hass.services.async_call("notify", svc, {
-            "title": f"{name} plugged in at {snap['ev_soc']:.0f}%",
+            "title": f"🚗 {name} plugged in at {snap['ev_soc']:.0f}%",
             "message": f"Charge it in the cheap window {w[0]:02d}:00–{w[1]:02d}:00 using the car's own schedule?",
             "data": {"tag": "hearth-ev-offer", "actions": [{"action": "HEARTH_EV_SCHEDULE", "title": f"Yes, {w[0]:02d}:00–{w[1]:02d}:00"},
                                                           {"action": "HEARTH_EV_SKIP", "title": "Not today"}]}}, blocking=False)
@@ -786,7 +786,7 @@ class Hearth:
         src = "grid" if grid > 0.5 else "solar / battery"
         soc = snap.get("ev_soc")
         await self.hass.services.async_call("notify", svc, {
-            "title": f"{self.opts.get(CONF_NAME_EV) or 'EV'} {soc:.0f}% · charging {ev_kw:.1f} kW" if soc is not None else f"Charging {ev_kw:.1f} kW",
+            "title": f"🚗 {self.opts.get(CONF_NAME_EV) or 'EV'} {soc:.0f}% · charging {ev_kw:.1f} kW" if soc is not None else f"🚗 Charging {ev_kw:.1f} kW",
             "message": f"From {src} at {snap.get('import_rate') or 0:.0f}c. Home battery {snap.get('battery_soc') or 0:.0f}%.",
             "data": {"tag": "hearth-live", "group": "hearth-live", "push": {"interruption-level": "passive"}}}, blocking=False)
 

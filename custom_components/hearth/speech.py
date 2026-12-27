@@ -35,6 +35,22 @@ VOICE_WINDOW = timedelta(minutes=5)
 REPEAT_HOURS = 12
 
 
+_EMOJI = (
+    (r"\bhealth\b", "🩺"), (r"\bautopilot\b", "🤖"), (r"\broutine\b", "🗓️"), (r"\bsuggest", "💡"),
+    (r"\bbattery\b", "🔋"), (r"\bev\b|\bcar\b", "🚗"), (r"\bbin\b", "🗑️"), (r"\bappliance\b", "🧺"),
+    (r"\benergy\b", "⚡"),
+)
+
+
+def notify_title(title: str) -> str:
+    """Prefix a phone notification title with an emoji that matches its topic."""
+    t = title.lower()
+    for pattern, emoji in _EMOJI:
+        if re.search(pattern, t):
+            return f"{emoji} {title}"
+    return f"🏠 {title}"
+
+
 class Speaker:
     """Single place everything that talks goes through."""
 
@@ -188,13 +204,13 @@ class Speaker:
                 await self.hass.services.async_call(
                     "notify",
                     "send_message",
-                    {"entity_id": target, "message": text, "title": title},
+                    {"entity_id": target, "message": text, "title": notify_title(title)},
                     blocking=True,
                 )
             else:
                 name = target.split(".", 1)[-1]
                 await self.hass.services.async_call(
-                    "notify", name, {"message": text, "title": title}, blocking=True
+                    "notify", name, {"message": text, "title": notify_title(title)}, blocking=True
                 )
         except HomeAssistantError as err:
             _LOGGER.warning("Push failed: %s", err)

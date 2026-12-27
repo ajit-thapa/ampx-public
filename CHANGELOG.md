@@ -1,5 +1,9 @@
 # Hearth — changelog
 
+## 0.111.6
+
+- Change: Phone notifications now start with an emoji for their topic: ⚡ energy, 🩺 health, 🤖 autopilot, 🔋 battery, 🚗 EV, 🗓️ routines, 💡 suggestions, 🗑️ bins, 🧺 appliances, 🏠 other.
+
 ## 0.111.5
 
 - Change: History, Analysis and Devices pages have more room: wider gaps between cards, more padding inside cards, roomier stat tiles, rows and day strips, and clearer spacing around headings.
