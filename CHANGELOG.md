@@ -1,5 +1,10 @@
 # Hearth — changelog
 
+## 0.111.4
+
+- Change: The "Plan · next 24 h" card (clock, skyline, rate strip) moved from Energy > Today to Energy > Plan.
+- Change: The plan clock opens on now each time the Plan view is shown.
+
 ## 0.111.3
 
 - New: Live battery notification. One quiet phone notification, rebuilt from the sensors (solar, grid, battery, house load): says where the battery charges from, how fast, hours to full, or that it is low and idle or draining. Updates in place when the story changes, clears when the battery is fine.

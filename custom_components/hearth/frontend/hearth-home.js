@@ -1605,12 +1605,19 @@ class HearthHome extends HTMLElement {
     const ext = this.$('#energy-ext'), own = v === 'today';
     this.$('#energy-body').hidden = !own; this.$('#energy-alerts').hidden = !own; this.$('#energy-intro').hidden = !own; ext.hidden = own;
     const fslot = this.$('#hearth-flow-slot'); if (fslot) fslot.hidden = !own;  // the live flow belongs to Today only
+    // The next-24-hours plan lives on the Plan view, with the clock set to now each time it opens.
+    const planBox = this.$('#energy-plan'), wantPlan = v === 'energy/plan', d = this.hearth();
+    if (planBox) {
+      if (wantPlan && d) { this.setHTML('#energy-plan', this.hearthPlan(d)); if (this._planWas !== v) this._planAt = null; this.planShow(); }
+      else if (planBox.innerHTML) planBox.innerHTML = '';
+    }
+    this._planWas = v;
     if (own) return;
     if (!this._studio) {
       if (!customElements.get('hearth-studio')) {
         if (!this._studioLoading) {
           this._studioLoading = import(globalThis.__hearthStudio || ((document.querySelector('script[src*="hearth-home.js"]')?.src || '/hearth_static/hearth-home.js').replace(/hearth-home\.js/, 'hearth-studio.js')))
-            .then(() => this.queue()).catch(() => { this._studioLoading = null; ext.innerHTML = `<p class="empty">${T('This view could not load. Reload the page.')}</p>`; });
+            .then(() => this.queue()).catch(() => { this._studioLoading = null; ext.insertAdjacentHTML("beforeend", `<p class="empty">${T('This view could not load. Reload the page.')}</p>`); });
         }
         return;
       }
@@ -1618,7 +1625,7 @@ class HearthHome extends HTMLElement {
       this._studio.toggleAttribute('bare', true);
       // a link inside Studio moved it to another view: keep the one menu in step
       this._studio.addEventListener('hearth-view', e => { this._eview = e.detail; try { localStorage.setItem('hearth-eview', e.detail); } catch (err) { /* private mode */ } this.markEview(e.detail); });
-      ext.replaceChildren(this._studio);
+      ext.append(this._studio);
     }
     this._studio.setAttribute('data-theme', this.theme);
     this._studio.setAttribute('data-look', this.look || 'liquid');
@@ -2857,7 +2864,7 @@ class HearthHome extends HTMLElement {
     const moreBlock = more ? `<details class="ax-more"><summary>${T('Forecast & history')}</summary>${more}</details>` : '';
     // Order: anything that needs you, then today (solar, plan, bill), then the detail, folded.
     const fold = (title, body) => body ? `<details class="ax-more"><summary>${T(title)}</summary>${body}</details>` : '';
-    return this.setupCard() + this.overrideNotice() + this.block('Solar','sun',today + this.hearthSolar(d)) + this.hearthPlan(d) + this.hearthBill(d)
+    return this.setupCard() + this.overrideNotice() + this.block('Solar','sun',today + this.hearthSolar(d)) + this.hearthBill(d)
       + moreBlock + fold('Price rules and grid guard', this.hearthPriceRules() + this.hearthGuard()) + fold('What Hearth has learned', this.hearthNeeds() + this.hearthReadiness());
   }
   /* Price / battery / EV cards sit next to the energy flow (flow card side panel is turned off). */
@@ -3018,7 +3025,7 @@ class HearthHome extends HTMLElement {
       <section id="climate" class="inner" hidden><h1 class="page-title">${T('Climate')}</h1><p class="intro" id="climate-intro"></p><div id="climate-body"></div></section>
       <section id="heating" class="inner" hidden><h1 class="page-title">${T('Heating')}</h1><p class="intro" id="heating-intro"></p><div id="heating-body"></div></section>
       <section id="weather" class="inner" hidden><h1 class="page-title">${T('Weather')}</h1><p class="intro" id="weather-intro"></p><div id="weather-body"></div></section>
-      <section id="energy" class="inner" hidden><div class="ax-ehead"><h1 class="page-title">${T('Energy')}</h1><div class="ax-seg ax-eview" role="group" aria-label="${T('Energy views')}">${ENERGY_MENU.map(([k,l,g])=>`<button data-eview="${k}"${g ? ` data-egroup="${g}"` : ''}>${T(l)}</button>`).join('')}</div></div><div class="ax-seg ax-eview ax-esub" id="energy-sub" role="group" aria-label="${T('Devices')}" hidden>${ENERGY_DEVICES.map(([k,l])=>`<button data-eview="${k}">${T(l)}</button>`).join('')}</div><p class="intro" id="energy-intro"></p><div id="energy-alerts"></div><div id="energy-body"></div><div id="energy-ext" hidden></div></section>
+      <section id="energy" class="inner" hidden><div class="ax-ehead"><h1 class="page-title">${T('Energy')}</h1><div class="ax-seg ax-eview" role="group" aria-label="${T('Energy views')}">${ENERGY_MENU.map(([k,l,g])=>`<button data-eview="${k}"${g ? ` data-egroup="${g}"` : ''}>${T(l)}</button>`).join('')}</div></div><div class="ax-seg ax-eview ax-esub" id="energy-sub" role="group" aria-label="${T('Devices')}" hidden>${ENERGY_DEVICES.map(([k,l])=>`<button data-eview="${k}">${T(l)}</button>`).join('')}</div><p class="intro" id="energy-intro"></p><div id="energy-alerts"></div><div id="energy-body"></div><div id="energy-ext" hidden><div id="energy-plan"></div></div></section>
       <section id="security" class="inner" hidden><h1 class="page-title">${T('Security')}</h1><div id="security-body"></div></section>
       <section id="battery" class="inner" hidden><h1 class="page-title">${T('Battery')}</h1><p class="intro" id="battery-intro"></p><div id="battery-body"></div></section>
       <section id="car" class="inner" hidden><h1 class="page-title" id="car-title">Car</h1><p class="intro" id="car-intro"></p><div id="car-body"></div></section>
