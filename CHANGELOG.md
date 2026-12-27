@@ -1,5 +1,9 @@
 # Hearth — changelog
 
+## 0.111.1
+
+- Fix: Charge plans and notifications no longer cap at 5 kW when the inverter is the brain. The limit follows the fastest battery charge Hearth has seen (9.3 kW combined here), never below the setting.
+
 ## 0.111.0
 
 - New: Hearth reviews itself every night from its own database. It scores each plan by how close its expected battery charge was to what happened, checks whether the battery was full by 17:00 on the last 14 days, counts how often each rule was actually carried out, and watches its own faults (database, Appwrite). Findings become plain lessons, told once each; the overview carries them as `improve`.

@@ -7,6 +7,7 @@ from __future__ import annotations
 import logging
 import math
 import re
+import time
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -53,6 +54,8 @@ class ChargeOutlook(Feature):
         self.day: dict[str, Any] = {}
         self.past: list[dict[str, Any]] = []  # finished days: forecast against the battery
         self._sampled: datetime | None = None
+        self._peak_day = None
+        self._peak = 0.0
 
     def load(self, data: dict[str, Any] | None) -> None:
         data = dict(data or {})
@@ -79,6 +82,27 @@ class ChargeOutlook(Feature):
         except (TypeError, ValueError):
             push = 1.0
         return HIDE not in (c.get("hide") or []) and push >= 1
+
+    def limit(self) -> float:
+        """Most the battery can take at once, kW. The setting, raised to the fastest charge Hearth has seen
+        in its own readings, so a locked default (5 kW) never hides what two inverters really do."""
+        o = self.brain.opts
+        base = float(o.get(CONF_BATT_MAX_KW) or 10)
+        day = dt_util.now().date()
+        if self._peak_day != day:
+            self._peak_day, self._peak = day, 0.0
+            try:
+                if self.brain.database._ready:
+                    since = int(time.time()) - 30 * 86400
+                    rows = self.brain.database.db.pull("SELECT MAX(battery) AS m FROM reading WHERE res = '5min' AND ts >= ?", (since,))
+                    self._peak = float((rows[0]["m"] if rows else 0) or 0.0)
+            except Exception:
+                self._peak = 0.0
+        return round(min(max(base, self._peak), 20.0), 1)
+
+    def charge_kw(self) -> float:
+        """Usual grid-charge power: the top-up setting, or the battery's own limit when the inverter is the brain."""
+        return self.limit() if self.brain.face() else float(self.brain.opts[CONF_TOPUP_KW])
 
     def _sun(self, now: datetime) -> tuple[float, float]:
         out = []
@@ -154,7 +178,7 @@ class ChargeOutlook(Feature):
         snap = brain.snapshot or {}
         packs = self.packs(soc, spec.capacity_kwh)
         i = co.Inputs(
-            packs=tuple((k["kwh"], k["soc"]) for k in packs), soc=soc, cap_kwh=spec.capacity_kwh, reserve=spec.reserve_pct, max_kw=float(o.get(CONF_BATT_MAX_KW) or 10),
+            packs=tuple((k["kwh"], k["soc"]) for k in packs), soc=soc, cap_kwh=spec.capacity_kwh, reserve=spec.reserve_pct, max_kw=self.limit(),
             pv_day=pv, profile=profile, sunrise=rise, sunset=sets, pv_made=energy._num(CONF_ST_DAY_PV),
             ev_kw=ev_kw if ev_kw > 0.5 else 0.0, ev_kwh=float(snap.get("ev_room") or 0.0), efficiency=spec.efficiency,
         )
@@ -187,17 +211,17 @@ class ChargeOutlook(Feature):
         have = max(co.level_at(p, max(after, p["peak_at"])) - spec.reserve_pct, 0.0) / 100 * cap * half
         short = need(max(after, p["peak_at"]))["house"] - have
         top = co.topup((100 - p["peak"]) / 100 * cap, short / half, spare, buy=plan.shoulder, sell=plan.fit_evening,
-                       sell_kwh=sell_kwh, window_kwh=float(o[CONF_TOPUP_KW]) * left_h * half, half=half,
+                       sell_kwh=sell_kwh, window_kwh=self.charge_kw() * left_h * half, half=half,
                        wear=float(o.get(CONF_CYCLE_COST) or 0)) if tou else {"do": False, "why": "none", "kwh": 0.0}
         # full by the evening window: worth it whenever a stored kWh sells for clearly more than it costs
         gain = plan.fit_evening * half - plan.shoulder / half - float(o.get(CONF_CYCLE_COST) or 0)
         ready, charge = max(at(f0), close), None
         if tou and s1 > s0 and now < ready and (gain >= co.MIN_GAIN_C or top["why"] == "house"):
             goal = 100.0 if gain >= co.MIN_GAIN_C else min(p["peak"] + top["kwh"] / cap * 100, 100.0)
-            room = float(o.get(CONF_BATT_MAX_KW) or 10)
+            room = self.limit()
             if limit := float(o.get(CONF_IMPORT_LIMIT) or 0):  # leave the house its share of the grid limit
                 room = min(room, max(limit - max(profile[s0:s1] or [0.0]) - i.ev_kw, 1.0))
-            charge = co.charge_plan(i, now, at(s0), close, ready, min(float(o[CONF_TOPUP_KW]), room), goal, room)
+            charge = co.charge_plan(i, now, at(s0), close, ready, min(self.charge_kw(), room), goal, room)
             if charge:
                 charge["cost"] = round(charge["kwh"] * plan.shoulder / 100, 2)
         kwh = max(min(spare, sell_kwh) if tou else spare, 0.0)
