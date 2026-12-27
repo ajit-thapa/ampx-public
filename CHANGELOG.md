@@ -1,5 +1,12 @@
 # Hearth — changelog
 
+## 0.111.5
+
+- Change: History, Analysis and Devices pages have more room: wider gaps between cards, more padding inside cards, roomier stat tiles, rows and day strips, and clearer spacing around headings.
+- Change: Plan page: the clock now shows the battery the plan expects as a thin violet ring (further out is fuller), with a "Battery" toggle in the legend.
+- New: Plan page: chips under the clock for the battery now (level and charging, draining or idle), the level expected by 17:00, today's solar forecast and the next rate change.
+- Change: Plan page: removed the "Today's rates" chart, the "Next change" card and the "Rate windows" card. Rates and the next change are in the clock and the chips.
+
 ## 0.111.4
 
 - Change: The "Plan · next 24 h" card (clock, skyline, rate strip) moved from Energy > Today to Energy > Plan.
@@ -8,9 +15,6 @@
 ## 0.111.3
 
 - New: Live battery notification. One quiet phone notification, rebuilt from the sensors (solar, grid, battery, house load): says where the battery charges from, how fast, hours to full, or that it is low and idle or draining. Updates in place when the story changes, clears when the battery is fine.
-
-## 0.111.3
-
 - Fix: Low-battery alert checks live flows. If the battery is already charging it says where from (solar, grid or both) and how long to target, not "Charge now". Idle battery still gets the charge advice.
 - Fix: Device batteries alert says "Charge them soon" (no battery replacement wording).
 

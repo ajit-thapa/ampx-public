@@ -1609,22 +1609,6 @@ class HearthStudio extends HTMLElement {
         <div class="row"><span><b>Net benefit</b></span><b class="${net >= 0 ? "ok" : "bad"}">$${fx(net, 2)}</b></div>
         <div class="muted">Indicative: uses the current rate for all kWh.</div></div>`;
   }
-  /** Today's rate windows, grouped from the hourly schedule (holidays included). */
-  _rateCard() {
-    const d = this._data, sch = d.schedule || [], h = d.hour, r = this._rates(), e = d.energy, segs = [];
-    const month = new Date().getMonth() + 1, wd = new Date().getDay(), biz = r.peak_days === "weekdays" ? wd > 0 && wd < 6 : !!e.business_day;
-    sch.forEach(x => { const per = tariffAt({ hour: x.hour, month, biz }, r).per, last = segs[segs.length - 1];
-      if (last && last.imp === x.import && last.per === per) last.to = x.hour + 1; else segs.push({ from: x.hour, to: x.hour + 1, imp: x.import, per }); });
-    if (segs.length > 1 && segs[0].imp === segs[segs.length - 1].imp && segs[0].per === segs[segs.length - 1].per) { const l = segs.pop(); segs[0].from = l.from; }
-    const label = { shoulder: "Shoulder", peak: "Peak", off_peak: "Off-peak" }, has = sg => (sg.from < sg.to ? h >= sg.from && h < sg.to : h >= sg.from || h < sg.to);
-    const fits = [[r.fmw, r.fitM], [r.few, r.fitE]].filter(([w]) => w[0] !== w[1]).map(([w, v]) => `${wl(w)}: ${fx(v, 2)}c`).join(" · ");
-    return `<div class="card w8"><h2>Rate windows <span class="muted">${esc(this._name("plan"))}</span></h2>
-        ${segs.map(sg => `<div class="row"><span><span class="dot" style="background:${C[sg.per]}"></span> ${sg.from}–${sg.to % 24 || 24} ${label[sg.per]}</span><span><b>${fx(sg.imp, 2)}c</b> ${has(sg) ? '<b class="ok">◀ now</b>' : ""}</span></div>`).join("")}
-        <div class="row"><span>Feed-in</span><span><b>${fits || "–"}</b> <span class="muted">· ${fx(r.fitO, 2)}c other times</span></span></div>
-        <div class="muted">Supply ${fx(r.supply, 2)} c/day${r.hi !== r.lo ? ` · ${e.high_season ? "high" : "low"} season` : ""}${e.business_day || r.peak_days === "everyday" ? "" : " · no peak today"}.</div></div>
-`;
-  }
-
   _sysCards() {
     const list = this._pf().automations.map(id => { const st = this._st(id); return st ? `<label class="row"><span>${esc(st.attributes.friendly_name || id)}</span><input type="checkbox" class="sw" data-auto="${id}" ${st.state === "on" ? "checked" : ""}></label>` : ""; }).join("");
     return list ? `<div class="card w6"><h2>Your energy automations</h2>${list}<div class="muted" style="margin-top:6px">Turn these off before letting Hearth run the same job.</div></div>` : "";
@@ -1713,9 +1697,6 @@ class HearthStudio extends HTMLElement {
       ${face ? "" : this._clockCard()}
       ${face ? "" : this._scoreCard()}
       ${face ? "" : this._evidenceCard()}
-      <div class="card wide"><h2>Today's rates <span class="legend"><b style="color:${C.shoulder}">■</b> shoulder <b style="color:${C.off_peak}">■</b> off-peak <b style="color:${C.peak}">■</b> peak <b style="color:#2e7d32">━</b> feed-in</span></h2>
-        <div class="chart"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${grid}${bars}
-        <path d="${pts}" fill="none" stroke="#2e7d32" stroke-width="2.5"/>${labels}</svg></div></div>
       ${face ? "" : '<div class="card w8"><h2>Evening export plan</h2><div id="earn"><div class="muted">Loading…</div></div></div>'}
       ${face ? "" : `<div class="card wide"><h2>Autopilot <span class="pill" style="--pc:${ap.mode === "auto" ? C.shoulder : ap.mode === "shadow" ? C.off_peak : "#8a8279"}">${esc(ap.mode)}</span>
         <span class="seg"><button id="ap-topup">Plan top-up</button><button id="ap-export">Plan export</button></span></h2>
@@ -1724,12 +1705,6 @@ class HearthStudio extends HTMLElement {
           ${x.outcome ? `<br><span class="muted">${esc(x.outcome)}</span>` : ""}</span>
           <span class="muted">${esc(x.source)} · ${esc(x.result)} · ${(x.time || "").slice(5, 16).replace("T", " ")}</span></div>`).join("")
           : `<div class="muted">No decisions yet. Autopilot plans at the start of the shoulder window and the evening feed-in window.</div>`}</div>`}
-      <div class="card w4"><h2>Next change</h2>
-        <div class="big">${esc(e.next_period.replace("_", " "))}</div>
-        <div class="muted">at ${new Date(e.next_change).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" })}</div>
-        <div class="row"><span>Business day</span><b>${e.business_day ? "yes" : "no (no peak)"}</b></div>
-        <div class="row"><span>High season</span><b>${e.high_season ? "yes" : "no"}</b></div></div>
-      ${this._rateCard()}
     </section>`;
   }
 
@@ -2819,5 +2794,21 @@ a.lnk{color:var(--o-deep);font-weight:600;text-decoration:none;display:inline-fl
 .hchip.warn{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 40%,transparent)}.hchip.bad{color:#fff;background:var(--bad);border-color:var(--bad)}.hchip.ok{color:var(--good)}
 .row.warn b{color:var(--warn)}
 .lrow{display:grid;grid-template-columns:minmax(80px,1fr) 2fr 64px;gap:8px;align-items:center;padding:5px 0;font-size:13px}.lrow i{display:block;height:8px;border-radius:4px;background:var(--o)}.lrow b{text-align:right}
+/* ---- spacing pass: roomier cards, rows and stat tiles ---- */
+.grid{gap:20px}
+.card{padding:24px}
+h2{margin:0 0 16px}
+.chead{margin-bottom:16px;gap:14px}
+.stats{gap:14px}.stat{padding:16px 18px;gap:4px}
+.row{padding:12px 0;gap:14px}
+.hbar{margin:12px 0}
+.sep{margin:22px 0}
+.legend,.lg{gap:14px}.lg{margin-top:12px}
+.mtiles,.mbtns{gap:16px}.estore{gap:20px}.ctl2{gap:18px 36px}
+.tgrid{gap:8px 32px}.ditem{padding:12px 0}
+.subnav{margin-bottom:24px}
+details.more>summary{padding:20px 24px}details.more .inner{padding:0 24px 24px;gap:20px}
+.seg{margin-left:6px}
+@media (max-width:720px){.grid{gap:14px}.card{padding:18px}details.more>summary{padding:16px 18px}details.more .inner{padding:0 18px 18px;gap:14px}.subnav{margin-bottom:18px}}
 `;
 if (!customElements.get("hearth-studio")) customElements.define("hearth-studio", HearthStudio); // a second load of this module must not throw

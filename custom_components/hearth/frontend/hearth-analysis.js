@@ -318,30 +318,30 @@
       const body = this.err ? `<p class="empty">${esc(this.err)}</p>` : !this.data ? `<p class="empty">Loading…</p>` : this[this.state.view]();
       this.shadowRoot.innerHTML = `<style>
         :host{display:block;--bg:${emb ? "var(--surface,#1c1c1f)" : "var(--ha-card-background,var(--card-background-color,#1c1c1f))"};--fg:var(--ink,var(--primary-text-color,#f4f4f5));--mut:var(--muted,var(--secondary-text-color,#a1a1aa));--line:var(--line,rgba(127,127,127,.2));--acc:#3B82F6;color:var(--fg);font:14px/1.4 var(--font,system-ui,-apple-system,sans-serif)}
-        .wrap{max-width:960px;margin:0 auto;${emb ? "" : "background:var(--bg);border-radius:16px;padding:16px;"}}
+        .wrap{max-width:960px;margin:0 auto;${emb ? "" : "background:var(--bg);border-radius:16px;padding:20px;"}}
         button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
-        .tabs,.pills{display:flex;gap:4px;background:rgba(127,127,127,.14);border-radius:999px;padding:4px;margin:0 0 12px}
-        .tabs button,.pills button{flex:1;padding:7px 4px;border-radius:999px;color:var(--mut)}
+        .tabs,.pills{display:flex;gap:4px;background:rgba(127,127,127,.14);border-radius:999px;padding:4px;margin:0 0 20px}
+        .tabs button,.pills button{flex:1;padding:9px 6px;border-radius:999px;color:var(--mut)}
         .tabs button.on,.pills button.on{background:rgba(127,127,127,.28);color:var(--fg);font-weight:600}
-        .datebar{display:flex;justify-content:space-between;align-items:center;margin:4px 0 12px}.datebar button{font-size:20px;padding:2px 10px}.datebar button[disabled]{opacity:.3}
-        .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;margin-bottom:12px}
-        .tile{background:rgba(127,127,127,.1);border-radius:14px;padding:14px;margin-bottom:12px}.grid2 .tile{margin:0}
+        .datebar{display:flex;justify-content:space-between;align-items:center;margin:8px 0 18px}.datebar button{font-size:20px;padding:2px 10px}.datebar button[disabled]{opacity:.3}
+        .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px;margin-bottom:16px}
+        .tile{background:rgba(127,127,127,.1);border-radius:16px;padding:18px;margin-bottom:16px}.grid2 .tile{margin:0}
         .t-head{display:flex;justify-content:space-between;gap:8px;color:var(--mut);align-items:center}.t-head span{font-size:12px;display:flex;gap:6px;align-items:center}
         .big{font-size:22px;font-weight:700;margin:4px 0}.big small{font-size:14px;font-weight:500;color:var(--mut)}.sub,.note{color:var(--mut);font-size:12px}
         i{display:inline-block;width:10px;height:10px;border-radius:3px}
         .chart{width:100%;height:auto;display:block;max-width:100%}.grid{stroke:var(--line);stroke-dasharray:3 4}.zero{stroke:var(--mut);stroke-width:1}.ax{fill:var(--mut);font-size:14px}
         .sk-l{fill:#fff;font-size:14px}.sk-v{fill:#fff;font-size:17px;font-weight:700}
-        h3{font-size:15px;margin:16px 0 8px}
-        .legend{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.leg{border:1px solid var(--line);border-radius:8px;padding:4px 10px;display:flex;gap:6px;align-items:center}.leg.off{opacity:.35}
-        .strip{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:12px}.day{display:flex;flex-direction:column;align-items:center;padding:6px 0;border-radius:12px}.day.on{background:rgba(127,127,127,.22)}.day span{color:var(--mut);font-size:12px}.day b{font-size:18px}.day em{font-style:normal;font-size:12px;font-weight:600}.day[disabled]{opacity:.4}
-        .sum{display:flex;align-items:center;gap:6px;overflow-x:auto;margin-bottom:8px}.sum>div{flex:1;min-width:110px;border-radius:12px;padding:10px;font-size:12px;color:#e4e4e7}.sum b{display:block;font-size:20px;color:#fff}
+        h3{font-size:15px;margin:26px 0 12px}
+        .legend{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}.leg{border:1px solid var(--line);border-radius:8px;padding:4px 10px;display:flex;gap:6px;align-items:center}.leg.off{opacity:.35}
+        .strip{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:18px}.day{display:flex;flex-direction:column;align-items:center;padding:6px 0;border-radius:12px}.day.on{background:rgba(127,127,127,.22)}.day span{color:var(--mut);font-size:12px}.day b{font-size:18px}.day em{font-style:normal;font-size:12px;font-weight:600}.day[disabled]{opacity:.4}
+        .sum{display:flex;align-items:center;gap:6px;overflow-x:auto;margin-bottom:14px;gap:10px}.sum>div{flex:1;min-width:110px;border-radius:14px;padding:14px;font-size:12px;color:#e4e4e7}.sum b{display:block;font-size:20px;color:#fff}
         .c1{background:#41325f}.c2{background:#134e4a}.c3{background:#1e3a8a}.sum>span{color:var(--mut)}
-        .rows>div{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}.rows b{margin-left:auto}
-        .impact{display:flex;justify-content:space-around;text-align:center;margin-top:6px}.impact b{display:block;font-size:20px}.impact span{font-size:11px;color:var(--mut)}
+        .rows>div{display:flex;align-items:center;gap:10px;padding:13px 0;border-bottom:1px solid var(--line)}.rows b{margin-left:auto}
+        .impact{display:flex;justify-content:space-around;text-align:center;margin-top:12px}.impact b{display:block;font-size:20px}.impact span{font-size:11px;color:var(--mut)}
         .badge{background:#16a34a;color:#fff;border-radius:6px;padding:2px 8px;font-size:12px}
         .soc{display:flex;justify-content:space-between;align-items:center;margin-top:8px}.soc b{font-size:40px;color:${C.soc}}.soc small{font-size:18px}
         .segs{display:flex;gap:3px;margin-top:8px}.segs i{flex:1;height:22px;border-radius:3px;background:rgba(127,127,127,.3)}.segs i.on{background:${C.soc}}
-        .sched{border-left:4px solid;background:rgba(127,127,127,.1);border-radius:10px;padding:10px 12px;margin-bottom:8px;display:grid}.sched span{text-transform:capitalize}.sched small{color:var(--mut)}
+        .sched{border-left:4px solid;background:rgba(127,127,127,.1);border-radius:12px;padding:12px 14px;margin-bottom:12px;display:grid;gap:2px}.sched span{text-transform:capitalize}.sched small{color:var(--mut)}
         .empty{color:var(--mut);text-align:center;padding:20px 0}
       </style><div class="wrap">${tabs}${body}</div>`;
       this.shadowRoot.querySelectorAll("[data-view]").forEach(b => b.onclick = () => { this.state.view = b.dataset.view; this.data = null; this.render(); this.load(); });

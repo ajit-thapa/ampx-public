@@ -531,11 +531,11 @@ button.tile:active,.tile:has(> .room-hit:active){transform:scale(.982)}
 .pl-pill,.pl-lg{font:inherit;font-size:12.5px;border-radius:99px;border:1px solid color-mix(in srgb,var(--muted) 30%,transparent);background:transparent;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;gap:6px}.pl-pill{padding:6px 13px}.pl-lg{padding:4px 10px;font-size:11px;letter-spacing:.05em;text-transform:uppercase}.pl-lg i{width:12px;height:3px;border-radius:2px}.pl-pill[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}.pl-lg[aria-pressed=false]{opacity:.4;text-decoration:line-through}.pl-pill:focus-visible,.pl-lg:focus-visible,.pl-svg:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .pl-svg{width:100%;height:auto;max-width:390px;display:block;margin:0 auto;touch-action:none;cursor:grab;user-select:none}.pl-svg.wide{max-width:none}#pl[data-mode=clock] .pl-sky,#pl[data-mode=sky] .pl-clk{display:none}
 .pl-tk{stroke:var(--symbol);opacity:.55}#plan-ring .pl-tk[data-t=cheap]{stroke:var(--t-cheap);opacity:.95}#plan-ring .pl-tk[data-t=mid]{stroke:var(--t-mid);opacity:.95}#plan-ring .pl-tk[data-t=dear]{stroke:var(--t-dear);opacity:.95}.pl-tk[data-s=topup]{stroke:#3C78D8;opacity:1}.pl-tk[data-s=export]{stroke:#E8602C;opacity:1}.pl-bar{fill:var(--symbol);opacity:.5}.pl-bar[data-s=topup]{fill:#3C78D8;opacity:1}.pl-bar[data-s=export]{fill:#E8602C;opacity:1}
-#pl[data-hide~=topup] [data-s=topup]:is(.pl-arc,.pl-pill-bar),#pl[data-hide~=export] [data-s=export]:is(.pl-arc,.pl-pill-bar),#pl[data-hide~=cheap] [data-s=cheap].pl-arc,#pl[data-hide~=sun] [data-s=sun].pl-arc{display:none}
+#pl[data-hide~=topup] [data-s=topup]:is(.pl-arc,.pl-pill-bar),#pl[data-hide~=export] [data-s=export]:is(.pl-arc,.pl-pill-bar),#pl[data-hide~=cheap] [data-s=cheap].pl-arc,#pl[data-hide~=sun] [data-s=sun].pl-arc,#pl[data-hide~=soc] [data-s=soc].pl-arc{display:none}
 #pl[data-hide~=topup] .pl-tk[data-s=topup],#pl[data-hide~=export] .pl-tk[data-s=export]{stroke:var(--symbol);opacity:.55}#pl[data-hide~=topup] .pl-bar[data-s=topup],#pl[data-hide~=export] .pl-bar[data-s=export]{fill:var(--symbol);opacity:.5}
 .pl-sunb{stroke:color-mix(in srgb,var(--sun-neon) 78%,transparent);filter:drop-shadow(0 0 4px color-mix(in srgb,var(--sun-neon) 70%,transparent))}:host{--sun-neon:#E9A800}.hearth[data-theme=dark]{--sun-neon:#FFDD44}.pl-hr{fill:var(--muted);font-size:13.5px;letter-spacing:.06em}.pl-hl{stroke:var(--ink)}.pl-hc{fill:var(--high);stroke:var(--ink)}.pl-hd{fill:var(--ink)}.pl-mid{fill:var(--low);opacity:.7}.pl-lab{fill:var(--muted);font-size:11.5px;font-weight:600;letter-spacing:.16em}.pl-time{fill:var(--ink);font-size:38px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.pl-rate{fill:var(--muted);font-size:12.5px;font-weight:500;letter-spacing:.08em}.pl-st{fill:var(--ink);font-size:12px;font-weight:700;letter-spacing:.09em}.pl-note{fill:var(--muted);font-size:12.5px}
 .pl-area{fill:color-mix(in srgb,#3C78D8 14%,transparent)}.pl-curve{stroke:#3C78D8}.pl-skl{stroke:var(--ink)}.pl-nb{fill:var(--high);stroke:var(--ink)}.pl-xl{fill:var(--muted);font-size:10.5px;font-weight:600;letter-spacing:.08em}
-.pl-ban{background:color-mix(in srgb,var(--aqua) 12%,transparent);border-radius:16px;padding:12px 16px;font-size:14px;line-height:1.5}.pl-ban .b1{font-weight:700}.pl-sh{display:flex;justify-content:space-between;font-size:11.5px;font-weight:600;letter-spacing:.09em;color:var(--muted)}.pl-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 10px}
+.pl-chips{display:flex;flex-wrap:wrap;gap:8px}.pl-chip{display:flex;flex-direction:column;gap:1px;padding:8px 12px;border-radius:14px;background:color-mix(in srgb,var(--muted) 10%,transparent);min-width:0}.pl-chip small{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.pl-chip b{font-size:14px;font-weight:650;text-transform:capitalize}.pl-ban{background:color-mix(in srgb,var(--aqua) 12%,transparent);border-radius:16px;padding:12px 16px;font-size:14px;line-height:1.5}.pl-ban .b1{font-weight:700}.pl-sh{display:flex;justify-content:space-between;font-size:11.5px;font-weight:600;letter-spacing:.09em;color:var(--muted)}.pl-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 10px}
 .ax-plan-foot{display:flex;align-items:center;gap:12px;margin-top:10px}.ax-plan-foot .ax-plan-msg{font-size:12px;color:var(--muted)}
 .ax-setup{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.ax-setup .note-line{flex:1;margin:0;min-width:200px;max-width:none;font-size:14px;color:var(--ink)}
 .ax-ehead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.ax-eview{max-width:100%;overflow-x:auto;scrollbar-width:none}.ax-eview::-webkit-scrollbar{display:none}.ax-esub{margin:8px 0 0}.ax-eview button{font-size:13px;padding:7px 14px;white-space:nowrap;flex:none}
@@ -1721,7 +1721,7 @@ class HearthHome extends HTMLElement {
     const rmin = sorted[0], rmax = sorted[N - 1], span = Math.max(rmax - rmin, 1e-6);
     const meta = this._planMeta = {lo: rmin + span * .25, hi: rmin + span * .66, rmin, span, flat: rmax - rmin < .5};
     this._planRows = rows;
-    const COL = {topup: '#3C78D8', export: '#E8602C', cheap: '#2E9E6B', sun: '#E9A800'};
+    const COL = {topup: '#3C78D8', export: '#E8602C', cheap: '#2E9E6B', sun: '#E9A800', soc: '#7C5CE0'};
     const hrs = rows.map(r => this.planHour(Date.parse(r.t)));
     const tag = (r, i) => { const k = this.planKind(r); return k === 'topup' || k === 'export' ? k : !meta.flat && rates[i] <= meta.lo ? 'cheap' : ''; };
     const lane = test => { const out = []; rows.forEach((r, i) => { if (!test(r, i)) return; const l = out[out.length - 1]; if (l && l.e === i - 1) l.e = i; else out.push({s: i, e: i}); }); return out; };
@@ -1774,6 +1774,18 @@ class HearthHome extends HTMLElement {
     return `<circle class="pr-hit" cx="${cx}" cy="${cy}" r="156"/>${words}${ticks}${rays}${arcs}${hours}
       <g id="pr-hand" class="pr-hand" style="transform-origin:${cx}px ${cy}px"><line x1="${cx}" y1="${cy - 112}" x2="${cx}" y2="${cy - 166}" class="pl-hl" stroke-width="2" stroke-linecap="round" opacity=".7"/><circle class="pr-knob" cx="${cx}" cy="${cy - 168}" r="7.5" stroke-width="2.2"/></g>`;
   }
+  // What the plan sits on: the battery right now, what it is heading for, the sun, and when the rate changes next.
+  planLive(d) {
+    const e = d.energy || {}, b = d.battery || {}, o = d.outlook || {}, chip = (k, v) => `<span class="pl-chip"><small>${T(k)}</small><b>${escapeHTML(v)}</b></span>`;
+    const kw = Number(b.kw) || 0, soc = b.soc ?? e.battery_soc;
+    const flow = kw > .3 ? `${T('charging')} ${kw.toFixed(1)} kW` : kw < -.3 ? `${T('draining')} ${(-kw).toFixed(1)} kW` : T('idle');
+    const chips = [];
+    if (soc != null) chips.push(chip(b.name || 'Battery', `${Math.round(soc)}% · ${flow}`));
+    if (o.at_ready != null && o.ready) chips.push(chip(`${T('By')} ${this.time(Date.parse(o.ready))}`, `${Math.round(o.at_ready)}%`));
+    if (e.pv_today != null) chips.push(chip('Solar today', `${Math.round(e.pv_today)} kWh`));
+    if (e.next_period && e.next_change) chips.push(chip('Next rate', `${String(e.next_period).replace('_', ' ')} ${this.time(Date.parse(e.next_change))}`));
+    return chips.length ? `<div class="pl-chips">${chips.join('')}</div>` : '';
+  }
   hearthPlan(d) {
     const pl = d.plan || {};
     if (!this.shown('plan','Timeline')) return '';
@@ -1788,6 +1800,9 @@ class HearthHome extends HTMLElement {
         ? `<path class="pl-arc pl-sunb" data-s="sun" d="${arc(h, len, rad)}" fill="none" stroke-width="14" stroke-linecap="round"/><path class="pl-arc" data-s="sun" d="${arc(h, len, rad)}" fill="none" stroke="var(--sun-neon)" stroke-width="2" stroke-dasharray="1.5 5.5" stroke-linecap="round"/>`
         : `<path class="pl-arc" data-s="${k}" d="${arc(h, len, rad)}" fill="none" stroke="${COL[k]}" stroke-width="7.5" stroke-linecap="round"/>`;
     }).join('')).join('');
+    // the battery the plan expects, drawn as a thin ring inside the rate lanes: further out is fuller
+    const socPath = rows.map((r, i) => { const [x, y] = pt(hrs[i], 99 + Math.max(0, Math.min(100, +r.soc || 0)) * .12); return `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`; }).join('');
+    const socRing = `<path class="pl-arc" data-s="soc" d="${socPath}" fill="none" stroke="${COL.soc}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>`;
     const slotAt = new Map(rows.map((r, i) => [Math.round(hrs[i] * 2) % 48, i]));
     let ticks = '';
     for (let i = 0; i < 96; i++) {
@@ -1809,7 +1824,7 @@ class HearthHome extends HTMLElement {
     const bands = lanes.map(([k,, test], n) => lane(test).map(g => `<rect class="pl-arc" data-s="${k}" x="${(10 + g.s / N * 360).toFixed(1)}" y="${156 + n * 7}" width="${((g.e - g.s + 1) / N * 360).toFixed(1)}" height="4" rx="2" fill="${COL[k]}"/>`).join('')).join('');
     const sky = [0, 12, 24, 36].filter(i => i < N).map(i => `<text class="pl-xl" x="${sx(i).toFixed(1)}" y="194">${this.time(Date.parse(rows[i].t))}</text>`).join('')
       + `<text class="pl-xl" x="10" y="${(sy(rmax) - 6).toFixed(1)}">${rmax.toFixed(0)}c</text>` + (meta.flat ? '' : `<text class="pl-xl" x="10" y="${(sy(rmin) + 14).toFixed(1)}">${rmin.toFixed(0)}c</text>`);
-    const lg = [['topup', 'Top-up'], ['export', 'Export'], ['cheap', 'Cheap rate'], ['sun', 'Sun forecast']].map(([k, n]) =>
+    const lg = [['topup', 'Top-up'], ['export', 'Export'], ['cheap', 'Cheap rate'], ['sun', 'Sun forecast'], ['soc', 'Battery']].map(([k, n]) =>
       `<button type="button" class="pl-lg" data-plan="s:${k}" aria-pressed="${!ui.hide[k]}"><i style="background:${COL[k]}"></i>${T(n)}</button>`).join('');
     const hide = Object.keys(ui.hide).filter(k => ui.hide[k]).join(' ');
     const playing = !!this._planRaf;
@@ -1818,7 +1833,7 @@ class HearthHome extends HTMLElement {
         <div class="pl-pills"><button type="button" class="pl-pill" data-plan="sky" aria-pressed="${ui.mode === 'sky'}">${T('Skyline')}</button><button type="button" class="pl-pill" data-plan="clock" aria-pressed="${ui.mode === 'clock'}">${T('Clock')}</button>
         <button type="button" class="pl-pill" data-plan="play" aria-pressed="${playing}" id="pl-play">${playing ? '❚❚ ' + T('Pause') : '▶ ' + T('Play the day')}</button><button type="button" class="pl-pill" data-plan="now">${T('Now')}</button></div></div>
       <svg class="pl-svg pl-clk" viewBox="0 0 420 428" role="slider" tabindex="0" aria-label="${T('Plan clock: drag or use arrow keys to move through the next 24 hours')}" data-plan-scrub="clock">
-        <g>${ticks}</g>${arcs}<g>${hours}</g>
+        <g>${ticks}</g>${arcs}${socRing}<g>${hours}</g>
         <g id="pl-hand" style="transform-origin:${cx}px ${cy}px"><line x1="${cx}" y1="${cy - 134}" x2="${cx}" y2="${cy - 179}" class="pl-hl" stroke-width="2.4" stroke-linecap="round"/><circle cx="${cx}" cy="${cy - 179}" r="10.5" class="pl-hc" stroke-width="2.6"/><circle cx="${cx}" cy="${cy - 179}" r="3.6" class="pl-hd"/></g>
         <circle cx="${cx}" cy="${cy}" r="96" class="pl-mid"/>
         <text class="pl-lab" id="pl-lab" x="${cx}" y="${cy - 40}" text-anchor="middle">${T('NOW')}</text>
@@ -1830,6 +1845,7 @@ class HearthHome extends HTMLElement {
       <svg class="pl-svg pl-sky wide" viewBox="0 0 380 196" role="slider" tabindex="0" aria-label="${T('Plan skyline: drag or use arrow keys to move through the next 24 hours')}" data-plan-scrub="sky">
         <path d="M10,150 L${line} L370,150Z" class="pl-area"/><path d="M${line}" class="pl-curve" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>${bands}
         ${sky}<line id="pl-sknow" x1="0" y1="14" x2="0" y2="152" class="pl-skl" stroke-width="1.8" stroke-dasharray="3 3"/></svg>
+      ${this.planLive(d)}
       <div class="pl-ban" aria-live="polite"><div class="b1" id="pl-b1"></div><div id="pl-b2"></div><div id="pl-b3"></div></div>
       <div class="pl-sh"><span>${T('WHOLE PLAN · RATE')}</span><span id="pl-now"></span></div>
       <svg class="pl-svg wide pl-strip" viewBox="0 0 416 118" role="slider" tabindex="0" aria-label="${T('Rate strip: drag or use arrow keys to move through the next 24 hours')}" data-plan-scrub="strip">${pills}${bars}
