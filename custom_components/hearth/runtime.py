@@ -99,6 +99,7 @@ from .improve_feature import Improve
 from .journal import Journal
 from .learning import Learning
 from .memory import MemoryBook
+from .money_feature import Money
 from .motion_lights import MotionLights
 from .powerguard_feature import PowerGuard
 from .price_rules_feature import PriceRules
@@ -179,6 +180,7 @@ class Hearth:
         self.security = Security(self)
         self.visitors = Visitors(self)
         self.household = Household(self)
+        self.money = Money(self)
         self.briefing = Briefing(self)
         self.backup = Backup(self)
         self.autopilot = Autopilot(self)
@@ -201,7 +203,7 @@ class Hearth:
         return (
             self.timeline, self.journal, self.routines, self.learning, self.motion_lights,
             self.heating, self.security, self.visitors, self.briefing, self.backup, self.autopilot,
-            self.sealion7, self.household, self.solar, self.consumption, self.readiness, self.price_rules,
+            self.sealion7, self.household, self.money, self.solar, self.consumption, self.readiness, self.price_rules,
             self.powerguard, self.history, self.care, self.charge_outlook, self.cloud, self.evidence,
             self.sports, self.repair, self.rates, self.database, self.appwrite, self.appwrite_log, self.improve,
         )

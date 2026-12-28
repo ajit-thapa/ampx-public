@@ -1,5 +1,14 @@
 # Hearth — changelog
 
+## 0.112.0
+
+- New: Wall screen (open Hearth with ?ambient): photos from a Home Assistant media folder take turns with the live flow, a minute each, and rest during the night dim hours.
+- New: Wall screen PIN (4 to 8 digits, Settings > Ambient screen). A child lock for the shared screen only; phones and computers just wake.
+- New: Ambient screen shows the price now, home battery, next event and bills due today or tomorrow (by name, no amounts). Each can be hidden.
+- New: Bills coming up on Energy > Today. Found in any Home Assistant calendar or dated to-do item, with totals for 7 and 30 days.
+- New: Phone reminder at 18:45 the evening before a bill is due.
+- Fix: The live flow no longer runs off the bottom of the ambient screen on small tablets.
+
 ## 0.111.6
 
 - Change: Phone notifications now start with an emoji for their topic: ⚡ energy, 🩺 health, 🤖 autopilot, 🔋 battery, 🚗 EV, 🗓️ routines, 💡 suggestions, 🗑️ bins, 🧺 appliances, 🏠 other.

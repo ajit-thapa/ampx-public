@@ -899,6 +899,7 @@ button.tile:active,.tile:has(> .room-hit:active){transform:scale(.982)}
 `;
 
 const glyphs = {
+  price:'M12 4v16 M16 7.5c-1-1.2-2.4-1.7-4-1.7-2.2 0-3.8 1.1-3.8 2.9 0 4 8 2.3 8 6.4 0 1.9-1.8 3-4.2 3-1.8 0-3.4-.6-4.4-2',
   batt:'M4 8h13a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z M21 11v2 M6.5 11v2 M10 11v2 M13.5 11v2',
   wifi:'M2 9a15 15 0 0 1 20 0 M5 12.5a10.5 10.5 0 0 1 14 0 M8.5 16a5.5 5.5 0 0 1 7 0 M12 19.5h.01',
   calendar:'M4 6h16v14H4z M4 10h16 M8 3v5 M16 3v5', check:'M4 7h2 M4 12h2 M4 17h2 M9 7h11 M9 12h11 M9 17h7',
@@ -1296,8 +1297,8 @@ class HearthHome extends HTMLElement {
     return {
       hoenx:{title:'Home energy',fields:[e('pv_forecast','PV forecast today','sensor','solar.today',fc),e('pv_today','PV produced today','sensor','day.pv',pvDay),e('ess_soc','Home battery SoC','sensor','battery.soc',bsoc),e('ev_soc','EV SoC','sensor','ev.soc',evsoc),e('used_today','House used today','sensor','day.load',load),t('title','Tile name',null,'')],
         rows:['PV forecast','Produced','Battery','EV','Used','Cost']},
-      display:{title:'Ambient screen',fields:[n('idle_min','Start after idle (0 = only by hand)',10,'min'),n('dim_from','Night dim from',22,'h'),n('dim_to','Night dim until',6,'h'),n('dim_level','Night brightness',30,'%')],
-        rows:['Flow','Bins','Car','Weather']},
+      display:{title:'Ambient screen',fields:[n('idle_min','Start after idle (0 = only by hand)',10,'min'),n('dim_from','Night dim from',22,'h'),n('dim_to','Night dim until',6,'h'),n('dim_level','Night brightness',30,'%'),t('photos','Photo folder (Home Assistant media, empty = My media/photos)',null,''),t('pin','Wall screen PIN, 4 to 8 digits (empty = no lock)',null,'')],
+        rows:['Flow','Photos','Price','Battery','Car','Next event','Bills due','Bins','Weather']},
       weather:{title:'Weather',fields:[e('weather','Weather entity','weather','weather',{})],rows:['High / low','Rain next 12h','UV · wind','Moon']},
       today:{title:'Solar · today',fields:[e('used','House used today','sensor','day.load',load),e('pv','PV produced today','sensor','day.pv',pvDay),e('fc','PV forecast today','sensor','solar.today',fc),
         e('chg','Battery charged today','sensor','day.charge',{dc:'energy',unit:KWH,re:/batt.*charg(?!.*dis)/i,also:TODAY}),e('dis','Battery discharged today','sensor','day.discharge',{dc:'energy',unit:KWH,re:/batt.*discharg/i,also:TODAY}),
@@ -1331,7 +1332,7 @@ class HearthHome extends HTMLElement {
       alerts:{title:'Energy alerts',fields:[n('soc_low','Alert when any SoC is below',30,'%'),
         n('import_kw','Grid import outside the cheap window above',0.3,'kW'),n('export_kw','Feed-in outside the cheap window above',0.3,'kW'),
         n('export_ok_c','Feed-in is fine at or above',20,'c/kWh'),n('big_kw','Big load (house, excl. EV) above',2,'kW'),n('push','Phone push for warnings (1 on, 0 off)',1,''),n('offer_ev','Ask on the phone to schedule EV charging (1/0)',1,''),n('live_push','Live charging notification (1/0)',1,'')],rows:['Home battery low','EV low','Grid import','Cheap feed-in','Big loads','Bill over budget','Battery full outlook','Device batteries'],rowsLabel:'Alert on'},
-      plan:{title:'Plan, bill & history',fields:[],rows:['Timeline','Bill','Forecast','History']},
+      plan:{title:'Plan, bill & history',fields:[],rows:['Timeline','Bill','Bills due','Forecast','History']},
       bins:{title:'Bins',fields:[],rows:['Waste note']},
       vibe:{title:'Orb vibe',fields:[e('ess','Home battery SoC','sensor','battery.soc',bsoc),e('ev','EV SoC','sensor','ev.soc',evsoc),e('forecast','PV forecast today','sensor','solar.today',fc),e('produced','PV produced today','sensor','day.pv',pvDay),
         e('download','Internet download','sensor',null,{re:/(speedtest|internet|wan).*down/i}),e('ping','Internet ping','sensor',null,{re:/(speedtest|internet|wan).*ping/i}),
@@ -1472,7 +1473,8 @@ class HearthHome extends HTMLElement {
     // red-dot flag: an entity field that IS set but points at a missing/unavailable entity (broken), not merely blank
     const badCount = g => g.fields.filter(f => f.type === 'entity').filter(f => { const v = String(gval(g,f.key) || '').trim(); if (!v) return false; const st = S()[v]; return !st || ['unknown','unavailable'].includes(st.state); }).length;
     const exportSettings = () => {
-      const data = {hearth: this.hearth()?.version || 'unknown', exported: new Date().toISOString(), options: this.hearth()?.options || {}, ui: this.uiPrefs || {}};
+      const data = {hearth: this.hearth()?.version || 'unknown', exported: new Date().toISOString(), options: this.hearth()?.options || {}, ui: JSON.parse(JSON.stringify(this.uiPrefs || {}))};
+      if (data.ui.display) delete data.ui.display.pin;
       const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'hearth-settings.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     };
@@ -2157,6 +2159,16 @@ class HearthHome extends HTMLElement {
       <div class="cv-card cv-kpi" style="--c:var(--ink);padding-bottom:12px"><span>On track for</span><b>${$(run)}</b><small>${isFinite(proj) ? `retailer says ${$(proj)} for the bill` : 'at this month’s pace'}</small></div>
       <div class="cv-card cv-kpi" style="--c:${delta > 0 ? '#E26D5A' : '#1FA67A'};padding-bottom:12px"><span>vs last month</span><b>${delta > 0 ? '+' : '−'}${$(Math.abs(delta))}</b><small>last month ${$(last)}</small></div></div>`;
     return this.block('Bill','power',body);
+  }
+  /* Bills found in the calendars and to-do lists of this Home Assistant. */
+  hearthMoney(d) {
+    const m = d.money; if (!m || !this.shown('plan','Bills due')) return '';
+    if (!m.bills.length) return this.block('Bills coming up','calendar',`<p class="empty">${T('None found in the next 35 days. Add a bill to any Home Assistant calendar once, repeating, such as "Water bill $210", and it shows here.')}</p>`);
+    const $ = v => `$${v.toLocaleString('en-AU',{minimumFractionDigits:v % 1 ? 2 : 0,maximumFractionDigits:2})}`;
+    const kpi = (label, t, c) => `<div class="cv-card cv-kpi" style="--c:${c};padding-bottom:12px"><span>${T(label)}</span><b>${t.count > t.no_amount || !t.count ? $(t.total) : '—'}</b><small>${T(t.count === 1 ? '{n} bill' : '{n} bills',{n:t.count})}${t.no_amount ? ` · ${T('{n} without an amount',{n:t.no_amount})}` : ''}</small></div>`;
+    const when = b => b.days === 0 ? T('Today') : b.days === 1 ? T('Tomorrow') : this.binDate(b.date,{weekday:'short',day:'numeric',month:'short'});
+    return this.block('Bills coming up','calendar',`<div class="cv"><div class="cv-kpis" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">${kpi('Next 7 days',m.week,'#E9A23B')}${kpi('Next 30 days',m.month,'#3C78D8')}</div>
+      <div class="cv-card"><div class="device-rows">${m.bills.slice(0,8).map(b => `<div><span>${escapeHTML(when(b))} · ${escapeHTML(b.name)}</span><b>${b.amount == null ? '—' : $(b.amount)}</b></div>`).join('')}</div></div></div>`);
   }
   /* Solar forecast vs actual: how close the provider is, and the correction Hearth applies. */
   hearthForecast(d) {
@@ -2880,7 +2892,7 @@ class HearthHome extends HTMLElement {
     const moreBlock = more ? `<details class="ax-more"><summary>${T('Forecast & history')}</summary>${more}</details>` : '';
     // Order: anything that needs you, then today (solar, plan, bill), then the detail, folded.
     const fold = (title, body) => body ? `<details class="ax-more"><summary>${T(title)}</summary>${body}</details>` : '';
-    return this.setupCard() + this.overrideNotice() + this.block('Solar','sun',today + this.hearthSolar(d)) + this.hearthBill(d)
+    return this.setupCard() + this.overrideNotice() + this.block('Solar','sun',today + this.hearthSolar(d)) + this.hearthBill(d) + this.hearthMoney(d)
       + moreBlock + fold('Price rules and grid guard', this.hearthPriceRules() + this.hearthGuard()) + fold('What Hearth has learned', this.hearthNeeds() + this.hearthReadiness());
   }
   /* Price / battery / EV cards sit next to the energy flow (flow card side panel is turned off). */
@@ -3126,19 +3138,24 @@ class HearthHome extends HTMLElement {
     this._idleAt = Date.now();
     this._idleReset ||= () => { this._idleAt = Date.now(); };
     for (const ev of ['pointerdown', 'keydown', 'touchstart', 'wheel']) window.addEventListener(ev, this._idleReset, {passive: true});
-    if (/[?&#]ambient\b/.test(location.href)) setTimeout(() => this.openAmbient(), 800);   // kiosk: Hearth?ambient opens it at once
+    // A wall screen is one opened at Hearth?ambient: it starts here at once, stays awake and can hold a PIN.
+    this._wall ||= /[?&#]ambient\b/.test(location.href);
+    if (this._wall) setTimeout(() => this.openAmbient(), 800);
   }
   unwatchIdle() { for (const ev of ['pointerdown', 'keydown', 'touchstart', 'wheel']) window.removeEventListener(ev, this._idleReset || (() => {})); }
   ambientCfg() {
     const c = ((this.uiPrefs || {}).display) || {}, num = (k, d) => (c[k] === undefined || c[k] === '' || !Number.isFinite(Number(c[k]))) ? d : Number(c[k]);
-    return {idle: num('idle_min', 10), from: num('dim_from', 22), to: num('dim_to', 6), level: Math.min(100, Math.max(5, num('dim_level', 30))), hide: c.hide || []};
+    return {idle: num('idle_min', 10), from: num('dim_from', 22), to: num('dim_to', 6), level: Math.min(100, Math.max(5, num('dim_level', 30))), hide: c.hide || [],
+      photos: String(c.photos || '').trim() || 'media-source://media_source/local/photos', pin: /^\d{4,8}$/.test(String(c.pin ?? '')) ? String(c.pin) : ''};
   }
   ambientNight(cfg) { const h = this.hour(); return cfg.from > cfg.to ? (h >= cfg.from || h < cfg.to) : (h >= cfg.from && h < cfg.to); }
   ambientTick() {
     this.loadUiPrefs();
     if (this._amb) { this.drawAmbient(); return; }
     const cfg = this.ambientCfg();
-    if (cfg.idle > 0 && window.innerWidth >= 700 && !document.hidden && this._hass && Date.now() - (this._idleAt || 0) > cfg.idle * 60000) this.openAmbient();
+    // a wall screen always comes back by itself, or its PIN would guard nothing after the first unlock
+    const idle = this._wall ? cfg.idle || 10 : window.innerWidth >= 700 ? cfg.idle : 0;
+    if (idle > 0 && !document.hidden && this._hass && Date.now() - (this._idleAt || 0) > idle * 60000) this.openAmbient();
   }
   openAmbient() {
     if (this._amb || !this.root) return;
@@ -3155,14 +3172,82 @@ class HearthHome extends HTMLElement {
 .ax-amb .amb-chip .bin-dot svg{width:2.4vmin;height:2.4vmin}
 .ax-amb .amb-r{display:flex;align-items:center;justify-content:center;min-width:0}
 .ax-amb .amb-r hearth-flow-card{width:100%}
-@media(max-width:900px),(max-aspect-ratio:1/1){.ax-amb{grid-template-columns:1fr;grid-template-rows:auto 1fr}.ax-amb .amb-time{font-size:min(28vw,18vh)}}
-@media(prefers-reduced-motion:reduce){.ax-amb{transition:none}}
-</style><div class="amb-l"><div class="amb-time"></div><div class="amb-date"></div><div class="amb-chips"></div></div><div class="amb-r"></div>`;
-    el.addEventListener('click', ev => { ev.stopPropagation(); this.closeAmbient(); });
+.ax-amb [hidden]{display:none!important}
+.ax-amb .amb-flow{width:min(100%,72vh)}
+.ax-amb .amb-photo{width:100%;height:100%;min-height:0;display:flex;align-items:center;justify-content:center}
+.ax-amb .amb-photo img{max-width:100%;max-height:88vh;border-radius:28px;object-fit:contain;animation:amb-in .8s ease-out both}
+@keyframes amb-in{from{opacity:0}}
+.ax-amb .amb-lock{position:absolute;inset:0;display:grid;place-items:center;background:color-mix(in srgb,var(--base) 97%,transparent);cursor:default}
+.ax-amb .amb-pad{display:grid;grid-template-columns:repeat(3,72px);gap:12px;justify-content:center;text-align:center}
+.ax-amb .amb-pad p{grid-column:1/-1;margin:0;font-size:18px}
+.ax-amb .amb-dots{grid-column:1/-1;height:24px;font-size:22px;letter-spacing:.3em}
+.ax-amb .amb-pad button{height:60px;border:0;border-radius:20px;background:var(--convex);box-shadow:var(--raised-xs);color:inherit;font:500 22px/1 inherit;font-family:inherit;cursor:pointer}
+.ax-amb .amb-pad button.word{font-size:14px}
+.ax-amb .amb-pad button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+@media(max-width:700px),(max-aspect-ratio:1/1){.ax-amb .amb-photo img{max-height:50vh}.ax-amb .amb-flow{width:min(100%,46vh)}.ax-amb{grid-template-columns:1fr;grid-template-rows:auto 1fr}.ax-amb .amb-time{font-size:min(28vw,18vh)}}
+@media(prefers-reduced-motion:reduce){.ax-amb{transition:none}.ax-amb .amb-photo img{animation:none}}
+</style><div class="amb-l"><div class="amb-time"></div><div class="amb-date"></div><div class="amb-chips"></div></div><div class="amb-r"><div class="amb-flow"></div><div class="amb-photo" hidden></div></div>`;
+    el.addEventListener('click', ev => { ev.stopPropagation(); if (this._wall && this.ambientCfg().pin) this.ambientPad(ev); else this.closeAmbient(); });
     this.root.appendChild(el);
     this._amb = el;
-    this._ambCfgSig = '';
+    this._ambCfgSig = ''; this._ambMin = null;
+    this.keepAwake();
     this.drawAmbient();
+  }
+  // Browsers only allow this on https; elsewhere the tablet's own "stay awake" setting does it.
+  keepAwake() {
+    if (!this._wall || document.hidden || !navigator.wakeLock || (this._awake && !this._awake.released)) return;
+    navigator.wakeLock.request('screen').then(l => { this._awake = l; }).catch(() => { /* low battery or not allowed */ });
+  }
+  // The PIN pad: a child lock for a shared screen, not account security.
+  ambientPad(ev) {
+    const el = this._amb; let lock = el.querySelector('.amb-lock');
+    const b = ev.target.closest?.('.amb-pad button');
+    if (!lock) {
+      lock = document.createElement('div'); lock.className = 'amb-lock';
+      lock.innerHTML = `<div class="amb-pad" role="group" aria-label="${T('Enter PIN')}"><p role="status">${T('Enter PIN')}</p><div class="amb-dots" aria-hidden="true"></div>${[1,2,3,4,5,6,7,8,9].map(n => `<button data-n="${n}">${n}</button>`).join('')}<button class="word" data-n="x">${T('Cancel')}</button><button data-n="0">0</button><button class="word" data-n="b">${T('Delete')}</button></div>`;
+      el.appendChild(lock); this._pin = ''; el.style.filter = '';
+    } else if (!b) { if (ev.target === lock) this.closePad(); }
+    else {
+      const n = b.dataset.n, pin = this.ambientCfg().pin, say = lock.querySelector('p');
+      if (n === 'x') { this.closePad(); return; }
+      if (Date.now() < (this._pinWait || 0)) { say.textContent = T('Too many tries. Wait 30 seconds.'); return; }
+      this._pin = n === 'b' ? this._pin.slice(0, -1) : this._pin + n;
+      say.textContent = T('Enter PIN');
+      if (this._pin.length >= pin.length) {
+        if (this._pin === pin) { this._pinBad = 0; this.closeAmbient(); return; }
+        this._pin = ''; this._pinBad = (this._pinBad || 0) + 1;
+        if (this._pinBad % 5 === 0) this._pinWait = Date.now() + 30000;
+        say.textContent = T('Wrong PIN. Try again.');
+      }
+      lock.querySelector('.amb-dots').textContent = '•'.repeat(this._pin.length);
+    }
+    this._padAt = Date.now();
+  }
+  closePad() { this._pin = ''; this._amb?.querySelector('.amb-lock')?.remove(); this.drawAmbient(); }
+  // Pictures from a Home Assistant media folder and the folders in it, shuffled; read again every hour.
+  loadPhotos(cfg) {
+    const age = Date.now() - (this._phAt || 0), same = this._phDir === cfg.photos;
+    if (this._phBusy || !this._hass || (same && age < ((this._photos || []).length ? 3600000 : 600000))) return;
+    this._phBusy = true; this._phDir = cfg.photos; if (!same) this._photos = [];
+    const list = id => this._hass.callWS({type: 'media_source/browse_media', media_content_id: id}).then(r => r?.children || []);
+    const pics = kids => kids.filter(k => k.media_class === 'image' || String(k.media_content_type).startsWith('image/')).map(k => k.media_content_id);
+    list(cfg.photos).then(async kids => {
+      const more = await Promise.all(kids.filter(k => k.can_expand).slice(0, 12).map(k => list(k.media_content_id).then(pics).catch(() => [])));
+      const all = [...pics(kids), ...more.flat()];
+      for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; }
+      this._photos = all; this._phI = 0;
+    }).catch(() => { /* no such folder: no photos */ }).finally(() => { this._phAt = Date.now(); this._phBusy = false; });
+  }
+  async nextPhoto(box) {
+    const ids = this._photos || []; if (!ids.length) return;
+    const id = ids[(this._phI = ((this._phI || 0) + 1) % ids.length)];
+    try {
+      const r = await this._hass.callWS({type: 'media_source/resolve_media', media_content_id: id});
+      const img = new Image(); img.alt = '';
+      img.onload = () => box.replaceChildren(img);
+      img.src = r.url;
+    } catch (e) { /* removed since the list was read: the next minute shows another */ }
   }
   closeAmbient() {
     if (!this._amb) return;
@@ -3171,17 +3256,38 @@ class HearthHome extends HTMLElement {
   drawAmbient() {
     const el = this._amb; if (!el) return;
     const cfg = this.ambientCfg(), now = new Date(), tz = this._hass?.config?.time_zone;
-    el.style.filter = this.ambientNight(cfg) ? `brightness(${cfg.level}%)` : '';
+    if (el.querySelector('.amb-lock') && Date.now() - (this._padAt || 0) > 30000) { this._pin = ''; el.querySelector('.amb-lock').remove(); }
+    this.keepAwake();
+    const night = this.ambientNight(cfg), d = this.hearth();
+    el.style.filter = night && !el.querySelector('.amb-lock') ? `brightness(${cfg.level}%)` : '';
     el.querySelector('.amb-time').textContent = new Intl.DateTimeFormat(loc(), {hour: '2-digit', minute: '2-digit', hour12: false, timeZone: tz}).format(now);
     el.querySelector('.amb-date').textContent = new Intl.DateTimeFormat(loc(), {weekday: 'long', day: 'numeric', month: 'long', timeZone: tz}).format(now);
     const chips = [], on = r => !cfg.hide.includes(r);
     if (on('Weather')) { const w = this.weatherRow(); if (w) chips.push(`${icon('weather')}${escapeHTML(this.stateText(w))}`); }
+    const rate = d?.energy?.import_rate;
+    if (on('Price') && rate != null) chips.push(`${icon('price')}${escapeHTML(`${Number(rate.toFixed(1))}c/kWh`)}`);
+    const bat = d?.battery || {}, soc = bat.soc ?? d?.energy?.battery_soc, kw = Number(bat.kw) || 0;
+    if (on('Battery') && soc != null) chips.push(`${icon('batt')}${escapeHTML(`${bat.name || T('Battery')} ${Math.round(soc)}%${kw > .3 ? ` · ${T('charging')}` : kw < -.3 ? ` · ${T('in use')}` : ''}`)}`);
     if (on('Bins')) { const b = this.tabVisible('bins') ? this.binCollections()[0] : null; if (b && b.n <= 2) chips.push(`${this.binDots(b.bins)}${T(b.n === 0 ? 'Today' : b.n === 1 ? 'Tomorrow' : 'In 2 days')} · ${escapeHTML(this.binWhat(b.bins))}`); }
     if (on('Car')) { const id = this.profileAt('ev.soc'), st = id && this._hass?.states?.[id]; if (st && Number.isFinite(Number(st.state))) chips.push(`${icon('bolt')}${escapeHTML(String(this.hearth()?.profile?.names?.ev || 'Car'))} ${Math.round(Number(st.state))}%`); }
+    const day = n => T(n === 0 ? 'Today' : 'Tomorrow');
+    if (on('Next event')) {
+      const ev = this.hearthAgenda().events[0], n = ev ? this.dayDiff(this.dayKey(Date.parse(ev.allDay ? `${ev.start}T12:00` : ev.start))) : 9;
+      if (ev && n <= 1) chips.push(`${icon('calendar')}${n < 1 ? '' : `${day(n)} `}${ev.allDay ? (n < 1 ? `${T('Today')} ` : '') : `${this.time(Date.parse(ev.start))} `}· ${escapeHTML(ev.title)}`);
+    }
+    // names only: a wall is no place for amounts
+    if (on('Bills due')) (d?.money?.bills || []).filter(b => b.days <= 1).slice(0, 2).forEach(b => chips.push(`${icon('price')}${day(b.days)} · ${escapeHTML(b.name)}`));
     const box = el.querySelector('.amb-chips'), html = chips.map(c => `<span class="amb-chip">${c}</span>`).join('');
     if (box.__html !== html) { box.innerHTML = html; box.__html = html; }
-    const right = el.querySelector('.amb-r');
-    if (on('Flow') && this.hearth() && customElements.get('hearth-flow-card')) {
+    const right = el.querySelector('.amb-flow'), photo = el.querySelector('.amb-photo'), min = Math.floor(Date.now() / 60000);
+    const flow = on('Flow') && d && customElements.get('hearth-flow-card');
+    if (on('Photos') && !night) this.loadPhotos(cfg);
+    const pics = on('Photos') && !night && (this._photos || []).length > 0;
+    if (pics && this._ambMin !== min) { this._ambMin = min; void this.nextPhoto(photo); }
+    // the flow and a photo take turns, a minute each; with only one of them, that one stays
+    const showPhoto = pics && Boolean(photo.firstChild) && (!flow || min % 2 === 1);
+    photo.hidden = !showPhoto; right.hidden = showPhoto;
+    if (flow) {
       let card = right.querySelector('hearth-flow-card');
       if (!card) { card = document.createElement('hearth-flow-card'); right.appendChild(card); }
       const saved = {...(((this.uiPrefs || {}).flow) || {})}; delete saved.hide;

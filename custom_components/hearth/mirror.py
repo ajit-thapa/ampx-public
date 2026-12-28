@@ -219,7 +219,8 @@ def full(brain, now: datetime, known: dict[int, tuple]) -> dict[str, Any]:
     """Everything the database should hold now. ``known`` = the hourly rows already written, so only new or changed ones go."""
     entry = brain.entry
     settings = {f"option.{k}": v for k, v in no_secrets({**entry.data, **entry.options}).items()}
-    settings.update({f"tile.{k}": v for k, v in brain.ui.items()})
+    # The wall screen's PIN stays at home: it is a child lock, and copies have no use for it.
+    settings.update({f"tile.{k}": {n: x for n, x in v.items() if n != "pin"} if isinstance(v, dict) else v for k, v in brain.ui.items()})
     out = light(brain, now)
     out["readings"] += [row for t, r in sorted(brain.history.rows.items()) if known.get(t) != (row := hour_row(r))]
     return {

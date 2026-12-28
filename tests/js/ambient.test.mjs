@@ -80,3 +80,76 @@ test("page titles under the tabs are visually hidden, kept for screen readers", 
   for (const id of ["energy .ax-ehead", "weather>", "car>", "bins>"]) assert.ok(src.includes(`#${id}`) || src.includes(`#${id.replace(">", "")}>.page-title`), id);
   assert.match(src, /clip:rect\(0 0 0 0\)/);
 });
+
+const press = (amb, digits) => { for (const n of digits) amb.querySelector(`.amb-pad [data-n="${n}"]`).click(); };
+
+test("a wall screen asks for the PIN, other screens never do", async () => {
+  const { w, el } = await boot();
+  el.uiPrefs = { display: { pin: "0427" } };
+  el.openAmbient();
+  el.shadowRoot.querySelector(".ax-amb").click();
+  assert.equal(el._amb, null, "a phone or laptop just wakes");
+  el._wall = true;
+  el.openAmbient();
+  const amb = el.shadowRoot.querySelector(".ax-amb");
+  amb.click();
+  assert.ok(amb.querySelector(".amb-pad"), "PIN pad shows");
+  press(amb, "1111");
+  assert.match(amb.querySelector(".amb-pad p").textContent, /Wrong/);
+  assert.ok(el._amb, "still locked");
+  press(amb, "0427");
+  assert.equal(el._amb, null, "right PIN opens the panel");
+  el.openAmbient(); el._amb.click();
+  for (let i = 0; i < 5; i++) press(el._amb, "9999");
+  press(el._amb, "0427");
+  assert.ok(el._amb, "five wrong tries make it wait");
+  el.uiPrefs = { display: { pin: "12" } };
+  assert.equal(el.ambientCfg().pin, "", "a PIN that is too short is no lock");
+  el.remove(); w.close();
+});
+
+test("wall chips: price, battery and a bill by name without its amount", async () => {
+  const { w, el } = await boot();
+  el._hearthData = { energy: { import_rate: 11.25 }, battery: { name: "NeoESS", soc: 74.4, kw: 5 }, money: { bills: [{ name: "<b>Water</b> bill", days: 1, date: "2026-12-29", amount: 210 }] } };
+  el._hearthAt = Date.now();
+  el.openAmbient();
+  const chips = el._amb.querySelector(".amb-chips");
+  assert.match(chips.textContent, /11.3c\/kWh/);
+  assert.match(chips.textContent, /NeoESS 74% · charging/);
+  assert.match(chips.textContent, /Tomorrow · <b>Water<\/b> bill/);
+  assert.doesNotMatch(chips.textContent, /210/);
+  assert.equal(chips.querySelector("b"), null, "names are escaped");
+  el.remove(); w.close();
+});
+
+test("photos come from the media folder, and rest at night", async () => {
+  const { w, el } = await boot();
+  const asked = [];
+  el._hass.callWS = async (m) => { asked.push(m);
+    if (m.type === "media_source/browse_media") return { children: m.media_content_id.endsWith("/trip") ? [{ media_class: "image", media_content_id: "b" }] : [{ media_class: "image", media_content_id: "a" }, { media_class: "video", media_content_id: "v" }, { can_expand: true, media_class: "directory", media_content_id: "x/trip" }] };
+    if (m.type === "media_source/resolve_media") return { url: "/media/x.jpg" };
+    return {}; };
+  el.uiPrefs = { display: { dim_from: 0, dim_to: 24 } };
+  el.openAmbient();
+  assert.equal(asked.filter((m) => m.type.startsWith("media_source")).length, 0, "nothing at night");
+  el.uiPrefs = { display: { dim_from: 3, dim_to: 3 } };
+  el.drawAmbient();
+  await new Promise((r) => setTimeout(r, 30));
+  assert.deepEqual([...el._photos].sort(), ["a", "b"]);
+  el.drawAmbient();
+  await new Promise((r) => setTimeout(r, 10));
+  assert.ok(asked.some((m) => m.type === "media_source/resolve_media"));
+  el.remove(); w.close();
+});
+
+test("bills block lists bills, and says how to add one when there are none", async () => {
+  const { w, el } = await boot();
+  const t = { count: 2, total: 210, no_amount: 1 };
+  const html = el.hearthMoney({ money: { bills: [{ name: "Water <i>", days: 1, date: "2026-12-29", amount: 210 }, { name: "Strata", days: 9, date: "2027-01-06", amount: null }], week: t, month: t } });
+  assert.match(html, /Tomorrow · Water &lt;i&gt;/);
+  assert.match(html, /\$210/);
+  assert.match(html, /1 without an amount/);
+  assert.match(el.hearthMoney({ money: { bills: [], week: t, month: t } }), /calendar once/);
+  assert.equal(el.hearthMoney({}), "");
+  el.remove(); w.close();
+});
