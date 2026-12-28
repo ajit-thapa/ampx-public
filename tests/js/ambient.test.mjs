@@ -153,3 +153,32 @@ test("bills block lists bills, and says how to add one when there are none", asy
   assert.equal(el.hearthMoney({}), "");
   el.remove(); w.close();
 });
+
+test("chores: tick from the wall without the PIN, scan shows at once, names are escaped", async () => {
+  const { w, el } = await boot();
+  const asked = [];
+  const chores = { items: [{ id: "make-bed", name: "<i>Make bed", done: false }, { id: "dishwasher", name: "Dishwasher", appliance: "Dishwasher", done: false, hint: "solar" }], left: 2, stars: 3, goal: 9, who: "Sam", reward: "Park", tags: ["tag.a"] };
+  el._hass.callWS = async (m) => { asked.push(m); return m.type === "hearth/chore" ? { ...chores, stars: 4, items: [{ ...chores.items[0], done: true }, chores.items[1]] } : m.type === "hearth/overview" ? { chores } : {}; };
+  el._hearthData = { chores }; el._hearthAt = Date.now();
+  el.uiPrefs = { display: { pin: "0427" } };
+  const html = el.choresHTML();
+  assert.match(html, /&lt;i&gt;Make bed/);
+  assert.match(html, /3 of 9 stars/);
+  assert.match(html, /solar to spare/);
+  el._wall = true; el.openAmbient();
+  const b = el._amb.querySelectorAll("[data-chore]");
+  assert.equal(b.length, 1, "machines are not for tapping");
+  b[0].click();
+  await new Promise((r) => setTimeout(r, 10));
+  const sent = asked.filter((m) => m.type === "hearth/chore");
+  assert.deepEqual([sent.length, sent[0].chore, sent[0].done], [1, "make-bed", true]);
+  assert.equal(el._amb.querySelector(".amb-pad"), null, "no PIN asked");
+  assert.match(el._amb.querySelector(".amb-chores").textContent, /4\/9.*All done/);
+  asked.length = 0;
+  el.choreScan({ "tag.a": { state: "1" } }, { "tag.a": { state: "2" } });
+  await new Promise((r) => setTimeout(r, 700));
+  assert.ok(asked.some((m) => m.type === "hearth/overview"));
+  el._hearthData = { chores: { items: [] } };
+  assert.equal(el.choresHTML(), "", "nothing set, nothing shown");
+  el.remove(); w.close();
+});

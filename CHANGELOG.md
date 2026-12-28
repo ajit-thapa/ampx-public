@@ -1,5 +1,14 @@
 # Hearth — changelog
 
+## 0.113.0
+
+- New: Chores & stars. Write the chores once in Settings > Chores & stars, with days in brackets if needed, such as "Make bed, Pack bag (Mon-Fri), Dishwasher". They reset each day, stars each Monday.
+- New: Tick a chore with an NFC tag or a button: name it in Home Assistant the same as the chore. Nothing to link in Hearth.
+- New: Chores show on the home page and the wall screen. Ticking on the wall needs no PIN; undoing is done in the panel.
+- New: Running the dishwasher, washer or dryer ticks itself when the machine finishes, and says when there is solar to spare.
+- New: Phone message when the weekly star goal is reached, with the reward.
+- Fix: The ambient clock no longer touches the picture beside it on small tablets.
+
 ## 0.112.0
 
 - New: Wall screen (open Hearth with ?ambient): photos from a Home Assistant media folder take turns with the live flow, a minute each, and rest during the night dim hours.

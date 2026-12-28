@@ -38,7 +38,7 @@ REPEAT_HOURS = 12
 _EMOJI = (
     (r"\bhealth\b", "🩺"), (r"\bautopilot\b", "🤖"), (r"\broutine\b", "🗓️"), (r"\bsuggest", "💡"),
     (r"\bbattery\b", "🔋"), (r"\bev\b|\bcar\b", "🚗"), (r"\bbin\b", "🗑️"), (r"\bappliance\b", "🧺"),
-    (r"\bbill\b", "💰"),
+    (r"\bbill\b", "💰"), (r"\bstar\b", "⭐"),
     (r"\benergy\b", "⚡"),
 )
 

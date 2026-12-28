@@ -202,4 +202,5 @@ class Household(Feature):
         if label == "Washer" and spare is not None and spare >= 1.5:
             hint = f" {spare:.1f} kW of solar to spare: a good time for the dryer."
         await self.brain.speaker.push(text + "." + hint, title="Appliance")
+        await self.brain.chores.appliance_done(label)
         self.brain.notify_update()

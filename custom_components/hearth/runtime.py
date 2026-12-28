@@ -36,6 +36,7 @@ from .backup import Backup
 from .briefing import Briefing
 from .care_feature import Care
 from .charge_outlook_feature import ChargeOutlook
+from .chores_feature import Chores
 from .cloud_feature import CloudSync
 from .const import (
     CONF_AGENT,
@@ -181,6 +182,7 @@ class Hearth:
         self.visitors = Visitors(self)
         self.household = Household(self)
         self.money = Money(self)
+        self.chores = Chores(self)
         self.briefing = Briefing(self)
         self.backup = Backup(self)
         self.autopilot = Autopilot(self)
@@ -203,7 +205,7 @@ class Hearth:
         return (
             self.timeline, self.journal, self.routines, self.learning, self.motion_lights,
             self.heating, self.security, self.visitors, self.briefing, self.backup, self.autopilot,
-            self.sealion7, self.household, self.money, self.solar, self.consumption, self.readiness, self.price_rules,
+            self.sealion7, self.household, self.money, self.chores, self.solar, self.consumption, self.readiness, self.price_rules,
             self.powerguard, self.history, self.care, self.charge_outlook, self.cloud, self.evidence,
             self.sports, self.repair, self.rates, self.database, self.appwrite, self.appwrite_log, self.improve,
         )

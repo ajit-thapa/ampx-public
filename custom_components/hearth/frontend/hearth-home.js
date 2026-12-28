@@ -546,6 +546,10 @@ button.tile:active,.tile:has(> .room-hit:active){transform:scale(.982)}
 .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
 .cards .tile{min-height:180px;justify-content:flex-start}
 .cards .card-body{justify-content:flex-start}
+.ch-goal{display:grid;gap:8px;margin:0 0 14px;font-size:14px;color:var(--muted)}
+.ch-goal i{display:block;height:8px;border-radius:9px;background:color-mix(in srgb,var(--muted) 18%,transparent);overflow:hidden}.ch-goal b{display:block;height:100%;border-radius:9px;background:#E9A23B}
+.ch-list{display:flex;flex-wrap:wrap;gap:10px}.ch-list .preset{min-height:48px;text-align:left}.ch-list small{display:block;font-size:12px;color:var(--muted)}
+.ch-box{display:grid;place-items:center;width:22px;height:22px;border-radius:7px;border:1.5px solid var(--muted);font-size:14px;line-height:1}.ch-list [aria-pressed=true] .ch-box{background:#2E8B57;border-color:#2E8B57;color:#fff}
 .device-rows{display:grid;gap:5px;width:100%;position:relative;z-index:1;margin-top:4px}
 .device-rows div{display:flex;justify-content:space-between;gap:10px;font-size:12px;border-bottom:1px solid color-mix(in srgb,var(--muted) 14%,transparent);padding-bottom:4px}
 .device-rows span{color:var(--muted)}
@@ -1154,6 +1158,7 @@ class HearthHome extends HTMLElement {
     const old = this._hass;
     this._hass = hass;
     this.applyLang();
+    if (old?.states !== hass.states) this.choreScan(old?.states, hass.states);
     if (old?.states && old.states !== hass.states && old.connected !== false && hass.connected !== false && this.isConnected) this.observeEvents(old.states, hass.states || {});
     if (old?.states !== hass.states || old?.areas !== hass.areas || old?.devices !== hass.devices || old?.entities !== hass.entities || old?.user?.id !== hass.user?.id) this.invalidate();
     this.queue();
@@ -1218,7 +1223,7 @@ class HearthHome extends HTMLElement {
     const now = Date.now();
     if (this._hass && !this._hearthBusy && (!this._hearthAt || now - this._hearthAt > 60000)) {
       this._hearthBusy = true;
-      this._hass.callWS({type:'hearth/overview'}).then(d=>{ this._hearthData = d; this._hearthAt = Date.now(); this.invalidate(); this.queue(); })
+      this._hass.callWS({type:'hearth/overview'}).then(d=>{ this._hearthData = d; this._hearthAt = Date.now(); this.invalidate(); this.queue(); if (this._amb) this.drawAmbient(); })
         .catch(()=>{ this._hearthAt = Date.now(); }).finally(()=>{ this._hearthBusy = false; });
     }
     return this._hearthData || null;
@@ -1297,8 +1302,9 @@ class HearthHome extends HTMLElement {
     return {
       hoenx:{title:'Home energy',fields:[e('pv_forecast','PV forecast today','sensor','solar.today',fc),e('pv_today','PV produced today','sensor','day.pv',pvDay),e('ess_soc','Home battery SoC','sensor','battery.soc',bsoc),e('ev_soc','EV SoC','sensor','ev.soc',evsoc),e('used_today','House used today','sensor','day.load',load),t('title','Tile name',null,'')],
         rows:['PV forecast','Produced','Battery','EV','Used','Cost']},
+      chores:{title:'Chores & stars',fields:[t('list','Chores, with commas. Days in brackets: Make bed, Pack bag (Mon-Fri), Dishwasher',null,''),t('who','Name (optional)',null,''),n('goal','Stars to reach each week (0 = set by itself)',0,''),t('reward','Reward (optional)',null,'')],rows:['On home page']},
       display:{title:'Ambient screen',fields:[n('idle_min','Start after idle (0 = only by hand)',10,'min'),n('dim_from','Night dim from',22,'h'),n('dim_to','Night dim until',6,'h'),n('dim_level','Night brightness',30,'%'),t('photos','Photo folder (Home Assistant media, empty = My media/photos)',null,''),t('pin','Wall screen PIN, 4 to 8 digits (empty = no lock)',null,'')],
-        rows:['Flow','Photos','Price','Battery','Car','Next event','Bills due','Bins','Weather']},
+        rows:['Flow','Photos','Chores','Price','Battery','Car','Next event','Bills due','Bins','Weather']},
       weather:{title:'Weather',fields:[e('weather','Weather entity','weather','weather',{})],rows:['High / low','Rain next 12h','UV · wind','Moon']},
       today:{title:'Solar · today',fields:[e('used','House used today','sensor','day.load',load),e('pv','PV produced today','sensor','day.pv',pvDay),e('fc','PV forecast today','sensor','solar.today',fc),
         e('chg','Battery charged today','sensor','day.charge',{dc:'energy',unit:KWH,re:/batt.*charg(?!.*dis)/i,also:TODAY}),e('dis','Battery discharged today','sensor','day.discharge',{dc:'energy',unit:KWH,re:/batt.*discharg/i,also:TODAY}),
@@ -2159,6 +2165,30 @@ class HearthHome extends HTMLElement {
       <div class="cv-card cv-kpi" style="--c:var(--ink);padding-bottom:12px"><span>On track for</span><b>${$(run)}</b><small>${isFinite(proj) ? `retailer says ${$(proj)} for the bill` : 'at this month’s pace'}</small></div>
       <div class="cv-card cv-kpi" style="--c:${delta > 0 ? '#E26D5A' : '#1FA67A'};padding-bottom:12px"><span>vs last month</span><b>${delta > 0 ? '+' : '−'}${$(Math.abs(delta))}</b><small>last month ${$(last)}</small></div></div>`;
     return this.block('Bill','power',body);
+  }
+  /* Chores for today; every tick by a person is a star. */
+  choresHTML() {
+    const c = this._hearthData?.chores;
+    if (!c?.items?.length || !this.shown('chores','On home page')) return '';
+    const pct = c.goal ? Math.min(100, Math.round(c.stars / c.goal * 100)) : 0, won = c.goal > 0 && c.stars >= c.goal;
+    const hint = i => i.done ? '' : i.hint === 'solar' ? T('solar to spare: good time') : i.hint === 'running' ? T('running') : '';
+    const line = [won ? T('Goal reached') : T('{n} of {m} stars this week',{n:c.stars,m:c.goal}), c.reward && `${T('Reward')}: ${c.reward}`].filter(Boolean).join(' · ');
+    return `<section class="section chores" aria-labelledby="ch-h"><div class="section-head"><h2 id="ch-h">${escapeHTML(c.who ? `${T('Chores')} · ${c.who}` : T('Chores'))}</h2></div>
+      <div class="ch-goal"><span>⭐ ${escapeHTML(line)}</span><i aria-hidden="true"><b style="width:${pct}%"></b></i></div>
+      <div class="ch-list">${c.items.map(i => `<button class="preset" data-act="chore" data-id="${escapeHTML(i.id)}" aria-pressed="${i.done}"><span class="ch-box" aria-hidden="true">${i.done ? '✓' : ''}</span><span>${escapeHTML(i.name)}${hint(i) ? `<small>${hint(i)}</small>` : ''}</span></button>`).join('')}</div></section>`;
+  }
+  async choreTick(id, done) {
+    try {
+      const r = await this._hass.callWS({type:'hearth/chore', chore:id, done});
+      if (this._hearthData) this._hearthData = {...this._hearthData, chores:r};
+    } catch (e) { this._hearthAt = 0; }   // midnight passed or the list changed: read it again
+    this.invalidate(); this.queue(); this.drawAmbient();
+  }
+  /* A tag or button named like a chore was just used: read the stars again now, not in a minute. */
+  choreScan(was, now) {
+    if (!was || !(this._hearthData?.chores?.tags || []).some(id => was[id]?.state !== now?.[id]?.state)) return;
+    clearTimeout(this._scanT);
+    this._scanT = setTimeout(() => { this._hearthAt = 0; this.hearth(); }, 600);
   }
   /* Bills found in the calendars and to-do lists of this Home Assistant. */
   hearthMoney(d) {
@@ -3043,7 +3073,7 @@ class HearthHome extends HTMLElement {
         </svg><svg class="pr" id="plan-ring" viewBox="-20 -20 400 400" role="slider" tabindex="0" aria-label="${T('Plan ring: drag or use arrow keys to move through the next 24 hours')}" data-plan-scrub="clock"></svg><div class="orb-contact" aria-hidden="true"></div><div class="scene" aria-hidden="true">${signalScenes}</div><button class="orb" data-act="orb" aria-label="${T('Show event or home status')}" aria-pressed="false"></button><button class="orb-fix" id="orb-fix" data-act="orb-fix" hidden></button><time class="clock" aria-label="${T('Current time')}"></time><div class="orb-wx" id="orb-wx" hidden></div><span class="orb-caption"></span></div>
         <div class="stage-foot"><span id="stage-weather" class="weather"></span><button data-act="power" class="quiet" hidden>${T('Power draw')}</button><button data-act="close-event" class="quiet" hidden>${T('Close preview')}</button></div><button class="close-x" data-act="close-event" aria-label="${T('Close event preview')}">×</button><span class="signal-progress" aria-hidden="true" hidden></span></div>
         <div class="presets" id="presets" role="group" aria-label="${T('Scenes')}" hidden></div>
-        <div id="ax-advice"></div>
+        <div id="ax-advice"></div><div id="home-chores"></div>
         <section class="section" aria-labelledby="now-heading"><div class="section-head"><h2 id="now-heading">${T('Now')}</h2></div><div class="overview"></div></section>
         <section class="section" id="home-rooms-section"><div class="section-head"><h2>${T('Rooms')}</h2><button class="quiet" data-go="rooms">${T('All rooms')}</button></div><div class="rooms" id="home-rooms"></div></section>
         <section class="section" id="activity" hidden><div class="section-head"><h2>${T('Recent events')}</h2></div><div class="activity"></div></section>
@@ -3164,12 +3194,18 @@ class HearthHome extends HTMLElement {
     el.innerHTML = `<style>
 .ax-amb{position:fixed;inset:0;z-index:50;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:4vmin;padding:5vmin;background:var(--base);color:var(--ink);font-family:'Inter Tight',system-ui,sans-serif;transition:filter 1.2s,opacity .4s;cursor:pointer;overflow:hidden}
 .ax-amb .amb-l{display:flex;flex-direction:column;justify-content:center;gap:2vmin;min-width:0}
-.ax-amb .amb-time{font-size:min(22vw,30vh);font-weight:300;line-height:.9;letter-spacing:-.04em}
+.ax-amb .amb-time{font-size:min(16.5vw,30vh);font-weight:300;line-height:.9;letter-spacing:-.04em}
 .ax-amb .amb-date{font-size:max(2.4vmin,16px);color:var(--muted)}
 .ax-amb .amb-chips{display:flex;flex-wrap:wrap;gap:1.4vmin;margin-top:1vmin}
 .ax-amb .amb-chip{display:flex;align-items:center;gap:1vmin;padding:1.2vmin 2vmin;border-radius:99px;background:var(--convex);box-shadow:var(--raised-xs);font-size:max(2.2vmin,14px);white-space:nowrap}
 .ax-amb .amb-chip svg{width:2.6vmin;height:2.6vmin;min-width:16px;min-height:16px}
 .ax-amb .amb-chip .bin-dot svg{width:2.4vmin;height:2.4vmin}
+.ax-amb .amb-chores{display:flex;flex-wrap:wrap;gap:1.4vmin;align-items:center}
+.ax-amb .amb-chores:empty{display:none}
+.ax-amb .amb-chores b{font-size:max(2.6vmin,16px);font-weight:600;animation:amb-pop .3s ease-out both}
+.ax-amb .amb-chores button{min-height:44px;padding:0 18px;border:0;border-radius:99px;background:var(--convex);box-shadow:var(--raised-xs);color:inherit;font-family:inherit;font-size:max(2.4vmin,15px);font-weight:500;cursor:pointer}
+.ax-amb .amb-chores button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+@keyframes amb-pop{from{transform:scale(1.35)}}
 .ax-amb .amb-r{display:flex;align-items:center;justify-content:center;min-width:0}
 .ax-amb .amb-r hearth-flow-card{width:100%}
 .ax-amb [hidden]{display:none!important}
@@ -3185,9 +3221,12 @@ class HearthHome extends HTMLElement {
 .ax-amb .amb-pad button.word{font-size:14px}
 .ax-amb .amb-pad button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 @media(max-width:700px),(max-aspect-ratio:1/1){.ax-amb .amb-photo img{max-height:50vh}.ax-amb .amb-flow{width:min(100%,46vh)}.ax-amb{grid-template-columns:1fr;grid-template-rows:auto 1fr}.ax-amb .amb-time{font-size:min(28vw,18vh)}}
-@media(prefers-reduced-motion:reduce){.ax-amb{transition:none}.ax-amb .amb-photo img{animation:none}}
-</style><div class="amb-l"><div class="amb-time"></div><div class="amb-date"></div><div class="amb-chips"></div></div><div class="amb-r"><div class="amb-flow"></div><div class="amb-photo" hidden></div></div>`;
-    el.addEventListener('click', ev => { ev.stopPropagation(); if (this._wall && this.ambientCfg().pin) this.ambientPad(ev); else this.closeAmbient(); });
+@media(prefers-reduced-motion:reduce){.ax-amb{transition:none}.ax-amb .amb-photo img,.ax-amb .amb-chores b{animation:none}}
+</style><div class="amb-l"><div class="amb-time"></div><div class="amb-date"></div><div class="amb-chips"></div><div class="amb-chores"></div></div><div class="amb-r"><div class="amb-flow"></div><div class="amb-photo" hidden></div></div>`;
+    el.addEventListener('click', ev => { ev.stopPropagation();
+      // ticking a chore needs no PIN; taking a tick back is done in the panel
+      const ch = ev.target.closest?.('[data-chore]'); if (ch) { ch.disabled = true; void this.choreTick(ch.dataset.chore, true); return; }
+      if (this._wall && this.ambientCfg().pin) this.ambientPad(ev); else this.closeAmbient(); });
     this.root.appendChild(el);
     this._amb = el;
     this._ambCfgSig = ''; this._ambMin = null;
@@ -3279,6 +3318,9 @@ class HearthHome extends HTMLElement {
     if (on('Bills due')) (d?.money?.bills || []).filter(b => b.days <= 1).slice(0, 2).forEach(b => chips.push(`${icon('price')}${day(b.days)} · ${escapeHTML(b.name)}`));
     const box = el.querySelector('.amb-chips'), html = chips.map(c => `<span class="amb-chip">${c}</span>`).join('');
     if (box.__html !== html) { box.innerHTML = html; box.__html = html; }
+    const c = d?.chores, cbox = el.querySelector('.amb-chores'), todo = (c?.items || []).filter(i => !i.done && !i.appliance);
+    const ch = on('Chores') && c?.items?.length ? `<b>⭐ ${c.stars}${c.goal ? `/${c.goal}` : ''}</b>${todo.length ? todo.slice(0, 4).map(i => `<button data-chore="${escapeHTML(i.id)}">${escapeHTML(i.name)}</button>`).join('') : `<span>${T('All done')}</span>`}` : '';
+    if (cbox.__html !== ch) { cbox.innerHTML = ch; cbox.__html = ch; }
     const right = el.querySelector('.amb-flow'), photo = el.querySelector('.amb-photo'), min = Math.floor(Date.now() / 60000);
     const flow = on('Flow') && d && customElements.get('hearth-flow-card');
     if (on('Photos') && !night) this.loadPhotos(cfg);
@@ -3845,6 +3887,7 @@ class HearthHome extends HTMLElement {
     const named = rooms.filter(room=>room.id !== '__unassigned');
     if (page === 'home') {
       this.setHTML('.overview',this.overview(rows,named));
+      this.setHTML('#home-chores',this.choresHTML());
       const presets = this.presets(rows);
       this.$('#presets').hidden = !presets;
       this.setHTML('#presets',presets);
@@ -4832,6 +4875,7 @@ class HearthHome extends HTMLElement {
     if (act === 'setup') { this.openSetup(); return; }
     if (act === 'menu') { this.toggleMenu(); return; }
     if (act && act !== 'menu' && ['ambient','builder','hub','theme'].includes(act) && button.closest('.ax-menu')) this.toggleMenu(false);
+    if (act === 'chore') { void this.choreTick(id, button.getAttribute('aria-pressed') !== 'true'); return; }
     if (act === 'ambient') { this.openAmbient(); return; }
     if (act === 'flow-reset') { void this.resetFlowOverrides(); return; }
     if (act === 'setup-check') { void this.setupCheck(); return; }

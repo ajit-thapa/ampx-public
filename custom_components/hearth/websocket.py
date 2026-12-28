@@ -114,6 +114,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_sports)
     websocket_api.async_register_command(hass, ws_sports_table)
     websocket_api.async_register_command(hass, ws_bins_note)
+    websocket_api.async_register_command(hass, ws_chore)
     websocket_api.async_register_command(hass, ws_solar_seed)
     websocket_api.async_register_command(hass, ws_load_seed)
     websocket_api.async_register_command(hass, ws_consumption_report)
@@ -231,6 +232,7 @@ async def ws_overview(hass: HomeAssistant, connection, msg) -> None:
             "security": brain.security.check(),
             "household": brain.household.status(),
             "money": brain.money.status(),
+            "chores": brain.chores.status(),
             "backups": await brain.backup.list(),
             "profile": _profile(brain),
             "entry_id": brain.entry.entry_id if getattr(brain, "entry", None) else None,
@@ -1305,6 +1307,21 @@ async def ws_bins_note(hass: HomeAssistant, connection, msg) -> None:
         connection.send_error(msg["id"], "not_loaded", "Hearth is not set up")
         return
     connection.send_result(msg["id"], await brain.bins_note(msg["force"]))
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "hearth/chore", vol.Required("chore"): vol.All(str, vol.Length(max=80)), vol.Optional("done", default=True): bool})
+@websocket_api.async_response
+async def ws_chore(hass: HomeAssistant, connection, msg) -> None:
+    """Tick or untick one of today's chores. Open to every user, so a wall tablet's own account can."""
+    brain = _brain(hass)
+    if brain is None:
+        connection.send_error(msg["id"], "not_loaded", "Hearth is not set up")
+        return
+    if not await brain.chores.tick(msg["chore"], msg["done"]):
+        connection.send_error(msg["id"], "not_found", "That chore is not on today's list")
+        return
+    connection.send_result(msg["id"], brain.chores.status())
 
 
 @websocket_api.websocket_command({
