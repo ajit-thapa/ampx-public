@@ -1,5 +1,9 @@
 # Hearth — changelog
 
+## 0.113.1
+
+- Change: clock colours are calmer. Green = cheap or charging, grey = normal, coral = expensive or selling, gold = sun. No more purple and pink.
+
 ## 0.113.0
 
 - New: Chores & stars. Write the chores once in Settings > Chores & stars, with days in brackets if needed, such as "Make bed, Pack bag (Mon-Fri), Dishwasher". They reset each day, stars each Monday.

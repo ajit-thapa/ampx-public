@@ -288,7 +288,7 @@ button svg{flex:none}
 .reset:hover{color:var(--ink)}
 
 /* ---------- scene ---------- */
-.stage{--signal:#a43e2c;--signal-glow:#f9bb952d;--orb-hue:30;--t-cheap:#2E9E6B;--t-mid:#7A6FD0;--t-dear:#D2457A;--t-cheap-ink:#1B7A50;--t-mid-ink:#5446B4;--t-dear-ink:#A82A5C;--orb-tempo:6s;position:relative;isolation:isolate;display:grid;grid-template-columns:.87fr 1.13fr;min-height:379px;border-radius:33px;overflow:hidden;background:var(--concave);box-shadow:inset 8px 10px 23px var(--inset),inset -8px -9px 22px var(--lift)}
+.stage{--signal:#a43e2c;--signal-glow:#f9bb952d;--orb-hue:30;--t-cheap:#2E9E6B;--t-mid:#98A2B5;--t-dear:#E5604D;--t-cheap-ink:#1B7A50;--t-mid-ink:#3F4B63;--t-dear-ink:#B23A2A;--orb-tempo:6s;position:relative;isolation:isolate;display:grid;grid-template-columns:.87fr 1.13fr;min-height:379px;border-radius:33px;overflow:hidden;background:var(--concave);box-shadow:inset 8px 10px 23px var(--inset),inset -8px -9px 22px var(--lift)}
 .hearth[data-theme=dark] .stage{--signal:#ffd0b8;--signal-glow:#f9bb9526}
 .stage[data-kind=laundry]{--signal:#227a63;--signal-glow:#7acdb73d}
 .stage[data-kind=energy]{--signal:#925915;--signal-glow:#e7aa5343}
@@ -526,11 +526,11 @@ button.tile:active,.tile:has(> .room-hit:active){transform:scale(.982)}
 .pr-t{fill:var(--ink);font-size:11.5px;font-weight:600;letter-spacing:.03em}.pr-t.sub{fill:var(--muted);font-weight:450;font-size:10px}.pr-t.hd{font-size:14.5px;font-weight:620;letter-spacing:-.005em}
 .orb-zone .clock[data-plan]::before{content:attr(data-plan);display:block;text-align:center;font-size:9px;font-weight:600;letter-spacing:.2em;opacity:.55;margin-bottom:-1px}.orb-zone .clock[data-plan=PLAN]::before{color:#c4651a;opacity:.85}
 .stage[data-tier] .orbit-halo{background:radial-gradient(ellipse,hsl(var(--orb-hue) 80% 58% / .42) 0,transparent 64%)}
-.pr-knob{fill:var(--high);stroke:var(--ink)}.pr-hand[data-t=cheap] .pr-knob{fill:var(--t-cheap)}.pr-hand[data-t=mid] .pr-knob{fill:var(--t-mid)}.pr-hand[data-t=dear] .pr-knob{fill:var(--t-dear)}.pr-hand[data-t=cheap] .pl-hl{stroke:var(--t-cheap)}.pr-hand[data-t=mid] .pl-hl{stroke:var(--t-mid)}.pr-hand[data-t=dear] .pl-hl{stroke:var(--t-dear)}.pr-hand[data-t] .pl-hl{opacity:.9}.pr-hand[data-k=topup] .pr-knob{stroke:#3C78D8}.pr-hand[data-k=export] .pr-knob{stroke:#E8602C}.pr-knob{transition:fill .4s}.pr-ray{stroke:var(--sun-neon,#E9A800);stroke-width:1.6;opacity:.8}.pr-sunedge{stroke:var(--sun-neon,#E9A800);stroke-width:2;opacity:.95}.pr-hand[data-k=topup] .pr-knob,.pr-hand[data-k=export] .pr-knob{animation:pr-pulse 2.4s ease-in-out infinite}@keyframes pr-pulse{50%{opacity:.45}}@media(prefers-reduced-motion:reduce){.pr-knob{animation:none!important}}
+.pr-knob{fill:var(--high);stroke:var(--ink)}.pr-hand[data-t=cheap] .pr-knob{fill:var(--t-cheap)}.pr-hand[data-t=mid] .pr-knob{fill:var(--t-mid)}.pr-hand[data-t=dear] .pr-knob{fill:var(--t-dear)}.pr-hand[data-t=cheap] .pl-hl{stroke:var(--t-cheap)}.pr-hand[data-t=mid] .pl-hl{stroke:var(--t-mid)}.pr-hand[data-t=dear] .pl-hl{stroke:var(--t-dear)}.pr-hand[data-t] .pl-hl{opacity:.9}.pr-hand[data-k=topup] .pr-knob{stroke:#12805A}.pr-hand[data-k=export] .pr-knob{stroke:#C2412F}.pr-knob{transition:fill .4s}.pr-ray{stroke:var(--sun-neon,#E9A800);stroke-width:1.6;opacity:.8}.pr-sunedge{stroke:var(--sun-neon,#E9A800);stroke-width:2;opacity:.95}.pr-hand[data-k=topup] .pr-knob,.pr-hand[data-k=export] .pr-knob{animation:pr-pulse 2.4s ease-in-out infinite}@keyframes pr-pulse{50%{opacity:.45}}@media(prefers-reduced-motion:reduce){.pr-knob{animation:none!important}}
 .pl-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}#pl{display:flex;flex-direction:column;gap:12px}.pl-sub{margin:0;font-size:14px;flex:1;min-width:200px}.pl-pills{display:flex;gap:6px;flex-wrap:wrap}
 .pl-pill,.pl-lg{font:inherit;font-size:12.5px;border-radius:99px;border:1px solid color-mix(in srgb,var(--muted) 30%,transparent);background:transparent;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;gap:6px}.pl-pill{padding:6px 13px}.pl-lg{padding:4px 10px;font-size:11px;letter-spacing:.05em;text-transform:uppercase}.pl-lg i{width:12px;height:3px;border-radius:2px}.pl-pill[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}.pl-lg[aria-pressed=false]{opacity:.4;text-decoration:line-through}.pl-pill:focus-visible,.pl-lg:focus-visible,.pl-svg:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .pl-svg{width:100%;height:auto;max-width:390px;display:block;margin:0 auto;touch-action:none;cursor:grab;user-select:none}.pl-svg.wide{max-width:none}#pl[data-mode=clock] .pl-sky,#pl[data-mode=sky] .pl-clk{display:none}
-.pl-tk{stroke:var(--symbol);opacity:.55}#plan-ring .pl-tk[data-t=cheap]{stroke:var(--t-cheap);opacity:.95}#plan-ring .pl-tk[data-t=mid]{stroke:var(--t-mid);opacity:.95}#plan-ring .pl-tk[data-t=dear]{stroke:var(--t-dear);opacity:.95}.pl-tk[data-s=topup]{stroke:#3C78D8;opacity:1}.pl-tk[data-s=export]{stroke:#E8602C;opacity:1}.pl-bar{fill:var(--symbol);opacity:.5}.pl-bar[data-s=topup]{fill:#3C78D8;opacity:1}.pl-bar[data-s=export]{fill:#E8602C;opacity:1}
+.pl-tk{stroke:var(--symbol);opacity:.55}#plan-ring .pl-tk[data-t=cheap]{stroke:var(--t-cheap);opacity:.95}#plan-ring .pl-tk[data-t=mid]{stroke:var(--t-mid);opacity:.95}#plan-ring .pl-tk[data-t=dear]{stroke:var(--t-dear);opacity:.95}.pl-tk[data-s=topup]{stroke:#12805A;opacity:1}.pl-tk[data-s=export]{stroke:#C2412F;opacity:1}.pl-bar{fill:var(--symbol);opacity:.5}.pl-bar[data-s=topup]{fill:#12805A;opacity:1}.pl-bar[data-s=export]{fill:#C2412F;opacity:1}
 #pl[data-hide~=topup] [data-s=topup]:is(.pl-arc,.pl-pill-bar),#pl[data-hide~=export] [data-s=export]:is(.pl-arc,.pl-pill-bar),#pl[data-hide~=cheap] [data-s=cheap].pl-arc,#pl[data-hide~=sun] [data-s=sun].pl-arc,#pl[data-hide~=soc] [data-s=soc].pl-arc{display:none}
 #pl[data-hide~=topup] .pl-tk[data-s=topup],#pl[data-hide~=export] .pl-tk[data-s=export]{stroke:var(--symbol);opacity:.55}#pl[data-hide~=topup] .pl-bar[data-s=topup],#pl[data-hide~=export] .pl-bar[data-s=export]{fill:var(--symbol);opacity:.5}
 .pl-sunb{stroke:color-mix(in srgb,var(--sun-neon) 78%,transparent);filter:drop-shadow(0 0 4px color-mix(in srgb,var(--sun-neon) 70%,transparent))}:host{--sun-neon:#E9A800}.hearth[data-theme=dark]{--sun-neon:#FFDD44}.pl-hr{fill:var(--muted);font-size:13.5px;letter-spacing:.06em}.pl-hl{stroke:var(--ink)}.pl-hc{fill:var(--high);stroke:var(--ink)}.pl-hd{fill:var(--ink)}.pl-mid{fill:var(--low);opacity:.7}.pl-lab{fill:var(--muted);font-size:11.5px;font-weight:600;letter-spacing:.16em}.pl-time{fill:var(--ink);font-size:38px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.pl-rate{fill:var(--muted);font-size:12.5px;font-weight:500;letter-spacing:.08em}.pl-st{fill:var(--ink);font-size:12px;font-weight:700;letter-spacing:.09em}.pl-note{fill:var(--muted);font-size:12.5px}
@@ -1729,7 +1729,7 @@ class HearthHome extends HTMLElement {
     const rmin = sorted[0], rmax = sorted[N - 1], span = Math.max(rmax - rmin, 1e-6);
     const meta = this._planMeta = {lo: rmin + span * .25, hi: rmin + span * .66, rmin, span, flat: rmax - rmin < .5};
     this._planRows = rows;
-    const COL = {topup: '#3C78D8', export: '#E8602C', cheap: '#2E9E6B', sun: '#E9A800', soc: '#7C5CE0'};
+    const COL = {topup: '#12805A', export: '#C2412F', cheap: '#6CC79B', sun: '#E9A800', soc: '#3C78D8'};
     const hrs = rows.map(r => this.planHour(Date.parse(r.t)));
     const tag = (r, i) => { const k = this.planKind(r); return k === 'topup' || k === 'export' ? k : !meta.flat && rates[i] <= meta.lo ? 'cheap' : ''; };
     const lane = test => { const out = []; rows.forEach((r, i) => { if (!test(r, i)) return; const l = out[out.length - 1]; if (l && l.e === i - 1) l.e = i; else out.push({s: i, e: i}); }); return out; };
@@ -1772,7 +1772,7 @@ class HearthHome extends HTMLElement {
       const first = sunH[0], last = sunH[sunH.length - 1], edge = (h, id) => { const [x0, y0] = pt(h, 164), [x1, y1] = pt(h, 186); return `<line class="pr-sunedge" id="${id}" x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke-linecap="round"><title>${id === 'pr-rise' ? T('Sunrise') : T('Sunset')} ${this.time(Date.parse(rows[id === 'pr-rise' ? first.s : last.e].t) + (id === 'pr-rise' ? 0 : 1800000))}</title></line>`; };
       rays += edge(hrs[first.s], 'pr-rise') + edge(hrs[last.e] + .5, 'pr-set');
     }
-    const arcs = [['sun', 176, 7, r => sunKw(r) >= .3], ['topup', 134, 5, (r, i) => tag(r, i) === 'topup'], ['export', 126, 5, (r, i) => tag(r, i) === 'export']]
+    const arcs = [['sun', 176, 4, r => sunKw(r) >= .3], ['topup', 134, 5, (r, i) => tag(r, i) === 'topup'], ['export', 126, 5, (r, i) => tag(r, i) === 'export']]
       .map(([k, rad, w, test]) => lane(test).map(g => `<path class="pl-arc${k === 'sun' ? ' pl-sunb' : ''}" data-s="${k}" d="${arc(hrs[g.s], (g.e - g.s + 1) * .5, rad)}" fill="none"${k === 'sun' ? '' : ` stroke="${COL[k]}"`} stroke-width="${w}" stroke-linecap="round"/>`).join('')).join('');
     // everything the stage says, bent round the orb: greeting and date on the top arcs, rates, action and next change on the bottom arcs
     const half = (r, top) => `M${cx - r} ${cy}A${r} ${r} 0 0 ${top ? 1 : 0} ${cx + r} ${cy}`;
@@ -1889,7 +1889,7 @@ class HearthHome extends HTMLElement {
     if (stage) {
       if (stage.dataset.tier !== tr) stage.dataset.tier = tr;
       if (tr && stage.dataset.mood !== 'alert' && stage.dataset.mood !== 'night') {
-        stage.style.setProperty('--orb-hue', {cheap: 152, mid: 252, dear: 335}[tr]);
+        stage.style.setProperty('--orb-hue', {cheap: 152, mid: 214, dear: 10}[tr]);
         stage.style.setProperty('--orb-tempo', {cheap: '5s', mid: '4.2s', dear: '2.6s'}[tr]);
       }
     }
