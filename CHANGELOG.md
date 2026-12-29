@@ -1,5 +1,9 @@
 # Hearth — changelog
 
+## 0.114.0
+
+- Change: Home and the wall screen are calmer: no decorative rings, glows or idle orb animation, flat chores and chips, bigger tap buttons, line-icon star.
+
 ## 0.113.1
 
 - Change: clock colours are calmer. Green = cheap or charging, grey = normal, coral = expensive or selling, gold = sun. No more purple and pink.

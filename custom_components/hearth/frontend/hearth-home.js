@@ -900,6 +900,28 @@ button.tile:active,.tile:has(> .room-hit:active){transform:scale(.982)}
 .inner .date{font-size:12px}
 @media(max-width:560px){.inner .cv-lmarks{height:auto;display:flex;justify-content:space-between;gap:10px;font-size:12px;margin-top:10px}.inner .cv-lmarks span{position:static;transform:none!important}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.scene svg{opacity:1;transform:none}.scene .beam,.room-banner .drawing{stroke-dashoffset:0}.signal-progress{display:none}}
+/* Calm layer, Home only: flat surfaces, two weights, four text sizes, no decorative motion. */
+#home .orbit,#home .orbit-halo,#home .orb-contact{display:none}
+#home .stage{background:none;box-shadow:none}
+#home .stage::before{display:none}
+#home .stage:not([data-awake=true]) .orb{animation:none;background:var(--base);border:1px solid var(--edge);box-shadow:none}
+#home .orb-zone .clock{text-shadow:none;font-weight:600;color:var(--ink)}
+#home .orb-zone .clock *{color:var(--ink)}
+#home .orb-zone .clock[data-plan]::before{font-size:11px;letter-spacing:.08em;opacity:1;color:var(--muted)}
+#home .pr-t{font-size:13px;font-weight:600}
+#home .pr-t.sub{font-size:11px;font-weight:400}
+#home .pr-t.hd{font-size:17px}
+#home .pr-hr{font-size:12px}
+#home .pl-sunb{filter:none}
+#home .chores .preset{box-shadow:none;border:1px solid var(--edge);background:transparent}
+#home .stage:not([data-awake=true]) .orb::before,#home .stage:not([data-awake=true]) .orb::after{display:none}
+#home .orb-wx,#home .orb-wx *:not(svg,path,circle,line){color:var(--ink);text-shadow:none}
+#home .section-head h2{font-size:20px;font-weight:600}
+#home .ch-goal{font-size:14px}
+#home .ch-goal span{display:flex;align-items:center;gap:8px}
+#home .ch-goal svg{width:16px;height:16px;flex:none;color:#E9A800}
+#home .ch-list small{font-size:12px}
+#home .chores .preset[aria-pressed=true]{background:color-mix(in srgb,#2E9E6B 10%,transparent);border-color:#2E9E6B;color:var(--ink)}
 `;
 
 const glyphs = {
@@ -926,6 +948,7 @@ const glyphs = {
   bin:'M6.6 8h10.8l-1 11.9a1.8 1.8 0 0 1-1.8 1.6H9.4a1.8 1.8 0 0 1-1.8-1.6z M4.6 8h14.8 M9.6 8V5.6c0-.7.5-1.2 1.2-1.2h2.4c.7 0 1.2.5 1.2 1.2V8 M10.4 11.4v6.4M13.6 11.4v6.4',
   rain:'M5 13a4 4 0 1 1 1-8 6 6 0 0 1 11 2 3 3 0 0 1 0 6z M8 16l-1 4m5-4-1 4m5-4-1 4', snow:'M5 13a4 4 0 1 1 1-8 6 6 0 0 1 11 2 3 3 0 0 1 0 6z M8 17.5h.01M12 19.5h.01M16 17.5h.01M10 21.5h.01M14 21.5h.01',
   storm:'M5 13a4 4 0 1 1 1-8 6 6 0 0 1 11 2 3 3 0 0 1 0 6z M12 14l-2 4h4l-2 4', fog:'M4 8h16M3 12h18M5 16h14M7 20h10', wind:'M3 8h11a3 3 0 1 0-3-3 M3 12h16a3 3 0 1 1-3 3 M3 16h8',
+  star:'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z',
   partly:'M8 3v1.5M3.5 5.5l1 1M2 10h1.5 M12.5 9.5A4 4 0 0 0 5 11.5 M9 20a4 4 0 1 1 1-8 5 5 0 0 1 9 2 3 3 0 0 1 0 6z', clock:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z M12 7v5l3 2',
   film:'M4 5h16v14H4z M8 5v14m8-14v14 M4 9h4m8 0h4M4 15h4m8 0h4', out:'M14 4h5v16h-5 M10 8l-4 4 4 4 M6 12h10',
 };
@@ -2174,7 +2197,7 @@ class HearthHome extends HTMLElement {
     const hint = i => i.done ? '' : i.hint === 'solar' ? T('solar to spare: good time') : i.hint === 'running' ? T('running') : '';
     const line = [won ? T('Goal reached') : T('{n} of {m} stars this week',{n:c.stars,m:c.goal}), c.reward && `${T('Reward')}: ${c.reward}`].filter(Boolean).join(' · ');
     return `<section class="section chores" aria-labelledby="ch-h"><div class="section-head"><h2 id="ch-h">${escapeHTML(c.who ? `${T('Chores')} · ${c.who}` : T('Chores'))}</h2></div>
-      <div class="ch-goal"><span>⭐ ${escapeHTML(line)}</span><i aria-hidden="true"><b style="width:${pct}%"></b></i></div>
+      <div class="ch-goal"><span>${icon('star')}${escapeHTML(line)}</span><i aria-hidden="true"><b style="width:${pct}%"></b></i></div>
       <div class="ch-list">${c.items.map(i => `<button class="preset" data-act="chore" data-id="${escapeHTML(i.id)}" aria-pressed="${i.done}"><span class="ch-box" aria-hidden="true">${i.done ? '✓' : ''}</span><span>${escapeHTML(i.name)}${hint(i) ? `<small>${hint(i)}</small>` : ''}</span></button>`).join('')}</div></section>`;
   }
   async choreTick(id, done) {
@@ -3194,20 +3217,21 @@ class HearthHome extends HTMLElement {
     el.innerHTML = `<style>
 .ax-amb{position:fixed;inset:0;z-index:50;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:4vmin;padding:5vmin;background:var(--base);color:var(--ink);font-family:'Inter Tight',system-ui,sans-serif;transition:filter 1.2s,opacity .4s;cursor:pointer;overflow:hidden}
 .ax-amb .amb-l{display:flex;flex-direction:column;justify-content:center;gap:2vmin;min-width:0}
-.ax-amb .amb-time{font-size:min(16.5vw,30vh);font-weight:300;line-height:.9;letter-spacing:-.04em}
-.ax-amb .amb-date{font-size:max(2.4vmin,16px);color:var(--muted)}
+.ax-amb .amb-time{font-size:min(16.5vw,30vh);font-weight:400;line-height:.9;letter-spacing:-.04em}
+.ax-amb .amb-date{font-size:max(3.2vmin,20px);color:var(--muted)}
 .ax-amb .amb-chips{display:flex;flex-wrap:wrap;gap:1.4vmin;margin-top:1vmin}
-.ax-amb .amb-chip{display:flex;align-items:center;gap:1vmin;padding:1.2vmin 2vmin;border-radius:99px;background:var(--convex);box-shadow:var(--raised-xs);font-size:max(2.2vmin,14px);white-space:nowrap}
+.ax-amb .amb-chip{display:flex;align-items:center;gap:1vmin;padding:1.2vmin 2vmin;border-radius:99px;border:1px solid var(--edge);font-size:max(2.4vmin,16px);white-space:nowrap}
 .ax-amb .amb-chip svg{width:2.6vmin;height:2.6vmin;min-width:16px;min-height:16px}
 .ax-amb .amb-chip .bin-dot svg{width:2.4vmin;height:2.4vmin}
 .ax-amb .amb-chores{display:flex;flex-wrap:wrap;gap:1.4vmin;align-items:center}
 .ax-amb .amb-chores:empty{display:none}
-.ax-amb .amb-chores b{font-size:max(2.6vmin,16px);font-weight:600;animation:amb-pop .3s ease-out both}
-.ax-amb .amb-chores button{min-height:44px;padding:0 18px;border:0;border-radius:99px;background:var(--convex);box-shadow:var(--raised-xs);color:inherit;font-family:inherit;font-size:max(2.4vmin,15px);font-weight:500;cursor:pointer}
+.ax-amb .amb-chores b{display:flex;align-items:center;gap:8px;font-size:max(2.4vmin,16px);font-weight:600;animation:amb-pop .3s ease-out both}
+.ax-amb .amb-chores b svg{width:20px;height:20px;color:#E9A800}
+.ax-amb .amb-chores button{min-height:48px;padding:0 20px;border:1.5px solid var(--ink);border-radius:99px;background:transparent;color:inherit;font-family:inherit;font-size:max(2.4vmin,16px);font-weight:600;cursor:pointer}
 .ax-amb .amb-chores button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 @keyframes amb-pop{from{transform:scale(1.35)}}
 .ax-amb .amb-r{display:flex;align-items:center;justify-content:center;min-width:0}
-.ax-amb .amb-r hearth-flow-card{width:100%}
+.ax-amb .amb-r hearth-flow-card{width:100%;--ha-card-box-shadow:none;--ha-card-background:transparent;--ha-card-border-width:0}
 .ax-amb [hidden]{display:none!important}
 .ax-amb .amb-flow{width:min(100%,72vh)}
 .ax-amb .amb-photo{width:100%;height:100%;min-height:0;display:flex;align-items:center;justify-content:center}
@@ -3319,7 +3343,7 @@ class HearthHome extends HTMLElement {
     const box = el.querySelector('.amb-chips'), html = chips.map(c => `<span class="amb-chip">${c}</span>`).join('');
     if (box.__html !== html) { box.innerHTML = html; box.__html = html; }
     const c = d?.chores, cbox = el.querySelector('.amb-chores'), todo = (c?.items || []).filter(i => !i.done && !i.appliance);
-    const ch = on('Chores') && c?.items?.length ? `<b>⭐ ${c.stars}${c.goal ? `/${c.goal}` : ''}</b>${todo.length ? todo.slice(0, 4).map(i => `<button data-chore="${escapeHTML(i.id)}">${escapeHTML(i.name)}</button>`).join('') : `<span>${T('All done')}</span>`}` : '';
+    const ch = on('Chores') && c?.items?.length ? `<b>${icon('star')}${c.stars}${c.goal ? `/${c.goal}` : ''}</b>${todo.length ? todo.slice(0, 4).map(i => `<button data-chore="${escapeHTML(i.id)}">${escapeHTML(i.name)}</button>`).join('') : `<span>${T('All done')}</span>`}` : '';
     if (cbox.__html !== ch) { cbox.innerHTML = ch; cbox.__html = ch; }
     const right = el.querySelector('.amb-flow'), photo = el.querySelector('.amb-photo'), min = Math.floor(Date.now() / 60000);
     const flow = on('Flow') && d && customElements.get('hearth-flow-card');
