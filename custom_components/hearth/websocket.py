@@ -233,6 +233,7 @@ async def ws_overview(hass: HomeAssistant, connection, msg) -> None:
             "household": brain.household.status(),
             "money": brain.money.status(),
             "chores": brain.chores.status(),
+            "solar_week": brain.solar_week.status(),
             "backups": await brain.backup.list(),
             "profile": _profile(brain),
             "entry_id": brain.entry.entry_id if getattr(brain, "entry", None) else None,

@@ -112,6 +112,7 @@ from .sealion7_feature import Sealion7Feature
 from .security import Security
 from .signs import SignLearner
 from .solar_feature import Solar
+from .solarweek_feature import SolarWeek
 from .speech import Speaker
 from .sports_feature import Sports
 from .timeline import Timeline
@@ -163,6 +164,7 @@ class Hearth:
         self.routines = Routines(self)
         self.learning = Learning(self)
         self.solar = Solar(self)
+        self.solar_week = SolarWeek(self)
         self.consumption = Consumption(self)
         self.history = History(self)
         self.care = Care(self)
@@ -205,7 +207,7 @@ class Hearth:
         return (
             self.timeline, self.journal, self.routines, self.learning, self.motion_lights,
             self.heating, self.security, self.visitors, self.briefing, self.backup, self.autopilot,
-            self.sealion7, self.household, self.money, self.chores, self.solar, self.consumption, self.readiness, self.price_rules,
+            self.sealion7, self.household, self.money, self.chores, self.solar, self.solar_week, self.consumption, self.readiness, self.price_rules,
             self.powerguard, self.history, self.care, self.charge_outlook, self.cloud, self.evidence,
             self.sports, self.repair, self.rates, self.database, self.appwrite, self.appwrite_log, self.improve,
         )

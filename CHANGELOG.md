@@ -1,5 +1,9 @@
 # Hearth — changelog
 
+## 0.115.0
+
+- New: Solar week on Home and Energy: forecast for the next days, the cloudy case, what is still to come today, and which days the sun alone can fill the battery. Reads Solcast by itself; nothing to switch on.
+
 ## 0.114.0
 
 - Change: Home and the wall screen are calmer: no decorative rings, glows or idle orb animation, flat chores and chips, bigger tap buttons, line-icon star.

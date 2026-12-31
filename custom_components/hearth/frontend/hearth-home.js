@@ -922,6 +922,14 @@ button.tile:active,.tile:has(> .room-hit:active){transform:scale(.982)}
 #home .ch-goal svg{width:16px;height:16px;flex:none;color:#E9A800}
 #home .ch-list small{font-size:12px}
 #home .chores .preset[aria-pressed=true]{background:color-mix(in srgb,#2E9E6B 10%,transparent);border-color:#2E9E6B;color:var(--ink)}
+.sw{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.sw li{display:grid;grid-template-columns:3.2em 1fr 6.4em;align-items:center;gap:12px;font-size:14px}
+.sw i{position:relative;display:block;height:10px;border-radius:5px;background:color-mix(in srgb,var(--muted) 18%,transparent)}
+.sw b{display:block;height:100%;border-radius:5px;background:#E9A800}
+.sw u{position:absolute;top:-3px;width:2px;height:16px;margin-left:-1px;background:var(--ink)}
+.sw em{font-style:normal;font-weight:600;text-align:right}
+.sw em small{display:block;font-weight:400;font-size:11px;color:var(--muted)}
+.sw-note{margin:12px 0 0;font-size:13px;color:var(--muted)}
 `;
 
 const glyphs = {
@@ -1361,7 +1369,7 @@ class HearthHome extends HTMLElement {
       alerts:{title:'Energy alerts',fields:[n('soc_low','Alert when any SoC is below',30,'%'),
         n('import_kw','Grid import outside the cheap window above',0.3,'kW'),n('export_kw','Feed-in outside the cheap window above',0.3,'kW'),
         n('export_ok_c','Feed-in is fine at or above',20,'c/kWh'),n('big_kw','Big load (house, excl. EV) above',2,'kW'),n('push','Phone push for warnings (1 on, 0 off)',1,''),n('offer_ev','Ask on the phone to schedule EV charging (1/0)',1,''),n('live_push','Live charging notification (1/0)',1,'')],rows:['Home battery low','EV low','Grid import','Cheap feed-in','Big loads','Bill over budget','Battery full outlook','Device batteries'],rowsLabel:'Alert on'},
-      plan:{title:'Plan, bill & history',fields:[],rows:['Timeline','Bill','Bills due','Forecast','History']},
+      plan:{title:'Plan, bill & history',fields:[],rows:['Timeline','Bill','Bills due','Solar week','Forecast','History']},
       bins:{title:'Bins',fields:[],rows:['Waste note']},
       vibe:{title:'Orb vibe',fields:[e('ess','Home battery SoC','sensor','battery.soc',bsoc),e('ev','EV SoC','sensor','ev.soc',evsoc),e('forecast','PV forecast today','sensor','solar.today',fc),e('produced','PV produced today','sensor','day.pv',pvDay),
         e('download','Internet download','sensor',null,{re:/(speedtest|internet|wan).*down/i}),e('ping','Internet ping','sensor',null,{re:/(speedtest|internet|wan).*ping/i}),
@@ -2223,6 +2231,18 @@ class HearthHome extends HTMLElement {
     return this.block('Bills coming up','calendar',`<div class="cv"><div class="cv-kpis" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">${kpi('Next 7 days',m.week,'#E9A23B')}${kpi('Next 30 days',m.month,'#3C78D8')}</div>
       <div class="cv-card"><div class="device-rows">${m.bills.slice(0,8).map(b => `<div><span>${escapeHTML(when(b))} · ${escapeHTML(b.name)}</span><b>${b.amount == null ? '—' : $(b.amount)}</b></div>`).join('')}</div></div></div>`);
   }
+  /* The week ahead: one bar a day, a tick for the cloudy case. */
+  hearthSolarWeek(d) {
+    const w = d.solar_week; if (!w?.days?.length || !this.shown('plan','Solar week')) return '';
+    const max = Math.max(1, ...w.days.map(x => x.kwh));
+    const pct = v => Math.max(0, Math.min(100, v / max * 100));
+    const name = x => this.binDate(x.date,{weekday:'short'});
+    const rows = w.days.map(x => `<li><span>${escapeHTML(name(x))}</span><i aria-hidden="true"><b style="width:${pct(x.kwh)}%"></b>${x.low != null ? `<u style="left:${pct(x.low)}%"></u>` : ''}</i><em>${Math.round(x.kwh)} kWh${x.low != null ? `<small>${T('cloudy {n}',{n:Math.round(x.low)})}</small>` : ''}</em></li>`).join('');
+    const fills = w.days.filter(x => x.fills).map(name), judged = w.days.some(x => x.fills != null);
+    const line = [w.left != null && T('Still to come today: {n} kWh',{n:Math.round(w.left)}),
+      judged && (fills.length ? T('Sun alone can fill the battery: {days}',{days:fills.join(', ')}) : T('No day this week fills the battery from sun alone'))].filter(Boolean);
+    return this.block('Solar week','sun',`<ul class="sw">${rows}</ul>${line.length ? `<p class="sw-note">${line.map(escapeHTML).join('<br>')}</p>` : ''}`);
+  }
   /* Solar forecast vs actual: how close the provider is, and the correction Hearth applies. */
   hearthForecast(d) {
     const f = (d.energy || {}).solar_forecast; if (!f || !this.shown('plan','Forecast')) return '';
@@ -2945,7 +2965,7 @@ class HearthHome extends HTMLElement {
     const moreBlock = more ? `<details class="ax-more"><summary>${T('Forecast & history')}</summary>${more}</details>` : '';
     // Order: anything that needs you, then today (solar, plan, bill), then the detail, folded.
     const fold = (title, body) => body ? `<details class="ax-more"><summary>${T(title)}</summary>${body}</details>` : '';
-    return this.setupCard() + this.overrideNotice() + this.block('Solar','sun',today + this.hearthSolar(d)) + this.hearthBill(d) + this.hearthMoney(d)
+    return this.setupCard() + this.overrideNotice() + this.block('Solar','sun',today + this.hearthSolar(d)) + this.hearthSolarWeek(d) + this.hearthBill(d) + this.hearthMoney(d)
       + moreBlock + fold('Price rules and grid guard', this.hearthPriceRules() + this.hearthGuard()) + fold('What Hearth has learned', this.hearthNeeds() + this.hearthReadiness());
   }
   /* Price / battery / EV cards sit next to the energy flow (flow card side panel is turned off). */
@@ -3096,7 +3116,7 @@ class HearthHome extends HTMLElement {
         </svg><svg class="pr" id="plan-ring" viewBox="-20 -20 400 400" role="slider" tabindex="0" aria-label="${T('Plan ring: drag or use arrow keys to move through the next 24 hours')}" data-plan-scrub="clock"></svg><div class="orb-contact" aria-hidden="true"></div><div class="scene" aria-hidden="true">${signalScenes}</div><button class="orb" data-act="orb" aria-label="${T('Show event or home status')}" aria-pressed="false"></button><button class="orb-fix" id="orb-fix" data-act="orb-fix" hidden></button><time class="clock" aria-label="${T('Current time')}"></time><div class="orb-wx" id="orb-wx" hidden></div><span class="orb-caption"></span></div>
         <div class="stage-foot"><span id="stage-weather" class="weather"></span><button data-act="power" class="quiet" hidden>${T('Power draw')}</button><button data-act="close-event" class="quiet" hidden>${T('Close preview')}</button></div><button class="close-x" data-act="close-event" aria-label="${T('Close event preview')}">×</button><span class="signal-progress" aria-hidden="true" hidden></span></div>
         <div class="presets" id="presets" role="group" aria-label="${T('Scenes')}" hidden></div>
-        <div id="ax-advice"></div><div id="home-chores"></div>
+        <div id="ax-advice"></div><div id="home-week"></div><div id="home-chores"></div>
         <section class="section" aria-labelledby="now-heading"><div class="section-head"><h2 id="now-heading">${T('Now')}</h2></div><div class="overview"></div></section>
         <section class="section" id="home-rooms-section"><div class="section-head"><h2>${T('Rooms')}</h2><button class="quiet" data-go="rooms">${T('All rooms')}</button></div><div class="rooms" id="home-rooms"></div></section>
         <section class="section" id="activity" hidden><div class="section-head"><h2>${T('Recent events')}</h2></div><div class="activity"></div></section>
@@ -3912,6 +3932,7 @@ class HearthHome extends HTMLElement {
     if (page === 'home') {
       this.setHTML('.overview',this.overview(rows,named));
       this.setHTML('#home-chores',this.choresHTML());
+      this.setHTML('#home-week',this.hearth() ? this.hearthSolarWeek(this.hearth()) : '');
       const presets = this.presets(rows);
       this.$('#presets').hidden = !presets;
       this.setHTML('#presets',presets);
