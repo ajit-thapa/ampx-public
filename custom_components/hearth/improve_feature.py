@@ -60,18 +60,22 @@ class Improve(Feature):
             hours = {r["ts"]: r["soc"] for r in db.pull("SELECT ts, soc FROM reading WHERE res = 'hour' AND ts >= ?", (since,))}
             plans = db.pull("SELECT id, made_at FROM plan WHERE made_at >= ? ORDER BY made_at", (since_iso,))
             decisions = db.pull("SELECT rule, carried_out FROM decision WHERE at >= ?", (since_iso,))
-            slots = {p["id"]: db.pull("SELECT starts_at, soc FROM plan_slot WHERE plan_id = ?", (p["id"],)) for p in plans}
+            slots: dict[int, list[dict[str, Any]]] = {p["id"]: [] for p in plans}
+            for r in db.pull("SELECT plan_id, starts_at, soc FROM plan_slot WHERE plan_id IN (SELECT id FROM plan WHERE made_at >= ?)", (since_iso,)):
+                if r["plan_id"] in slots:
+                    slots[r["plan_id"]].append(r)
             return hours, plans, decisions, slots
 
-        hours, plans, decisions, slots = await self.hass.async_add_executor_job(gather)
-        errors, scores = [], []
-        for p in plans:
-            err = improve.soc_error(slots[p["id"]], hours)
-            if err:
-                errors.append(err)
-                scores.append((improve.plan_score(err["mae"]), p["id"]))
-        if scores:
-            await self.hass.async_add_executor_job(db.score_plans, scores)
+        async with self.brain.database._lock:   # the five-minute writer waits here instead of timing out on the file
+            hours, plans, decisions, slots = await self.hass.async_add_executor_job(gather)
+            errors, scores = [], []
+            for p in plans:
+                err = improve.soc_error(slots[p["id"]], hours)
+                if err:
+                    errors.append(err)
+                    scores.append((improve.plan_score(err["mae"]), p["id"]))
+            if scores:
+                await self.hass.async_add_executor_job(db.score_plans, scores)
         full = improve.full_by_evening(hours, now.tzinfo or dt_util.get_default_time_zone(), 14, now)
         rules = improve.rule_outcomes(decisions)
         health = []

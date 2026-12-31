@@ -1,5 +1,6 @@
 """Hearth's nightly self-review: scores, lessons, and that it only ever writes scores and text."""
 
+import asyncio
 from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -51,3 +52,17 @@ async def test_the_review_scores_plans_and_tells_once(hass: HomeAssistant):
     await brain.improve.review()
     assert first["at"] and brain.improve.status()["found"] == first["found"]
     assert brain.improve.told == sorted(set(brain.improve.told), key=brain.improve.told.index)   # each lesson told once
+
+
+async def test_the_review_waits_for_the_database_writer(hass: HomeAssistant):
+    from .test_care_feature import _setup
+
+    brain = await _setup(hass)
+    assert await brain.database.sync(everything=True)
+    brain.improve.at = ""
+    async with brain.database._lock:
+        task = hass.async_create_task(brain.improve.review())
+        await asyncio.sleep(0.2)
+        assert not task.done() and not brain.improve.at
+    await task
+    assert brain.improve.at

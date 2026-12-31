@@ -190,3 +190,14 @@ async def test_backups_leave_keys_out_and_old_ones_are_cleaned(hass: HomeAssista
     item = brain.repair.items["rates"]
     assert item["rates"]["rate_shoulder"] == 11.11 and item["rates"]["supply_charge"] == 166.6
     assert "the backup of 2026-12-14" in item["text"] and "typed in" not in item["text"]
+
+
+def test_plan_scores_land_in_one_transaction(db):
+    for made in ("2026-12-01T10:00", "2026-12-01T11:00"):
+        db.write({"now": made, "plan": {"made": made, "rows": []}})
+    ids = [r["id"] for r in db.pull("SELECT id FROM plan ORDER BY id")]
+    with sqlite3.connect(db.path) as c:
+        c.execute(f"CREATE TRIGGER stop BEFORE UPDATE ON plan WHEN new.id = {ids[1]} BEGIN SELECT RAISE(ABORT, 'no'); END")
+    with pytest.raises(sqlite3.DatabaseError):
+        db.score_plans([(90.0, ids[0]), (80.0, ids[1])])
+    assert [r["score"] for r in db.pull("SELECT score FROM plan ORDER BY id")] == [None, None]

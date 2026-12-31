@@ -1,5 +1,9 @@
 # Hearth — changelog
 
+## 0.115.1
+
+- Fix: hearth.db "database is locked" during the nightly self-review.
+
 ## 0.115.0
 
 - New: Solar week on Home and Energy: forecast for the next days, the cloudy case, what is still to come today, and which days the sun alone can fill the battery. Reads Solcast by itself; nothing to switch on.

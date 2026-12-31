@@ -283,7 +283,13 @@ class Database:
     def score_plans(self, scores: list[tuple[float, int]]) -> None:
         """Put each plan's score (how close it was to what happened) beside it."""
         with closing(self._connect()) as db:
-            db.executemany("UPDATE plan SET score = ? WHERE id = ?", scores)
+            db.execute("BEGIN IMMEDIATE")   # one commit: a commit per plan held the file long enough to lock out other writers
+            try:
+                db.executemany("UPDATE plan SET score = ? WHERE id = ?", scores)
+                db.execute("COMMIT")
+            except BaseException:
+                db.execute("ROLLBACK")
+                raise
 
     def columns(self, table: str) -> list[tuple[str, str]]:
         """(name, declared type) of each column; ``table`` must be one of Hearth's own."""
