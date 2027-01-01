@@ -1,5 +1,9 @@
 # Hearth — changelog
 
+## 0.119.1
+
+- Fix: the dog no longer sits in a dark purple box. It sits on the page's own background, in light and dark.
+
 ## 0.119.0
 
 - Change: the cocker spaniel is now furry and golden, with long curly ears, a white chest and big brown eyes. The neon stays in its card, and its collar keeps the price colour.

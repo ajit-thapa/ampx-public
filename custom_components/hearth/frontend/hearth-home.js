@@ -932,15 +932,15 @@ button.tile:active,.tile:has(> .room-hit:active){transform:scale(.982)}
 .sw-note{margin:12px 0 0;font-size:13px;color:var(--muted)}
 /* ---- the neon spaniel beside the orb ---- */
 .home-row{display:grid;grid-template-columns:minmax(0,1fr) 232px;gap:14px;align-items:stretch}.home-row>.stage{min-width:0}
-.pet{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px 14px;border:1px solid #00F0FF55;border-radius:28px;background:radial-gradient(ellipse at 50% 46%,#6a2bb8 0,#2a1150 38%,#0a0820 76%);box-shadow:0 0 22px #00f0ff26,inset 0 0 26px #ff2bd61f;color:#EAF7FF;font:inherit;cursor:pointer;overflow:hidden;min-height:170px}
-.pet:focus-visible{outline:2px solid #00F0FF;outline-offset:3px}
+.pet{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px 14px;border:0;border-radius:28px;background:none;color:var(--ink);font:inherit;cursor:pointer;overflow:hidden;min-height:170px}
+.pet:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .pet .dog,.pet .runner{display:block;width:100%;max-width:210px;height:auto;overflow:visible}
 .pet .runner{display:none;max-width:210px}.pet[data-run] .runner{display:block}.pet[data-run] .dog{display:none}
-.pet-say{font-size:12.5px;line-height:1.35;text-align:center;color:#CFF9FF;text-shadow:0 0 8px #00f0ff88}
-.run-leg.far{filter:brightness(.62)}.run-collar{fill:none;stroke:hsl(var(--orb-hue) 100% 52%);stroke-width:26;stroke-linecap:round}.run-wind,.run-ground{fill:none;stroke:#00F0FF;stroke-width:10;stroke-linecap:round}.run-wind{opacity:.6}.run-ground{stroke-dasharray:72 56}
+.pet-say{font-size:12.5px;line-height:1.35;text-align:center;color:var(--ink)}
+.run-leg.far{filter:brightness(.62)}.run-collar{fill:none;stroke:hsl(var(--orb-hue) 100% 52%);stroke-width:26;stroke-linecap:round}.run-wind,.run-ground{fill:none;stroke:var(--muted);stroke-width:10;stroke-linecap:round}.run-wind{opacity:.6}.run-ground{stroke-dasharray:72 56}
 .dog-tail,.dog-body,.dog-ear,.dog-head{transform-box:view-box}.dog-tail{transform-origin:290px 1060px}.dog-ear{transform-origin:335px 290px;transition:transform .5s}.dog-head{transform-origin:500px 700px;transform:rotate(3deg);transition:transform .5s}
 .eye-rim{fill:#140906}.eye-white{fill:#FFF8F0}.dog-shine{fill:#fff}.dog-look{transform:translate(var(--lx,0px),var(--ly,0px));transition:transform .18s ease-out}.dog-lid{fill:#CF8A42;display:none}.dog-lid.lash{fill:none;stroke:#2A140A;stroke-width:9;stroke-linecap:round}.dog-line{fill:none;stroke:#2A140A;stroke-width:12;stroke-linecap:round;stroke-linejoin:round}.dog-brow{stroke:#7A3E12;stroke-width:16}
-.m-in{fill:#3A0D14;stroke:#1B0709;stroke-width:9;stroke-linejoin:round}.m-teeth{fill:#FFFDF6}.m-crease{fill:none;stroke:#C2405F;stroke-width:7;stroke-linecap:round}.dog-tongue{fill:#F0788C}.dog-collar{fill:hsl(var(--orb-hue) 100% 52%)}.dog-tag{fill:#FFE14D;stroke:#B98A22;stroke-width:6}.dog-zzz{fill:#00F0FF;font:600 100px system-ui;display:none}.dog .m-shut{display:none}
+.m-in{fill:#3A0D14;stroke:#1B0709;stroke-width:9;stroke-linejoin:round}.m-teeth{fill:#FFFDF6}.m-crease{fill:none;stroke:#C2405F;stroke-width:7;stroke-linecap:round}.dog-tongue{fill:#F0788C}.dog-collar{fill:hsl(var(--orb-hue) 100% 52%)}.dog-tag{fill:#FFE14D;stroke:#B98A22;stroke-width:6}.dog-zzz{fill:var(--muted);font:600 100px system-ui;display:none}.dog .m-shut{display:none}
 .pet[data-persona=night] .dog .m-smile,.pet[data-mood=alert] .dog .m-smile{display:none}.pet[data-persona=night] .dog .m-shut,.pet[data-mood=alert] .dog .m-shut{display:inline}
 .dog .e-happy,.dog .e-sleep,.dog .dog-brow,.dog .m-pant,.dog .m-flat,.dog .m-sad{display:none}
 .pet[data-persona=thriving] .dog .e-open,.pet[data-persona=night] .dog .e-open{display:none}
@@ -1034,7 +1034,8 @@ const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':
 /* Hearth's cocker spaniel. One drawing; the mood on the stage picks eyes and mouth, the collar takes the price colour. */
 // The layers in frontend/dog are painted strand by strand by tools/dog; eyes, mouth and collar are drawn here so the mood can change them.
 const DOG_ART = `${(globalThis.document?.querySelector('script[src*="hearth-home.js"]')?.src || '/hearth_static/hearth-home.js').replace(/hearth-home\.js.*$/, '')}dog/`;
-const SPANIEL = `<svg class="dog" viewBox="-30 40 1060 1180" aria-hidden="true"><defs><radialGradient id="dogIris" cx=".5" cy=".7" r=".6"><stop offset="0" stop-color="#B5652A"/><stop offset=".6" stop-color="#6B3212"/><stop offset="1" stop-color="#2A1008"/></radialGradient></defs>
+const SPANIEL = `<svg class="dog" viewBox="-30 40 1060 1180" aria-hidden="true"><defs><radialGradient id="dogIris" cx=".5" cy=".7" r=".6"><stop offset="0" stop-color="#B5652A"/><stop offset=".6" stop-color="#6B3212"/><stop offset="1" stop-color="#2A1008"/></radialGradient><radialGradient id="dogFloor"><stop offset="0" stop-color="#3A2410" stop-opacity=".34"/><stop offset="1" stop-color="#3A2410" stop-opacity="0"/></radialGradient></defs>
+<ellipse cx="500" cy="1172" rx="390" ry="46" fill="url(#dogFloor)"/>
 <image class="dog-tail" href="${DOG_ART}tail.webp" width="1000" height="1220"/><image class="dog-body" href="${DOG_ART}body.webp" width="1000" height="1220"/>
 <path class="dog-collar" d="M388 690q112 70 224 0l4 36q-116 70-232 0z"/><circle class="dog-tag" cx="500" cy="768" r="27"/>
 <g class="dog-head"><image href="${DOG_ART}head.webp" width="1000" height="1220"/>

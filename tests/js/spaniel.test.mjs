@@ -43,3 +43,9 @@ test("every painted layer the dog uses is shipped", () => {
   assert.ok(used.size >= 11);
   for (const f of used) assert.ok(fs.existsSync(path.join(dir, f)), f);
 });
+
+test("the dog sits on the page's own background, in either theme", () => {
+  const rule = SRC.match(/\n\.pet\{([^}]*)\}/)[1];
+  assert.match(rule, /background:none/);
+  assert.match(rule, /color:var\(--ink\)/);
+});
