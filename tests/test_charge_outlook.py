@@ -395,3 +395,15 @@ def test_it_never_says_the_sun_will_fill_it_when_the_forecast_falls_short():
     ready = NOON.replace(hour=17)
     assert "fill it by 17:00" in co.no_charge_text({"at_ready": 99.5, "ready": ready})
     assert co.no_charge_text({"at_ready": 87.3, "ready": ready}) == "No grid charge planned. Heading for about 87% by 17:00."
+
+
+def test_a_small_top_up_is_not_skipped_when_the_battery_would_end_short():
+    """1 January 2027, 13:12: 1.4 kWh short was 'too small', so it planned nothing and ended at 95%."""
+    now, args = NOON.replace(hour=13, minute=15), (NOON.replace(hour=10), NOON.replace(hour=14), NOON.replace(hour=17), 9.3)
+    seen = 0
+    for soc in range(70, 99):
+        for pv in range(30, 64, 3):
+            c = co.charge_plan(_inputs(soc=float(soc), cap_kwh=52.0, max_kw=9.3, pv_day=float(pv), ev_kw=7.4, ev_kwh=14.0), now, *args)
+            assert c["do"] or c["at_ready"] >= co.NEAR, (soc, pv, c)
+            seen += c["do"] and c["kwh"] < co.MIN_KWH
+    assert seen, "some of these needed only a small top-up"

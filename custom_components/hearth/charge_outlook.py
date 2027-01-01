@@ -231,7 +231,7 @@ def charge_plan(i: Inputs, now: datetime, opens: datetime, closes: datetime, rea
     start = max(start - STEP, first)
     p = project(i, now, speed=speed, grid=Grid(start, closes, kw, stop))
     got = level_at(p, closes)
-    if p["grid_kwh"] < MIN_KWH:
+    if p["grid_kwh"] < MIN_KWH and level_at(alone, ready) >= NEAR:  # too small to bother with, unless the battery would end short
         return {**out, "at_ready": round(level_at(alone, ready), 1), "pack_full": alone["pack_full"]}
     return {**out, "do": True, "start": start, "end": p["grid_end"] or closes, "kwh": p["grid_kwh"],
             "at_ready": round(level_at(p, ready), 1), "short": got < stop - 1, "pack_full": p["pack_full"], "packs_ready": packs_at(p, ready),

@@ -1,5 +1,9 @@
 # Hearth — changelog
 
+## 0.120.2
+
+- Fix: a small top-up (under 1.5 kWh) is no longer skipped when the battery would otherwise miss 100% by 17:00.
+
 ## 0.120.1
 
 - Fix: the grid top-up plan uses your battery's real charge speed (both inverters together) instead of the 5 kW setting, also right after a restart. Autopilot still commands its own setting.
