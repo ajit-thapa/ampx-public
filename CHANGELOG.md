@@ -1,5 +1,9 @@
 # Hearth — changelog
 
+## 0.116.0
+
+- New: the Home orb is now a cocker spaniel. Its face follows the home (thriving, happy, calm, tired, worried, asleep, alert) and its collar takes the price colour. Tap it as before.
+
 ## 0.115.1
 
 - Fix: hearth.db "database is locked" during the nightly self-review.

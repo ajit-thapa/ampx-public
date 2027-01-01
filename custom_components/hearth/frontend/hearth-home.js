@@ -930,6 +930,30 @@ button.tile:active,.tile:has(> .room-hit:active){transform:scale(.982)}
 .sw em{font-style:normal;font-weight:600;text-align:right}
 .sw em small{display:block;font-weight:400;font-size:11px;color:var(--muted)}
 .sw-note{margin:12px 0 0;font-size:13px;color:var(--muted)}
+/* ---- the spaniel in place of the orb ---- */
+.stage .orb,.hearth[data-theme=dark] .stage .orb,#home .stage:not([data-awake=true]) .orb{background:none;border:0;box-shadow:none;animation:none;padding:0;filter:none;width:clamp(124px,13vw,176px)}.stage[data-ring] .orb{width:124px}
+.stage .orb::before,.stage .orb::after{display:none}
+.stage:not([data-awake=true]) .orb{translate:0 -20px}
+.stage .orb .dog{display:block;width:100%;height:auto;overflow:visible}
+.dog-skull{fill:#C9773A}.dog-blaze{fill:#F6DDBB}.dog-tuft,.dog-ear{fill:#A9561F}.dog-ear{stroke:#8A4317;stroke-width:1.2;transform-box:fill-box;transform-origin:85% 8%;transition:transform .5s}
+.dog-eye,.dog-nose{fill:#2A1A12}.dog-shine{fill:#fff}.dog-lid{fill:#C9773A;display:none}.dog-line{fill:none;stroke:#3A2416;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.dog-tongue{fill:#F08A96}.dog-collar{fill:hsl(var(--orb-hue) 62% 45%)}.dog-tag{fill:#F2C14E;stroke:#B98A22;stroke-width:1}.dog-zzz{fill:var(--muted);font:600 12px system-ui;display:none}
+.dog .e-happy,.dog .e-sleep,.dog .dog-brow,.dog .m-pant,.dog .m-flat,.dog .m-sad{display:none}
+.stage[data-persona=thriving] .dog .e-open,.stage[data-persona=night] .dog .e-open{display:none}
+.stage[data-persona=thriving] .dog .e-happy,.stage[data-persona=night] .dog .e-sleep{display:inline}
+.stage[data-persona=thriving] .dog .m-pant,.stage[data-persona=happy] .dog .m-pant,.orb:hover .dog .m-pant{display:inline}
+.stage[data-persona=thriving] .dog .m-smile,.stage[data-persona=happy] .dog .m-smile,.orb:hover .dog .m-smile{display:none}
+.stage[data-persona=tired] .dog .dog-lid{display:inline}.stage[data-persona=tired] .dog .m-flat,.stage[data-persona=worried] .dog .m-sad,.stage[data-persona=worried] .dog .dog-brow{display:inline}
+.stage[data-persona=tired] .dog .m-smile,.stage[data-persona=worried] .dog .m-smile{display:none}
+.stage[data-persona=tired] .dog .dog-ear{transform:rotate(-4deg)}.stage[data-persona=worried] .dog .dog-ear{transform:rotate(-8deg)}
+.stage[data-persona=night] .dog .dog-zzz{display:inline}
+.stage[data-mood=alert] .dog .dog-ear{transform:rotate(11deg)}.stage[data-mood=alert] .dog .dog-brow{display:inline}
+@media(prefers-reduced-motion:no-preference){.dog .e-open{transform-box:fill-box;transform-origin:center;animation:dog-blink 5.5s infinite}.stage[data-persona=thriving] .dog .dog-head,.stage[data-persona=happy] .dog .m-pant{animation:dog-pant 1.4s ease-in-out infinite}.orb:hover .dog-ear{transform:rotate(9deg)}}
+@keyframes dog-blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.08)}}@keyframes dog-pant{50%{transform:translateY(1.6px)}}
+.stage:not([data-awake=true]) .orb-zone .clock{top:calc(50% + 54px);font-size:24px}
+.stage:not([data-awake=true]) .orb-zone .clock[data-plan]::before{display:inline;font-size:8px;margin-right:5px;vertical-align:3px}
+.stage:not([data-awake=true]) .orb-wx{left:calc(50% + 90px);top:calc(50% - 20px);width:76px;aspect-ratio:1.5}
+@media(max-width:730px){.stage .orb,.stage[data-ring] .orb{width:clamp(100px,28vw,124px)}.stage:not([data-awake=true]) .orb-zone .clock,.stage[data-ring]:not([data-awake=true]) .orb-zone .clock{top:calc(50% + 48px);font-size:20px}.stage[data-ring]:not([data-awake=true]) .orb-wx{left:calc(50% + 76px);width:62px}}
 `;
 
 const glyphs = {
@@ -1002,6 +1026,27 @@ const toggleDomains = new Set(['light','switch','fan','input_boolean']);
 let number = new Intl.NumberFormat(EN_LOC,{maximumFractionDigits:1});
 const collator = new Intl.Collator(undefined,{numeric:true,sensitivity:'base'});
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch]);
+/* Hearth's cocker spaniel. One drawing; the mood on the stage picks eyes and mouth, the collar takes the price colour. */
+const SPANIEL = `<svg class="dog" viewBox="-6 0 132 108" aria-hidden="true">
+<g class="dog-head">
+<path class="dog-skull" d="M60 10c23 0 35 16 35 37 0 14-4 22-10 28-2 13-12 22-25 22s-23-9-25-22c-6-6-10-14-10-28 0-21 12-37 35-37z"/>
+<path class="dog-blaze" d="M60 14c5 8 4 20 5 30 12 6 19 14 19 24 0 13-11 22-24 22s-24-9-24-22c0-10 7-18 19-24 1-10 0-22 5-30z"/>
+<path class="dog-tuft" d="M48 13c3-7 9-9 12-5 4-5 11-3 13 5-8-3-17-3-25 0z"/>
+<g class="e-open"><circle class="dog-eye" cx="45" cy="48" r="5.6"/><circle class="dog-eye" cx="75" cy="48" r="5.6"/><circle class="dog-shine" cx="47" cy="46" r="1.9"/><circle class="dog-shine" cx="77" cy="46" r="1.9"/><path class="dog-lid" d="M37 48h16v-8H37zM67 48h16v-8H67z"/></g>
+<path class="e-happy dog-line" d="M39 50q6-8 12 0M69 50q6-8 12 0"/>
+<path class="e-sleep dog-line" d="M39 47q6 6 12 0M69 47q6 6 12 0"/>
+<path class="dog-brow dog-line" d="M38 38q6-3 12-5M82 38q-6-3-12-5"/>
+<path class="dog-nose" d="M60 61c6 0 10 2 10 5 0 4-6 8-10 8s-10-4-10-8c0-3 4-5 10-5z"/>
+<path class="m-smile dog-line" d="M60 74v4M49 79q5 5 11-1 6 6 11 1"/>
+<g class="m-pant"><path class="dog-tongue" d="M53 80h14c0 9-2 14-7 14s-7-5-7-14z"/><path class="dog-line" d="M60 74v6M48 78q5 5 12 2 7 3 12-2M60 83v7"/></g>
+<path class="m-flat dog-line" d="M60 74v6M52 81h16"/>
+<path class="m-sad dog-line" d="M60 74v5M51 85q9-9 18 0"/>
+</g>
+<g transform="translate(-7 0)"><path class="dog-ear left" d="M38 24C22 20 10 31 10 47c0 8-5 12-4 21 1 7 7 8 7 15 0 8 8 14 16 11 9-3 10-13 11-23 1-14 3-27 8-35z"/></g>
+<g transform="matrix(-1 0 0 1 127 0)"><path class="dog-ear right" d="M38 24C22 20 10 31 10 47c0 8-5 12-4 21 1 7 7 8 7 15 0 8 8 14 16 11 9-3 10-13 11-23 1-14 3-27 8-35z"/></g>
+<path class="dog-collar" d="M41 92q19 13 38 0l1 8q-20 13-40 0z"/><circle class="dog-tag" cx="60" cy="103" r="4.2"/>
+<g class="dog-zzz"><text x="93" y="22">z</text><text x="103" y="12">z</text></g>
+</svg>`;
 const HEARTH_NEWS = [['0.48','Solar forecast self-tuning (Solcast/Helios/blend) and a forecast-vs-actual accuracy card.'],['0.47','Bins: a daily note from Hearth on landfill, recycling and cutting waste.'],['0.46','One settings hub for Hearth and Hearth, larger type, no per-widget gears; free-only OpenRouter models and AI fallback.'],['0.45','Settings hub with search; one house style across every screen.'],['0.44','Plan timeline, bill vs last month, 7/30-day history, phone layout, backups, big-load and gateway alerts, phone-approved EV charging.'],['0.43','Hearth: AI read of the home on the orb, ask-your-home chat.'],['0.42','Widget builder, energy-flow settings, energy alerts.']];
 const icon = key => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="${glyphs[key] || glyphs.device}"/></svg>`;
 function drawing(key,room=false) {
@@ -3113,7 +3158,7 @@ class HearthHome extends HTMLElement {
           <ellipse cx="180" cy="180" rx="158" ry="75" transform="rotate(-32 180 180)" opacity=".66"/><ellipse cx="180" cy="180" rx="157" ry="86" transform="rotate(33 180 180)" opacity=".32"/>
           <g class="ring-calibration"><circle cx="180" cy="180" r="165" stroke-dasharray="1 10" opacity=".78"/><path d="M180 13v16m0 302v17M13 180h16m302 0h17M62 62l13 13m210 210 13 13M298 62l-13 13M75 285l-13 13" opacity=".55"/></g>
           <path class="trace" pathLength="1" d="M180 61a119 119 0 1 1-119 119"/><circle cx="180" cy="61" r="3.5" class="point"/><circle cx="180" cy="319" r="2.1" class="point secondary"/><g id="room-signals"></g>
-        </svg><svg class="pr" id="plan-ring" viewBox="-20 -20 400 400" role="slider" tabindex="0" aria-label="${T('Plan ring: drag or use arrow keys to move through the next 24 hours')}" data-plan-scrub="clock"></svg><div class="orb-contact" aria-hidden="true"></div><div class="scene" aria-hidden="true">${signalScenes}</div><button class="orb" data-act="orb" aria-label="${T('Show event or home status')}" aria-pressed="false"></button><button class="orb-fix" id="orb-fix" data-act="orb-fix" hidden></button><time class="clock" aria-label="${T('Current time')}"></time><div class="orb-wx" id="orb-wx" hidden></div><span class="orb-caption"></span></div>
+        </svg><svg class="pr" id="plan-ring" viewBox="-20 -20 400 400" role="slider" tabindex="0" aria-label="${T('Plan ring: drag or use arrow keys to move through the next 24 hours')}" data-plan-scrub="clock"></svg><div class="orb-contact" aria-hidden="true"></div><div class="scene" aria-hidden="true">${signalScenes}</div><button class="orb" data-act="orb" aria-label="${T('Show event or home status')}" aria-pressed="false">${SPANIEL}</button><button class="orb-fix" id="orb-fix" data-act="orb-fix" hidden></button><time class="clock" aria-label="${T('Current time')}"></time><div class="orb-wx" id="orb-wx" hidden></div><span class="orb-caption"></span></div>
         <div class="stage-foot"><span id="stage-weather" class="weather"></span><button data-act="power" class="quiet" hidden>${T('Power draw')}</button><button data-act="close-event" class="quiet" hidden>${T('Close preview')}</button></div><button class="close-x" data-act="close-event" aria-label="${T('Close event preview')}">×</button><span class="signal-progress" aria-hidden="true" hidden></span></div>
         <div class="presets" id="presets" role="group" aria-label="${T('Scenes')}" hidden></div>
         <div id="ax-advice"></div><div id="home-week"></div><div id="home-chores"></div>
