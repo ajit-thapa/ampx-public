@@ -410,6 +410,7 @@ button.tile:active,.tile:has(> .room-hit:active){transform:scale(.982)}
 .tile.active .label svg{color:var(--accent)}
 .arrow{position:absolute;top:13px;right:13px;z-index:2;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;color:var(--symbol);transition:transform .25s,color .25s}
 .arrow svg{width:13px;height:13px}
+.arrow::after{content:'';position:absolute;inset:-9px;border-radius:50%}
 .tile:hover .arrow{transform:rotate(-25deg);color:var(--accent)}
 .value{display:block;font-weight:520;font-size:clamp(24px,2.8vw,34px);letter-spacing:-.03em;line-height:1.05;font-variant-numeric:tabular-nums}
 .tile small{display:block;color:var(--muted);font-size:11px;margin-top:5px}
@@ -851,7 +852,7 @@ button.tile:active,.tile:has(> .room-hit:active){transform:scale(.982)}
 @media(max-width:730px){.rooms{grid-template-columns:repeat(2,minmax(0,1fr))}.activity{grid-template-columns:1fr}.stage{min-height:300px}.orb-zone{min-height:298px}.stage-copy{padding-left:24px}.stage-foot{left:24px}.clock{font-size:clamp(54px,12vw,78px)}}
 @media(max-width:480px){
   .hearth{padding-inline:13px}.top{flex-wrap:wrap;gap:0;padding:10px 0 6px;min-height:0;margin-bottom:12px}.top-right{order:1}.nav{order:2;width:100%;margin-top:8px}.nav button{flex:1;padding-inline:8px}
-  .stage{border-radius:22px;grid-template-columns:1fr 112px;min-height:0}.orb-zone{min-height:132px;margin-right:4px}.stage-copy{padding:14px 0 14px 15px}.orb-zone .clock{font-size:15px}.orb-zone .clock[data-plan]::before{display:none}.stage-foot{display:none!important}.orbit{opacity:.45}.date{font-size:9px;gap:5px;letter-spacing:.07em}.date::before{width:10px}
+  .stage{border-radius:22px;grid-template-columns:1fr 112px;min-height:0}.orb-zone{min-height:132px;margin-right:4px}.stage-copy{padding:14px 0 14px 15px}.orb-zone .clock{font-size:15px}.orb-zone .clock[data-plan]::before{display:none}.stage-foot{display:none!important}.orbit{opacity:.45}.date{font-size:11px;gap:5px;letter-spacing:.07em}.date::before{width:10px}
   .stage-copy:not(.is-event) .headline{font-size:20px}.headline{font-size:clamp(22px,6vw,30px)}#summary{gap:5px;margin-top:9px}.state-chip{padding:3px 7px;font-size:10px}.state-chip svg{width:11px;height:11px}
   .stage-foot{left:14px;right:11px;min-height:36px;font-size:10px}.stage-foot button{min-height:27px;font-size:10px;padding:4px 9px}.weather svg{width:12px;height:12px}
   .orb{width:64px}.orbit,.orbit-halo{width:150px}.pr{width:167px}.orb-caption{display:none}.orb-contact{top:76%;width:52px;height:10px}.scene{inset:6% -6%}.stage[data-awake=true] .orb{--orb-x:-60%;--orb-y:55%;--orb-size:.4}.stage-copy.is-event .headline{font-size:22px;margin-top:6px}
@@ -2119,9 +2120,9 @@ class HearthHome extends HTMLElement {
     const opt = pairs => pairs.map(([k,w]) => `<option value="${k}">${escapeHTML(w)}</option>`).join('');
     const inp = 'style="padding:7px 9px;border-radius:10px;border:0;background:var(--convex);box-shadow:var(--sunken-sm);color:inherit;font:inherit;font-size:13px;min-width:0"';
     const form = `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px">
-      <select id="pr-cond" ${inp}>${opt(cond)}</select><input id="pr-val" type="number" step="0.1" placeholder="c or %" ${inp} size="6">
-      <select id="pr-do" ${inp}>${opt(acts)}</select><input id="pr-ent" placeholder="switch.pool_pump (switch on/off)" ${inp}>
-      <input id="pr-from" type="number" min="0" max="24" placeholder="from h" ${inp} size="4"><input id="pr-to" type="number" min="0" max="24" placeholder="to h" ${inp} size="4">
+      <select id="pr-cond" aria-label="When" ${inp}>${opt(cond)}</select><input id="pr-val" aria-label="Price in cents, or battery percent" type="number" step="0.1" placeholder="c or %" ${inp} size="6">
+      <select id="pr-do" aria-label="Do" ${inp}>${opt(acts)}</select><input id="pr-ent" aria-label="Switch to control" placeholder="switch.pool_pump (switch on/off)" ${inp}>
+      <input id="pr-from" aria-label="From hour" type="number" min="0" max="24" placeholder="from h" ${inp} size="4"><input id="pr-to" aria-label="To hour" type="number" min="0" max="24" placeholder="to h" ${inp} size="4">
       <button class="evt-chip" data-act="pr-add">Add rule</button></div>`;
     const dirty = JSON.stringify(draft) !== JSON.stringify(r.rules || []);
     const rp = this._prReplay;
@@ -2224,7 +2225,7 @@ class HearthHome extends HTMLElement {
       this._hass.callWS({type:'hearth/readiness'}).then(r => { this._ready = r; }).catch(() => {})
         .finally(() => { this._readyBusy = false; this._readyAt = Date.now(); this.invalidate?.(); this.queue?.(); });
     }
-    const r = this._ready; if (!r) return '';
+    const r = this._ready; if (!r?.state) return '';
     const blocked = k => (r.blockers || []).includes(k) || (k === 'solver' && !(r.solver && r.solver.ok)), ok = k => !blocked(k);
     const row = (label, k, pct, text) => `<div style="display:grid;grid-template-columns:104px 1fr 150px;gap:8px;align-items:center;font-size:13px;margin:6px 0"><span>${label}</span><div class="ax-soc"><i style="--p:${Math.max(0, Math.min(100, pct))}%"></i></div><span style="text-align:right;white-space:nowrap">${text} <b style="color:${ok(k) ? '#1FA67A' : 'var(--muted)'}">${ok(k) ? '✓' : ''}</b></span></div>`;
     const pc = v => v == null ? '—' : `${Math.round(v * 100)}%`;
@@ -3178,7 +3179,7 @@ class HearthHome extends HTMLElement {
           <path class="trace" pathLength="1" d="M180 61a119 119 0 1 1-119 119"/><circle cx="180" cy="61" r="3.5" class="point"/><circle cx="180" cy="319" r="2.1" class="point secondary"/><g id="room-signals"></g>
         </svg><div class="orb-contact" aria-hidden="true"></div><div class="scene" aria-hidden="true">${signalScenes}</div><button class="orb" data-act="orb" aria-label="${T('Show event or home status')}" aria-pressed="false"></button><button class="orb-fix" id="orb-fix" data-act="orb-fix" hidden></button><time class="clock" aria-label="${T('Current time')}"></time><div class="orb-wx" id="orb-wx" hidden></div><span class="orb-caption"></span></div>
         <div class="stage-foot"><span id="stage-weather" class="weather"></span><button data-act="power" class="quiet" hidden>${T('Power draw')}</button><button data-act="close-event" class="quiet" hidden>${T('Close preview')}</button></div><button class="close-x" data-act="close-event" aria-label="${T('Close event preview')}">×</button><span class="signal-progress" aria-hidden="true" hidden></span></div>
-        <button class="pet" id="home-pet" data-act="pet" aria-label="${T('Ask the dog what the home needs')}">${SPANIEL}${RUNNER}<span class="pet-say" aria-live="polite"></span></button></div>
+        <button class="pet" id="home-pet" data-act="pet" >${SPANIEL}${RUNNER}<span class="pet-say"></span></button></div>
         <div class="presets" id="presets" role="group" aria-label="${T('Scenes')}" hidden></div>
         <div id="ax-advice"></div><div id="home-week"></div><div id="home-chores"></div>
         <section class="section" aria-labelledby="now-heading"><div class="section-head"><h2 id="now-heading">${T('Now')}</h2></div><div class="overview"></div></section>
@@ -3460,7 +3461,8 @@ class HearthHome extends HTMLElement {
     // the running layers sit in a hidden drawing, so fetch them early or the first run shows gaps
     if (!this._petArt) this._petArt = [...pet.querySelectorAll('.runner image')].map(i => Object.assign(new Image(), {src: i.getAttribute('href')}));
     const d = this.hearth() || {}, b = d.battery || {}, kw = Number(b.kw), charging = kw > .3, soc = b.soc ?? d.energy?.battery_soc;
-    this._petLine = [soc == null ? '' : `${T('Battery')} ${Math.round(soc)}%${charging ? ` · ${T('charging')}` : kw < -.3 ? ` · ${T('draining')}` : ''}`, s.vibe ? s.vibe.why : s.brief].filter(Boolean).join('. ') || T('All calm');
+    this._petLine = [soc == null ? '' : `${T('Battery')} ${Math.round(soc)}%${charging ? ` · ${T('charging')}` : kw < -.3 ? ` · ${T('draining')}` : ''}`, d.outlook?.text || (s.vibe ? s.vibe.why : s.brief)].filter(Boolean).join('. ') || T('All calm');
+    const say = pet.querySelector('.pet-say'); if (say.textContent !== this._petLine) say.textContent = this._petLine;
     const started = charging && this._petCharging === false;
     if (b.kw != null) this._petCharging = charging;
     if (started) this.petRun();
@@ -3474,8 +3476,8 @@ class HearthHome extends HTMLElement {
   }
   petRun() {
     const pet = this.$('#home-pet'); if (!pet) return;
-    pet.dataset.run = '1'; pet.querySelector('.pet-say').textContent = this._petLine || T('All calm');
-    clearTimeout(this._petT); this._petT = setTimeout(() => { delete pet.dataset.run; pet.querySelector('.pet-say').textContent = ''; }, 6000);
+    pet.dataset.run = '1';
+    clearTimeout(this._petT); this._petT = setTimeout(() => { delete pet.dataset.run; }, 6000);
   }
   tick() {
     const now = new Date();
@@ -4488,7 +4490,7 @@ class HearthHome extends HTMLElement {
       const picks = this.spPicks(all), ids = new Set(picks.map(e => e.id)), mine = all.filter(e => e.mine && !ids.has(e.id));
       body = (picks.length ? `<section class="sp-g"><h2>Worth watching</h2><div class="sp-list">${picks.map(e => this.spMatch(e)).join('')}</div></section>` : '')
         + (mine.length ? `<section class="sp-g"><h2>Your teams</h2><div class="sp-list">${mine.slice(0, 8).map(e => this.spMatch(e)).join('')}</div></section>` : '')
-        + (all.some(e => e.mine) ? '' : `<p class="empty">No match for ${escapeHTML((d.teams || []).join(' or '))} in the next few days.</p>`)
+        + (all.some(e => e.mine) ? '' : `<p class="empty">${(d.teams || []).length ? `No match for ${escapeHTML(d.teams.join(' or '))} in the next few days.` : 'Add the teams you follow below to see their matches here.'}</p>`)
         + (d.race && !d.race.done && Date.parse(d.race.start) - Date.now() < 14 * 864e5 ? this.spRace(d.race) : '')
         + `<section class="sp-g"><h2>Teams you follow</h2><label class="sp-f">Separate names with commas. Countries include their women’s and youth sides.<input class="sp-teams" value="${escapeHTML((d.teams || []).join(', '))}"></label></section>`;
     } else if (sp.v === 'football') {

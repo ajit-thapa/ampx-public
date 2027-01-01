@@ -127,6 +127,7 @@ class HearthStudio extends HTMLElement {
   _subOf(tab) { const subs = SUBS[tab] || []; const s = this._sub[tab]; return subs.some(x => x[0] === s) ? s : (subs[0] || [])[0]; }
   /** Load the slower data a view needs (history, statistics), at most every few minutes. */
   _fetchFor(entering) {
+    if (!this._data) return; // the first load calls this again once it has data
     const k = this._key(), stale = (at, ms) => Date.now() - (at || 0) > ms, more = this._moreAt || {};
     if (k === "energy/today") {
       if (entering ? !this._series : stale(this._seriesAt, 300000)) this._loadSeries();
@@ -1672,7 +1673,7 @@ class HearthStudio extends HTMLElement {
 
   // ---- PLAN -----------------------------------------------------------
   _viewPlan() {
-    const d = this._data, e = d.energy, sch = d.schedule;
+    const d = this._data, e = d.energy, sch = d.schedule || [];
     const W = 900, H = 260, L = 34, T = 14, B = 26, n = sch.length, bw = (W - L - 10) / n;
     const maxR = Math.max(...sch.map(r => Math.max(r.import, r.feed_in)), 1) * 1.1;
     const y = v => T + (1 - v / maxR) * (H - T - B);

@@ -245,7 +245,7 @@ class ChargeOutlook(Feature):
         if o["soc"] >= co.FULL:
             text = co.full_text(o)
         elif c:
-            text = co.plan_text(c) if c["do"] else f"No grid charge needed: the sun should fill it by {c['ready']:%H:%M}."
+            text = co.plan_text(c) if c["do"] else co.no_charge_text(c)
         elif o["ready"] and now < o["ready"]:
             text = f"Heading for about {o['at_ready']:.0f}% by {o['ready']:%H:%M}."
         else:

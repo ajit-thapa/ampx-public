@@ -1,5 +1,15 @@
 # Hearth — changelog
 
+## 0.120.0
+
+- Fix: with the car charging, Hearth could say the sun would fill the battery by 17:00 while its own forecast fell short. The car is now counted, so it plans the grid top-up it needs inside the cheap window, and the stop message waits for the right level.
+- Fix: it only promises a full battery when the forecast reaches one. Otherwise it gives the level it expects.
+- Fix: opening Energy > Plan first thing could stop the page loading.
+- Fix: Sports said "No match for in the next few days" when no teams were followed.
+- Fix: Home Assistant no longer logs an error about the old ampx name at start-up.
+- Change: the dog always shows the battery level and what the battery plan needs. Tap it to make it run.
+- Change: larger date on phones, a larger tap area on the small arrows, and labels for screen readers on the price rule form.
+
 ## 0.119.1
 
 - Fix: the dog no longer sits in a dark purple box. It sits on the page's own background, in light and dark.

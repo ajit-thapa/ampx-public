@@ -19,6 +19,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.service import async_set_service_schema
 
 from .const import DOMAIN
 
@@ -152,3 +153,5 @@ def async_register_legacy_services(hass: HomeAssistant) -> None:
 
     for name, svc in hass.services.async_services_for_domain(DOMAIN).items():
         hass.services.async_register(OLD_DOMAIN, name, make(name, svc), supports_response=svc.supports_response)
+        # the old name has no services.yaml to read, so describe the service here or Home Assistant logs an error
+        async_set_service_schema(hass, OLD_DOMAIN, name, {"name": name, "description": f"Old name of {DOMAIN}.{name}.", "fields": {}})

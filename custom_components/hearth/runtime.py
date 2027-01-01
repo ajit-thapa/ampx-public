@@ -1144,7 +1144,8 @@ class Hearth:
                   and not NOT_A_BATTERY.search(f"{state.entity_id} {name}")):
                 try:
                     if float(state.state) < LOW_BATTERY:
-                        issues.append(f"{name} battery at {float(state.state):.0f}%")
+                        label = re.sub(r"(\s*battery( level)?)+\s*$", "", name, flags=re.I) or name
+                        issues.append(f"{label} battery at {float(state.state):.0f}%")
                 except ValueError:
                     pass
             elif domain == "update" and state.state == "on":

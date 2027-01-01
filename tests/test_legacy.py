@@ -80,3 +80,16 @@ def test_leftover_data_is_found_and_copied_when_the_old_entry_is_gone(tmp_path):
     assert legacy._copy_files(tmp_path, old_id, new_id) == 2
     assert (storage / f"hearth.{new_id}.memory").exists()
     assert legacy._find_leftover(tmp_path, new_id) is None  # already has its own data
+
+
+async def test_old_service_names_are_described_without_a_services_file(hass, caplog):
+    from homeassistant.helpers.service import async_get_all_descriptions
+
+    async def handler(call):
+        return None
+
+    hass.services.async_register("hearth", "speak", handler)
+    legacy.async_register_legacy_services(hass)
+    found = await async_get_all_descriptions(hass)
+    assert found["ampx"]["speak"]["description"] == "Old name of hearth.speak."
+    assert "services.yaml for integration: ampx" not in caplog.text

@@ -166,3 +166,11 @@ test("tapping the dog makes it run and say what the home needs", async () => {
   assert.match(pet.querySelector(".pet-say").textContent, /Battery 60% · charging/);
   el.remove(); w.close();
 });
+
+test("the dog always says what the battery plan needs", async () => {
+  const { w, el, root } = await mount();
+  el.hearth = () => ({ plan: plan(), battery: { soc: 84, kw: 0 }, outlook: { text: "Charge from the grid 13:15 to 14:00." } });
+  el.renderStage();
+  assert.equal(root.querySelector(".pet-say").textContent, "Battery 84%. Charge from the grid 13:15 to 14:00.");
+  el.remove(); w.close();
+});

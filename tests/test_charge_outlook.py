@@ -377,3 +377,21 @@ async def test_missed_moment_is_not_scored(hass: HomeAssistant):
     assert c.review(_at(19)) is False and c.past == []
     c.load({"d": "2026-01-01", "morning": True})  # the shape saved before 0.102
     assert c.day["morning"] is True
+
+
+def test_a_charging_car_is_counted_in_how_full_the_battery_must_be():
+    """1 January 2027: 84% at 12:48 with the car on. It said the sun would fill it, while its own forecast ended at 87%."""
+    i = _inputs(soc=84.0, cap_kwh=52.0, max_kw=9.3, pv_day=54.0, ev_kw=7.4, ev_kwh=14.0)
+    now = NOON.replace(hour=12, minute=45)
+    args = (NOON.replace(hour=10), NOON.replace(hour=14), NOON.replace(hour=17), 9.3)
+    c = co.charge_plan(i, now, *args)
+    assert c["do"], "the sun cannot fill it while the car takes the sun"
+    assert c["at_ready"] >= co.NEAR
+    alone = co.charge_plan(co.replace(i, ev_kw=0.0, ev_kwh=0.0), now, *args)
+    assert not alone["do"], "without the car the sun is enough"
+
+
+def test_it_never_says_the_sun_will_fill_it_when_the_forecast_falls_short():
+    ready = NOON.replace(hour=17)
+    assert "fill it by 17:00" in co.no_charge_text({"at_ready": 99.5, "ready": ready})
+    assert co.no_charge_text({"at_ready": 87.3, "ready": ready}) == "No grid charge planned. Heading for about 87% by 17:00."

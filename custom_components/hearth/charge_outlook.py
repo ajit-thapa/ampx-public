@@ -187,14 +187,14 @@ def topup(gap_kwh: float, short_kwh: float, spare_kwh: float, *, buy: float, sel
 
 
 def stop_level(i: Inputs, at: datetime, ready: datetime, speed: float, goal: float = 100.0) -> float:
-    """The lowest level (%) at ``at`` from which the sun alone still reaches ``goal`` by ``ready``."""
-    sun = replace(i, ev_kw=0.0, ev_kwh=0.0)
+    """The lowest level (%) at ``at`` from which the sun still reaches ``goal`` by ``ready``,
+    with the house and a charging car (what ``i`` says it still takes) served first."""
     if at >= ready:
         return goal
     lo, hi = i.reserve, goal
     for _ in range(12):
         mid = (lo + hi) / 2
-        if level_at(project(with_level(sun, mid), at, speed=speed), ready) >= min(goal, FULL):
+        if level_at(project(with_level(i, mid), at, speed=speed), ready) >= min(goal, FULL):
             hi = mid
         else:
             lo = mid
@@ -213,7 +213,9 @@ def charge_plan(i: Inputs, now: datetime, opens: datetime, closes: datetime, rea
     if first >= closes or kw <= 0:
         return None
     speed = pace(i.pv_made, i.pv_day, _hour(now), i.sunrise, i.sunset) * SUN_TRUST
-    stop = stop_level(i, closes, ready, speed, goal)
+    # the car keeps taking sun after the window until it has what it needs
+    car_left = max(i.ev_kwh - i.ev_kw * (closes - now).total_seconds() / 3600, 0.0)
+    stop = stop_level(replace(i, ev_kwh=car_left), closes, ready, speed, goal)
     out = {"do": False, "stop": stop, "kwh": 0.0, "kw": kw, "ready": ready, "start": None, "end": None, "short": False}
     alone = project(i, now, speed=speed)
     if level_at(alone, closes) >= stop - 1:
@@ -285,6 +287,13 @@ def plan_text(c: dict[str, Any]) -> str:
     return f"{head} and stop at {c['stop']:.0f}%. The sun does the rest by {ready}."
 
 
+def no_charge_text(c: dict[str, Any]) -> str:
+    """No grid charge: promise a full battery only when the forecast reaches one."""
+    if c["at_ready"] >= NEAR:
+        return f"No grid charge needed: the sun should fill it by {_hm(c['ready'])}."
+    return f"No grid charge planned. Heading for about {c['at_ready']:.0f}% by {_hm(c['ready'])}."
+
+
 def start_text(c: dict[str, Any], soc: float) -> str:
     return f"Start charging the battery now ({soc:.0f}%). {plan_text(c)}"
 
@@ -303,7 +312,7 @@ def _advice(o: dict[str, Any]) -> str:
     if c and c["do"]:
         return plan_text(c)
     if c:
-        return f"No grid charge needed: the sun should fill it by {_hm(c['ready'])}."
+        return no_charge_text(c)
     if t["do"]:
         why = ("so the house does not buy dearer power before the next cheap window" if t["why"] == "house"
                else f"to sell tonight, about ${t['dollars']:.2f} ahead")
