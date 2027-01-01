@@ -934,13 +934,14 @@ button.tile:active,.tile:has(> .room-hit:active){transform:scale(.982)}
 .home-row{display:grid;grid-template-columns:minmax(0,1fr) 232px;gap:14px;align-items:stretch}.home-row>.stage{min-width:0}
 .pet{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px 14px;border:1px solid #00F0FF55;border-radius:28px;background:radial-gradient(ellipse at 50% 35%,#2a1150,#0a0820 70%);box-shadow:0 0 22px #00f0ff26,inset 0 0 26px #ff2bd61f;color:#EAF7FF;font:inherit;cursor:pointer;overflow:hidden;min-height:170px}
 .pet:focus-visible{outline:2px solid #00F0FF;outline-offset:3px}
-.pet .dog,.pet .runner{display:block;width:100%;max-width:170px;height:auto;overflow:visible;filter:drop-shadow(0 0 5px #ff2bd699) drop-shadow(0 0 12px #00f0ff55)}
-.pet .runner{display:none;max-width:190px}.pet[data-run] .runner{display:block}.pet[data-run] .dog{display:none}
+.pet .dog,.pet .runner{display:block;width:100%;max-width:190px;height:auto;overflow:visible;filter:drop-shadow(0 0 5px #ff2bd699) drop-shadow(0 0 12px #00f0ff55)}
+.pet .runner{display:none;max-width:210px}.pet[data-run] .runner{display:block}.pet[data-run] .dog{display:none}
 .pet-say{font-size:12.5px;line-height:1.35;text-align:center;color:#CFF9FF;text-shadow:0 0 8px #00f0ff88}
-.run-body{fill:#FF8A1F}.run-patch{fill:#FFF3C4}.run-ear,.run-tail{fill:#FF2BD6}.run-leg{stroke:#FF8A1F;stroke-width:9;stroke-linecap:round;fill:none}.run-leg.far{stroke:#C4590A}.run-eye{fill:#14071F}.run-collar{stroke:hsl(var(--orb-hue) 100% 55%);stroke-width:5;stroke-linecap:round;fill:none}.run-ground{stroke:#00F0FF;stroke-width:2;stroke-linecap:round;stroke-dasharray:14 12}
-.dog-skull{fill:#FF8A1F}.dog-blaze{fill:#FFF3C4}.dog-tuft,.dog-ear{fill:#FF2BD6}.dog-ear{stroke:#FF8AEA;stroke-width:1.2;transform-box:fill-box;transform-origin:85% 8%;transition:transform .5s}
-.dog-eye,.dog-nose{fill:#14071F}.dog-shine{fill:#fff}.dog-lid{fill:#FF8A1F;display:none}.dog-line{fill:none;stroke:#14071F;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.dog-tongue{fill:#FF5C8A}.dog-collar{fill:hsl(var(--orb-hue) 62% 45%)}.dog-tag{fill:#F2C14E;stroke:#B98A22;stroke-width:1}.dog-zzz{fill:#00F0FF;font:600 12px system-ui;display:none}
+.run-body{fill:url(#runCoat)}.run-chest{fill:#FFF3D6}.run-belly,.run-ear path:first-child{fill:url(#runEar)}.run-tail{fill:#E03BFF}.run-ear path:first-child{stroke:#FF9DF0;stroke-width:1.5}.run-leg path{fill:none;stroke:#FF8A1F;stroke-width:10;stroke-linecap:round}.run-leg .run-thigh{stroke-width:16}.run-paw{fill:#FFF3D6}.run-leg.far path{stroke:#B94A00}.run-leg.far .run-paw{fill:#D9B98C}.run-dark{fill:#14071F}.run-mouth{fill:none;stroke:#14071F;stroke-width:2.4;stroke-linecap:round}.run-collar{fill:none;stroke:hsl(var(--orb-hue) 100% 52%);stroke-width:6;stroke-linecap:round}.run-wind,.run-ground{fill:none;stroke:#00F0FF;stroke-width:2.5;stroke-linecap:round}.run-wind{opacity:.6}.run-ground{stroke-dasharray:18 14}
+.dog-skull,.dog-body{fill:url(#dogCoat)}.dog-paw{fill:#FF8A1F;stroke:#C94F00;stroke-width:1.5}.dog-toe{stroke:#7A2A00;stroke-width:2;stroke-linecap:round}.dog-blaze,.dog-chest{fill:#FFF3D6}.dog-tuft,.ear-fill,.dog-tail{fill:url(#dogEar)}.ear-fill{stroke:#FF9DF0;stroke-width:1.6}.dog-tail{fill:#E03BFF;transform-box:view-box;transform-origin:142px 200px}
+.dog-curl{fill:none;stroke:#FFC2F6;stroke-width:2;stroke-linecap:round;opacity:.65}.dog-ear{transform-box:view-box;transform-origin:62px 52px;transition:transform .5s}
+.dog-eye,.dog-nose{fill:#14071F}.dog-iris{fill:#00D9FF}.dog-shine{fill:#fff}.dog-gloss{fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;opacity:.55}.dog-freckle{stroke:#D98A5A;stroke-width:2.4;stroke-linecap:round}.dog-look{transform:translate(var(--lx,0px),var(--ly,0px));transition:transform .18s ease-out}.dog-lid{fill:#FF9A35;display:none}.dog-line{fill:none;stroke:#14071F;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+.dog-tongue,.run-tongue{fill:#FF5C8A}.dog-collar{fill:hsl(var(--orb-hue) 100% 52%)}.dog-tag{fill:#FFE14D;stroke:#B98A22;stroke-width:1.5}.dog-zzz{fill:#00F0FF;font:600 20px system-ui;display:none}.dog-head{transform-box:view-box;transform-origin:100px 130px;transition:transform .4s}
 .dog .e-happy,.dog .e-sleep,.dog .dog-brow,.dog .m-pant,.dog .m-flat,.dog .m-sad{display:none}
 .pet[data-persona=thriving] .dog .e-open,.pet[data-persona=night] .dog .e-open{display:none}
 .pet[data-persona=thriving] .dog .e-happy,.pet[data-persona=night] .dog .e-sleep{display:inline}
@@ -948,15 +949,16 @@ button.tile:active,.tile:has(> .room-hit:active){transform:scale(.982)}
 .pet[data-persona=thriving] .dog .m-smile,.pet[data-persona=happy] .dog .m-smile,.pet:hover .dog .m-smile{display:none}
 .pet[data-persona=tired] .dog .dog-lid{display:inline}.pet[data-persona=tired] .dog .m-flat,.pet[data-persona=worried] .dog .m-sad,.pet[data-persona=worried] .dog .dog-brow{display:inline}
 .pet[data-persona=tired] .dog .m-smile,.pet[data-persona=worried] .dog .m-smile{display:none}
-.pet[data-persona=tired] .dog .dog-ear{transform:rotate(-4deg)}.pet[data-persona=worried] .dog .dog-ear{transform:rotate(-8deg)}
+.pet[data-persona=tired] .dog .dog-ear{transform:translateY(4px)}.pet[data-persona=worried] .dog .dog-ear{transform:translateY(6px) rotate(-1deg)}
 .pet[data-persona=night] .dog .dog-zzz{display:inline}
 .pet[data-mood=alert] .dog .dog-ear{transform:rotate(11deg)}.pet[data-mood=alert] .dog .dog-brow{display:inline}
 @media(prefers-reduced-motion:no-preference){.dog .e-open{transform-box:fill-box;transform-origin:center;animation:dog-blink 5.5s infinite}.pet[data-persona=thriving] .dog .dog-head,.pet[data-persona=happy] .dog .m-pant{animation:dog-pant 1.4s ease-in-out infinite}.pet:hover .dog-ear{transform:rotate(9deg)}}
 @keyframes dog-blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.08)}}@keyframes dog-pant{50%{transform:translateY(1.6px)}}
-@media(prefers-reduced-motion:no-preference){.pet[data-run] .runner .run-all{animation:run-bob .36s ease-in-out infinite}.pet[data-run] .runner{animation:run-in .7s ease-out}.pet[data-run] .run-leg{animation:run-leg .36s ease-in-out infinite alternate;transform-box:view-box}.pet[data-run] .run-leg.hind{animation-direction:alternate-reverse}.pet[data-run] .run-leg.far{animation-delay:-.12s}.pet[data-run] .run-ear,.pet[data-run] .run-tail{animation:run-flap .36s ease-in-out infinite alternate;transform-box:fill-box}.pet[data-run] .run-ground{animation:run-ground .4s linear infinite}}
-@keyframes run-bob{50%{transform:translateY(-6px)}}@keyframes run-in{from{transform:translateX(-120%)}}@keyframes run-leg{from{transform:rotate(38deg)}to{transform:rotate(-38deg)}}@keyframes run-flap{from{transform:rotate(-12deg)}to{transform:rotate(14deg)}}@keyframes run-ground{to{stroke-dashoffset:-26}}
+@media(prefers-reduced-motion:no-preference){.pet[data-run] .run-all{animation:run-bob .46s ease-in-out infinite;transform-origin:120px 90px}.pet[data-run] .runner{animation:run-in .7s ease-out}.run-leg,.run-shin,.run-tail,.run-ear,.run-tongue,.run-all{transform-box:view-box}.run-leg.hind{animation:leg-hind .46s ease-in-out infinite}.run-leg.fore{animation:leg-fore .46s ease-in-out infinite}.hind .run-shin{animation:shin-hind .46s ease-in-out infinite}.fore .run-shin{animation:shin-fore .46s ease-in-out infinite}.run-leg.far,.far .run-shin{animation-delay:-.07s}.run-ear{animation:run-flap .46s ease-in-out infinite}.run-tail,.run-tongue{animation:run-wag .23s ease-in-out infinite alternate}.run-ground{animation:run-ground .32s linear infinite}.run-wind{stroke-dasharray:14 10;animation:run-ground .3s linear infinite}
+.dog-tail{animation:dog-wag 1.6s ease-in-out infinite}.pet:hover .dog-tail,.pet[data-persona=thriving] .dog-tail,.pet[data-persona=happy] .dog-tail{animation-duration:.45s}.pet[data-persona=night] .dog-tail,.pet[data-persona=worried] .dog-tail{animation:none}.dog-body{transform-box:view-box;transform-origin:100px 222px;animation:dog-breathe 3.6s ease-in-out infinite}.pet:hover .dog-head{transform:rotate(-7deg)}}
+@keyframes run-bob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-9px) rotate(3deg)}}@keyframes run-in{from{transform:translateX(-120%)}}@keyframes leg-hind{0%,100%{transform:rotate(48deg)}50%{transform:rotate(-38deg)}}@keyframes leg-fore{0%,100%{transform:rotate(-52deg)}50%{transform:rotate(36deg)}}@keyframes shin-hind{0%,100%{transform:rotate(12deg)}50%{transform:rotate(-14deg)}75%{transform:rotate(42deg)}}@keyframes shin-fore{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(22deg)}75%{transform:rotate(64deg)}}@keyframes run-flap{0%,100%{transform:rotate(4deg)}50%{transform:rotate(34deg)}}@keyframes run-wag{from{transform:rotate(-8deg)}to{transform:rotate(12deg)}}@keyframes run-ground{to{stroke-dashoffset:32}}@keyframes dog-wag{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(13deg)}}@keyframes dog-breathe{50%{transform:scaleY(1.018)}}
 .ring-card{--t-cheap:#2E9E6B;--t-mid:#98A2B5;--t-dear:#E5604D;position:relative;width:min(100%,480px);aspect-ratio:1;margin:0 auto 18px}.ring-card[hidden]{display:none}.ring-card .pr{position:absolute;inset:0;width:100%;height:100%}.ring-card .clock{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);margin:0;font-size:clamp(30px,9vw,46px);font-weight:600;color:var(--ink);pointer-events:none}.ring-card .clock[data-plan]::before{content:attr(data-plan);display:block;text-align:center;font-size:10px;letter-spacing:.2em;color:var(--muted)}
-@media(max-width:730px){.home-row{grid-template-columns:1fr}.pet{flex-direction:row;min-height:116px;padding:10px 16px}.pet .dog{width:96px;flex:none}.pet .runner{width:140px;flex:none}.ring-card .pr-t{font-size:12.5px}.ring-card .pr-hr{font-size:13px}}
+@media(max-width:730px){.home-row{grid-template-columns:1fr}.pet{flex-direction:row;min-height:116px;padding:10px 16px}.pet .dog{width:118px;flex:none}.pet .runner{width:180px;flex:none}.ring-card .pr-t{font-size:12.5px}.ring-card .pr-hr{font-size:13px}}
 `;
 
 const glyphs = {
@@ -1030,39 +1032,47 @@ let number = new Intl.NumberFormat(EN_LOC,{maximumFractionDigits:1});
 const collator = new Intl.Collator(undefined,{numeric:true,sensitivity:'base'});
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch]);
 /* Hearth's cocker spaniel. One drawing; the mood on the stage picks eyes and mouth, the collar takes the price colour. */
-const SPANIEL = `<svg class="dog" viewBox="-6 0 132 108" aria-hidden="true">
+const SPANIEL = `<svg class="dog" viewBox="0 0 200 230" aria-hidden="true"><defs><linearGradient id="dogCoat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB347"/><stop offset="1" stop-color="#FF6A00"/></linearGradient><linearGradient id="dogEar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF5CE1"/><stop offset="1" stop-color="#B400FF"/></linearGradient></defs>
+<g class="dog-tail"><path d="M140 204c20 4 38-10 38-34-7 3-9 0-13 5-4-2-6 3-10 4-3 7-10 10-17 11z"/></g>
+<path class="dog-body" d="M100 116c-30 4-42 38-46 72-4 24 12 34 46 34s50-10 46-34c-4-34-16-68-46-72z"/>
+<path class="dog-chest" d="M100 134c-18 2-26 22-24 46l8-7 4 15 7-9 5 17 5-17 7 9 4-15 8 7c2-24-6-44-24-46z"/>
+<path class="dog-paw" d="M76 172c-3 18-3 30-6 38-3 12 26 14 27 2 1-14-2-28-5-40z"/><path class="dog-toe" d="M78 212v6M87 212v6"/><g transform="matrix(-1 0 0 1 200 0)"><path class="dog-paw" d="M76 172c-3 18-3 30-6 38-3 12 26 14 27 2 1-14-2-28-5-40z"/><path class="dog-toe" d="M78 212v6M87 212v6"/></g>
 <g class="dog-head">
-<path class="dog-skull" d="M60 10c23 0 35 16 35 37 0 14-4 22-10 28-2 13-12 22-25 22s-23-9-25-22c-6-6-10-14-10-28 0-21 12-37 35-37z"/>
-<path class="dog-blaze" d="M60 14c5 8 4 20 5 30 12 6 19 14 19 24 0 13-11 22-24 22s-24-9-24-22c0-10 7-18 19-24 1-10 0-22 5-30z"/>
-<path class="dog-tuft" d="M48 13c3-7 9-9 12-5 4-5 11-3 13 5-8-3-17-3-25 0z"/>
-<g class="e-open"><circle class="dog-eye" cx="45" cy="48" r="5.6"/><circle class="dog-eye" cx="75" cy="48" r="5.6"/><circle class="dog-shine" cx="47" cy="46" r="1.9"/><circle class="dog-shine" cx="77" cy="46" r="1.9"/><path class="dog-lid" d="M37 48h16v-8H37zM67 48h16v-8H67z"/></g>
-<path class="e-happy dog-line" d="M39 50q6-8 12 0M69 50q6-8 12 0"/>
-<path class="e-sleep dog-line" d="M39 47q6 6 12 0M69 47q6 6 12 0"/>
-<path class="dog-brow dog-line" d="M38 38q6-3 12-5M82 38q-6-3-12-5"/>
-<path class="dog-nose" d="M60 61c6 0 10 2 10 5 0 4-6 8-10 8s-10-4-10-8c0-3 4-5 10-5z"/>
-<path class="m-smile dog-line" d="M60 74v4M49 79q5 5 11-1 6 6 11 1"/>
-<g class="m-pant"><path class="dog-tongue" d="M53 80h14c0 9-2 14-7 14s-7-5-7-14z"/><path class="dog-line" d="M60 74v6M48 78q5 5 12 2 7 3 12-2M60 83v7"/></g>
-<path class="m-flat dog-line" d="M60 74v6M52 81h16"/>
-<path class="m-sad dog-line" d="M60 74v5M51 85q9-9 18 0"/>
+<path class="dog-collar" d="M68 126q32 24 64 0l3 11q-35 25-70 0z"/><circle class="dog-tag" cx="100" cy="152" r="7"/>
+<path class="dog-skull" d="M100 22c28 0 46 20 46 48 0 16-6 26-14 34-4 18-16 28-32 28s-28-10-32-28c-8-8-14-18-14-34 0-28 18-48 46-48z"/>
+<path class="dog-blaze" d="M100 26c6 16 5 38 11 56 11 5 17 16 17 27 0 13-13 22-28 22s-28-9-28-22c0-11 6-22 17-27 6-18 5-40 11-56z"/>
+<path class="dog-tuft" d="M80 31c-3-14 9-20 17-11 2-12 18-11 18 1 9-4 14 7 5 12-12-7-28-7-40-2z"/>
+<g class="e-open"><circle class="dog-eye" cx="79" cy="76" r="10"/><circle class="dog-eye" cx="121" cy="76" r="10"/><g class="dog-look"><circle class="dog-iris" cx="79" cy="76" r="6.4"/><circle class="dog-iris" cx="121" cy="76" r="6.4"/><circle class="dog-eye" cx="79" cy="76" r="3.8"/><circle class="dog-eye" cx="121" cy="76" r="3.8"/><circle class="dog-shine" cx="82" cy="72" r="2.8"/><circle class="dog-shine" cx="124" cy="72" r="2.8"/></g><path class="dog-lid" d="M67 64h24v11q-12-4-24 0zM109 64h24v11q-12-4-24 0z"/></g>
+<path class="e-happy dog-line" d="M69 79q10-13 20 0M111 79q10-13 20 0"/>
+<path class="e-sleep dog-line" d="M69 75q10 9 20 0M111 75q10 9 20 0"/>
+<path class="dog-brow dog-line" d="M68 62q9-3 18-9M132 62q-9-3-18-9"/>
+<path class="dog-nose" d="M100 94c9 0 15 3 15 8 0 6-9 12-15 12s-15-6-15-12c0-5 6-8 15-8z"/><path class="dog-gloss" d="M93 99q6-3 12-1"/>
+<path class="dog-freckle" d="M84 110h.1M80 115h.1M87 117h.1M116 110h.1M120 115h.1M113 117h.1"/>
+<path class="m-smile dog-line" d="M100 114v5M84 117q8 9 16 2 8 7 16-2"/>
+<g class="m-pant"><path class="dog-tongue" d="M90 121h20c1 14-2 23-10 23s-11-9-10-23z"/><path class="dog-line" d="M100 114v6M82 117q9 9 18 3 9 6 18-3M100 126v10"/></g>
+<path class="m-flat dog-line" d="M100 114v7M89 122h22"/>
+<path class="m-sad dog-line" d="M100 114v5M87 126q13-11 26 0"/>
+<g transform="translate(-8 0)"><g class="dog-ear left"><path class="ear-fill" d="M64 48C46 42 30 58 26 82c-3 17-14 28-10 46 3 12 12 11 14 21 3 15 17 19 25 9 7-8 6-20 10-32 5-15 2-34 6-50 2-12 1-24-7-28z"/><path class="dog-curl" d="M42 66c-8 16-14 32-13 52M53 64c-6 24-4 44-11 80M61 84c-3 18-2 34-8 56"/></g></g><g transform="matrix(-1 0 0 1 208 0)"><g class="dog-ear right"><path class="ear-fill" d="M64 48C46 42 30 58 26 82c-3 17-14 28-10 46 3 12 12 11 14 21 3 15 17 19 25 9 7-8 6-20 10-32 5-15 2-34 6-50 2-12 1-24-7-28z"/><path class="dog-curl" d="M42 66c-8 16-14 32-13 52M53 64c-6 24-4 44-11 80M61 84c-3 18-2 34-8 56"/></g></g>
 </g>
-<g transform="translate(-7 0)"><path class="dog-ear left" d="M38 24C22 20 10 31 10 47c0 8-5 12-4 21 1 7 7 8 7 15 0 8 8 14 16 11 9-3 10-13 11-23 1-14 3-27 8-35z"/></g>
-<g transform="matrix(-1 0 0 1 127 0)"><path class="dog-ear right" d="M38 24C22 20 10 31 10 47c0 8-5 12-4 21 1 7 7 8 7 15 0 8 8 14 16 11 9-3 10-13 11-23 1-14 3-27 8-35z"/></g>
-<path class="dog-collar" d="M41 92q19 13 38 0l1 8q-20 13-40 0z"/><circle class="dog-tag" cx="60" cy="103" r="4.2"/>
-<g class="dog-zzz"><text x="93" y="22">z</text><text x="103" y="12">z</text></g>
+<g class="dog-zzz"><text x="150" y="34">z</text><text x="166" y="18">z</text></g>
 </svg>`;
-const RUNNER = `<svg class="runner" viewBox="0 0 160 104" aria-hidden="true">
+const RUNNER = `<svg class="runner" viewBox="0 0 240 150" aria-hidden="true"><defs><linearGradient id="runCoat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB347"/><stop offset="1" stop-color="#FF6A00"/></linearGradient><linearGradient id="runEar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF5CE1"/><stop offset="1" stop-color="#B400FF"/></linearGradient></defs>
+<path class="run-wind" d="M4 60h26M0 80h34M8 100h20"/>
 <g class="run-all">
-<path class="run-leg far hind" style="transform-origin:48px 62px" d="M48 62l-4 26"/><path class="run-leg far" style="transform-origin:104px 62px" d="M104 62l4 26"/>
-<path class="run-tail" d="M36 52C22 50 12 40 12 28c10 2 22 10 30 20z"/>
-<path class="run-body" d="M34 58c0-15 16-20 36-18 12 1 24 0 34-6 14-2 22 8 22 20 0 16-14 22-30 20-16 5-42 6-54-2-5-3-8-8-8-14z"/>
-<circle class="run-body" cx="120" cy="34" r="20"/><path class="run-body" d="M128 30c12-1 24 4 24 12s-12 11-26 8z"/>
-<path class="run-patch" d="M122 40c10-2 26-1 27 4-2 7-14 9-26 6zM70 72c12 5 30 4 42-4-2 10-14 14-22 13s-16-4-20-9z"/>
-<circle class="run-eye" cx="128" cy="30" r="3.2"/><circle class="run-eye" cx="151" cy="40" r="3.4"/>
-<path class="run-collar" d="M104 44q8 12 22 12"/>
-<path class="run-ear" style="transform-origin:right top" d="M116 20c-14 2-26 14-28 28-1 10 8 14 14 8 8-8 10-20 18-28z"/>
-<path class="run-leg hind" style="transform-origin:54px 68px" d="M54 68l-2 24"/><path class="run-leg" style="transform-origin:102px 68px" d="M102 68l2 24"/>
+<g class="run-leg hind far" style="transform-origin:82px 88px"><path class="run-thigh" d="M82 88L76 110"/><g class="run-shin" style="transform-origin:76px 110px"><path d="M76 110L84 130"/><ellipse class="run-paw" cx="87" cy="132" rx="7.5" ry="4.5"/></g></g><g class="run-leg fore far" style="transform-origin:158px 88px"><path class="run-thigh" d="M158 88L162 110"/><g class="run-shin" style="transform-origin:162px 110px"><path d="M162 110L154 130"/><ellipse class="run-paw" cx="157" cy="132" rx="7.5" ry="4.5"/></g></g>
+<path class="run-tail" style="transform-origin:66px 70px" d="M70 78C50 76 34 60 34 40c7 4 9 1 13 7 5-1 6 4 11 6 3 6 9 8 14 11z"/>
+<path class="run-body" d="M58 78c2-20 28-25 54-21 24 3 36-3 44-15 6-10 18-14 26-12l14 30c-4 14-12 20-18 32-10 16-44 12-66 10-20 3-44 4-52-6-3-6-3-12-2-18z"/>
+<path class="run-belly" d="M86 99q5 15 14 4 7 14 15 2 8 13 15 1 8 11 16-2-30-3-60-5z"/>
+<path class="run-chest" d="M178 64c10 10 9 26-2 34-3-5-7-3-8-9-6-2-4-8-7-12 7-2 13-6 17-13z"/>
+<g class="run-leg hind" style="transform-origin:74px 88px"><path class="run-thigh" d="M74 88L68 110"/><g class="run-shin" style="transform-origin:68px 110px"><path d="M68 110L76 130"/><ellipse class="run-paw" cx="79" cy="132" rx="7.5" ry="4.5"/></g></g><g class="run-leg fore" style="transform-origin:166px 88px"><path class="run-thigh" d="M166 88L170 110"/><g class="run-shin" style="transform-origin:170px 110px"><path d="M170 110L162 130"/><ellipse class="run-paw" cx="165" cy="132" rx="7.5" ry="4.5"/></g></g>
+<path class="run-body" d="M166 42c0-14 10-24 23-24 12 0 20 8 23 18 10 2 19 7 19 14 0 9-12 15-26 15-22 0-39-6-39-23z"/>
+<path class="run-chest" d="M206 41c12-2 25 4 25 10 0 8-12 14-25 14-8 0-13-4-13-10 0-7 6-13 13-14z"/>
+<path class="run-tongue" style="transform-origin:212px 64px" d="M217 63c1 9-3 17-11 18-6-3-4-11-1-17z"/>
+<path class="run-mouth" d="M226 58q-8 7-20 4"/><ellipse class="run-dark" cx="228" cy="47" rx="6" ry="5"/><circle class="run-dark" cx="203" cy="36" r="5"/><circle class="dog-shine" cx="205" cy="34" r="1.8"/>
+<path class="run-collar" d="M164 56q10 14 26 16"/>
+<g class="run-ear" style="transform-origin:184px 28px"><path d="M186 26c-16-4-30 10-36 28-3 10-12 14-9 25 3 9 13 9 19 4 6 2 10-5 14-11 9-8 18-32 12-46z"/><path class="dog-curl" d="M176 36c-10 10-16 22-21 38M184 40c-4 12-10 22-18 32"/></g>
 </g>
-<path class="run-ground" d="M8 100h144"/>
+<path class="run-ground" d="M10 143h220"/>
 </svg>`;
 const HEARTH_NEWS = [['0.48','Solar forecast self-tuning (Solcast/Helios/blend) and a forecast-vs-actual accuracy card.'],['0.47','Bins: a daily note from Hearth on landfill, recycling and cutting waste.'],['0.46','One settings hub for Hearth and Hearth, larger type, no per-widget gears; free-only OpenRouter models and AI fallback.'],['0.45','Settings hub with search; one house style across every screen.'],['0.44','Plan timeline, bill vs last month, 7/30-day history, phone layout, backups, big-load and gateway alerts, phone-approved EV charging.'],['0.43','Hearth: AI read of the home on the orb, ask-your-home chat.'],['0.42','Widget builder, energy-flow settings, energy alerts.']];
 const icon = key => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="${glyphs[key] || glyphs.device}"/></svg>`;
@@ -3205,6 +3215,8 @@ class HearthHome extends HTMLElement {
     this.root.addEventListener('change', ev => { if (ev.target.matches('.dim')) void this.dim(ev.target.dataset.id,Number(ev.target.value)); else if (ev.target.matches('.sp-teams')) void this.setTeams(ev.target.value); else if (ev.target.matches('.ol-set')) void this.setOutlook(ev.target.dataset.k, ev.target.value); else if (ev.target.matches('.care-chem')) void this.setCareChem(ev.target.dataset.pack,ev.target.value); });
     this.root.addEventListener('pointerdown',ev => { if (ev.target.matches?.('.dim')) this.dragging = true; });
     this.root.addEventListener('pointerdown', ev => { const s = ev.target.closest?.('[data-plan-scrub]'); if (s) this.planScrub(ev, s, true); });
+    this.root.addEventListener('pointermove', ev => { if (this.ui.page === 'home') this.petLook(ev); });
+    this.root.addEventListener('pointerleave', () => this.petLook());
     this.root.addEventListener('pointermove', ev => { if (this._planDrag) this.planScrub(ev, this._planDrag); });
     for (const type of ['pointerup', 'pointercancel']) this.root.addEventListener(type, () => { if (this._planDrag) { this._planDrag = null; this.planIdle(); } });
     this.root.addEventListener('keydown', ev => {
@@ -3460,6 +3472,13 @@ class HearthHome extends HTMLElement {
     const started = charging && this._petCharging === false;
     if (b.kw != null) this._petCharging = charging;
     if (started) this.petRun();
+  }
+  // Eyes follow the pointer anywhere on the page; called with nothing, they look ahead again.
+  petLook(ev) {
+    const pet = this.$('#home-pet'); if (!pet) return;
+    let x = 0, y = 0;
+    if (ev) { const r = pet.getBoundingClientRect(), dx = ev.clientX - r.left - r.width / 2, dy = ev.clientY - r.top - r.height * .4, n = Math.hypot(dx, dy) || 1, k = Math.min(1, n / 120) * 3.2; x = dx / n * k; y = dy / n * k; }
+    pet.style.setProperty('--lx', `${x.toFixed(1)}px`); pet.style.setProperty('--ly', `${y.toFixed(1)}px`);
   }
   petRun() {
     const pet = this.$('#home-pet'); if (!pet) return;

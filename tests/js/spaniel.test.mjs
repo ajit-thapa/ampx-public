@@ -29,3 +29,10 @@ test("every mood has a face", () => {
   for (const p of ["thriving", "happy", "tired", "worried", "night"]) assert.ok(SRC.includes(`.pet[data-persona=${p}] .dog`), p);
   assert.ok(SRC.includes(".pet[data-mood=alert] .dog"));
 });
+
+test("a whole spaniel: sitting body, curly ears, jointed legs, eyes that follow the pointer", () => {
+  for (const part of ["dog-body", "dog-chest", "dog-paw", "dog-tail", "dog-curl", "dog-look"]) assert.ok(dog.includes(part), part);
+  const run = SRC.slice(SRC.indexOf("const RUNNER"), SRC.indexOf("</svg>`", SRC.indexOf("const RUNNER")));
+  assert.equal((run.match(/class="run-shin/g) || []).length, 4, "four legs, each with a knee");
+  assert.match(SRC, /petLook\(/);
+});

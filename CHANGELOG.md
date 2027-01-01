@@ -1,5 +1,11 @@
 # Hearth — changelog
 
+## 0.118.0
+
+- Change: the cocker spaniel is redrawn, with a whole sitting body, long curly ears and a wagging tail.
+- New: its eyes follow your finger or pointer, and it gallops on jointed legs with its ears flying.
+- Fix: its ears no longer cover its eyes when it is tired or worried.
+
 ## 0.117.0
 
 - Change: the Home orb is back as before.
