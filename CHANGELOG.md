@@ -1,5 +1,9 @@
 # Hearth — changelog
 
+## 0.120.1
+
+- Fix: the grid top-up plan uses your battery's real charge speed (both inverters together) instead of the 5 kW setting, also right after a restart. Autopilot still commands its own setting.
+
 ## 0.120.0
 
 - Fix: with the car charging, Hearth could say the sun would fill the battery by 17:00 while its own forecast fell short. The car is now counted, so it plans the grid top-up it needs inside the cheap window, and the stop message waits for the right level.

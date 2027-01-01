@@ -89,20 +89,20 @@ class ChargeOutlook(Feature):
         o = self.brain.opts
         base = float(o.get(CONF_BATT_MAX_KW) or 10)
         day = dt_util.now().date()
-        if self._peak_day != day:
+        if self._peak_day != day and self.brain.database._ready:  # not before it is open: the answer is kept all day
             self._peak_day, self._peak = day, 0.0
             try:
-                if self.brain.database._ready:
-                    since = int(time.time()) - 30 * 86400
-                    rows = self.brain.database.db.pull("SELECT MAX(ABS(battery)) AS m FROM reading WHERE res = '5min' AND ts >= ?", (since,))
-                    self._peak = float((rows[0]["m"] if rows else 0) or 0.0)
+                since = int(time.time()) - 30 * 86400
+                rows = self.brain.database.db.pull("SELECT MAX(ABS(battery)) AS m FROM reading WHERE res = '5min' AND ts >= ?", (since,))
+                self._peak = float((rows[0]["m"] if rows else 0) or 0.0)
             except Exception:
                 self._peak = 0.0
         return round(min(max(base, self._peak), 20.0), 1)
 
     def charge_kw(self) -> float:
-        """Usual grid-charge power: the top-up setting, or the battery's own limit when the inverter is the brain."""
-        return self.limit() if self.brain.face() else float(self.brain.opts[CONF_TOPUP_KW])
+        """Usual grid-charge power: the top-up setting when Autopilot commands it, else the battery's own speed."""
+        commands = self.brain.autopilot.controls and not self.brain.face()
+        return float(self.brain.opts[CONF_TOPUP_KW]) if commands else self.limit()
 
     def _sun(self, now: datetime) -> tuple[float, float]:
         out = []

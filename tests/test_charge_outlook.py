@@ -97,7 +97,7 @@ async def test_dull_morning_recommends_the_cheap_window(hass: HomeAssistant):
     brain, calls = await _brain(hass, soc="30", forecast="15", made="2")
     assert await brain.charge_outlook.check(_at(9, 35)) == "morning"
     text = calls[0].data["message"]
-    assert "won't reach 100%" in text and "Charge from the grid 10:0" in text and "to 14:00" in text
+    assert "won't reach 100%" in text and "Charge from the grid 10:15" in text and "to 14:00" in text
 
 
 async def test_midday_warns_only_when_the_day_falls_behind(hass: HomeAssistant):
