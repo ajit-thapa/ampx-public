@@ -930,30 +930,33 @@ button.tile:active,.tile:has(> .room-hit:active){transform:scale(.982)}
 .sw em{font-style:normal;font-weight:600;text-align:right}
 .sw em small{display:block;font-weight:400;font-size:11px;color:var(--muted)}
 .sw-note{margin:12px 0 0;font-size:13px;color:var(--muted)}
-/* ---- the spaniel in place of the orb ---- */
-.stage .orb,.hearth[data-theme=dark] .stage .orb,#home .stage:not([data-awake=true]) .orb{background:none;border:0;box-shadow:none;animation:none;padding:0;filter:none;width:clamp(124px,13vw,176px)}.stage[data-ring] .orb{width:124px}
-.stage .orb::before,.stage .orb::after{display:none}
-.stage:not([data-awake=true]) .orb{translate:0 -20px}
-.stage .orb .dog{display:block;width:100%;height:auto;overflow:visible}
-.dog-skull{fill:#C9773A}.dog-blaze{fill:#F6DDBB}.dog-tuft,.dog-ear{fill:#A9561F}.dog-ear{stroke:#8A4317;stroke-width:1.2;transform-box:fill-box;transform-origin:85% 8%;transition:transform .5s}
-.dog-eye,.dog-nose{fill:#2A1A12}.dog-shine{fill:#fff}.dog-lid{fill:#C9773A;display:none}.dog-line{fill:none;stroke:#3A2416;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.dog-tongue{fill:#F08A96}.dog-collar{fill:hsl(var(--orb-hue) 62% 45%)}.dog-tag{fill:#F2C14E;stroke:#B98A22;stroke-width:1}.dog-zzz{fill:var(--muted);font:600 12px system-ui;display:none}
+/* ---- the neon spaniel beside the orb ---- */
+.home-row{display:grid;grid-template-columns:minmax(0,1fr) 232px;gap:14px;align-items:stretch}.home-row>.stage{min-width:0}
+.pet{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px 14px;border:1px solid #00F0FF55;border-radius:28px;background:radial-gradient(ellipse at 50% 35%,#2a1150,#0a0820 70%);box-shadow:0 0 22px #00f0ff26,inset 0 0 26px #ff2bd61f;color:#EAF7FF;font:inherit;cursor:pointer;overflow:hidden;min-height:170px}
+.pet:focus-visible{outline:2px solid #00F0FF;outline-offset:3px}
+.pet .dog,.pet .runner{display:block;width:100%;max-width:170px;height:auto;overflow:visible;filter:drop-shadow(0 0 5px #ff2bd699) drop-shadow(0 0 12px #00f0ff55)}
+.pet .runner{display:none;max-width:190px}.pet[data-run] .runner{display:block}.pet[data-run] .dog{display:none}
+.pet-say{font-size:12.5px;line-height:1.35;text-align:center;color:#CFF9FF;text-shadow:0 0 8px #00f0ff88}
+.run-body{fill:#FF8A1F}.run-patch{fill:#FFF3C4}.run-ear,.run-tail{fill:#FF2BD6}.run-leg{stroke:#FF8A1F;stroke-width:9;stroke-linecap:round;fill:none}.run-leg.far{stroke:#C4590A}.run-eye{fill:#14071F}.run-collar{stroke:hsl(var(--orb-hue) 100% 55%);stroke-width:5;stroke-linecap:round;fill:none}.run-ground{stroke:#00F0FF;stroke-width:2;stroke-linecap:round;stroke-dasharray:14 12}
+.dog-skull{fill:#FF8A1F}.dog-blaze{fill:#FFF3C4}.dog-tuft,.dog-ear{fill:#FF2BD6}.dog-ear{stroke:#FF8AEA;stroke-width:1.2;transform-box:fill-box;transform-origin:85% 8%;transition:transform .5s}
+.dog-eye,.dog-nose{fill:#14071F}.dog-shine{fill:#fff}.dog-lid{fill:#FF8A1F;display:none}.dog-line{fill:none;stroke:#14071F;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.dog-tongue{fill:#FF5C8A}.dog-collar{fill:hsl(var(--orb-hue) 62% 45%)}.dog-tag{fill:#F2C14E;stroke:#B98A22;stroke-width:1}.dog-zzz{fill:#00F0FF;font:600 12px system-ui;display:none}
 .dog .e-happy,.dog .e-sleep,.dog .dog-brow,.dog .m-pant,.dog .m-flat,.dog .m-sad{display:none}
-.stage[data-persona=thriving] .dog .e-open,.stage[data-persona=night] .dog .e-open{display:none}
-.stage[data-persona=thriving] .dog .e-happy,.stage[data-persona=night] .dog .e-sleep{display:inline}
-.stage[data-persona=thriving] .dog .m-pant,.stage[data-persona=happy] .dog .m-pant,.orb:hover .dog .m-pant{display:inline}
-.stage[data-persona=thriving] .dog .m-smile,.stage[data-persona=happy] .dog .m-smile,.orb:hover .dog .m-smile{display:none}
-.stage[data-persona=tired] .dog .dog-lid{display:inline}.stage[data-persona=tired] .dog .m-flat,.stage[data-persona=worried] .dog .m-sad,.stage[data-persona=worried] .dog .dog-brow{display:inline}
-.stage[data-persona=tired] .dog .m-smile,.stage[data-persona=worried] .dog .m-smile{display:none}
-.stage[data-persona=tired] .dog .dog-ear{transform:rotate(-4deg)}.stage[data-persona=worried] .dog .dog-ear{transform:rotate(-8deg)}
-.stage[data-persona=night] .dog .dog-zzz{display:inline}
-.stage[data-mood=alert] .dog .dog-ear{transform:rotate(11deg)}.stage[data-mood=alert] .dog .dog-brow{display:inline}
-@media(prefers-reduced-motion:no-preference){.dog .e-open{transform-box:fill-box;transform-origin:center;animation:dog-blink 5.5s infinite}.stage[data-persona=thriving] .dog .dog-head,.stage[data-persona=happy] .dog .m-pant{animation:dog-pant 1.4s ease-in-out infinite}.orb:hover .dog-ear{transform:rotate(9deg)}}
+.pet[data-persona=thriving] .dog .e-open,.pet[data-persona=night] .dog .e-open{display:none}
+.pet[data-persona=thriving] .dog .e-happy,.pet[data-persona=night] .dog .e-sleep{display:inline}
+.pet[data-persona=thriving] .dog .m-pant,.pet[data-persona=happy] .dog .m-pant,.pet:hover .dog .m-pant{display:inline}
+.pet[data-persona=thriving] .dog .m-smile,.pet[data-persona=happy] .dog .m-smile,.pet:hover .dog .m-smile{display:none}
+.pet[data-persona=tired] .dog .dog-lid{display:inline}.pet[data-persona=tired] .dog .m-flat,.pet[data-persona=worried] .dog .m-sad,.pet[data-persona=worried] .dog .dog-brow{display:inline}
+.pet[data-persona=tired] .dog .m-smile,.pet[data-persona=worried] .dog .m-smile{display:none}
+.pet[data-persona=tired] .dog .dog-ear{transform:rotate(-4deg)}.pet[data-persona=worried] .dog .dog-ear{transform:rotate(-8deg)}
+.pet[data-persona=night] .dog .dog-zzz{display:inline}
+.pet[data-mood=alert] .dog .dog-ear{transform:rotate(11deg)}.pet[data-mood=alert] .dog .dog-brow{display:inline}
+@media(prefers-reduced-motion:no-preference){.dog .e-open{transform-box:fill-box;transform-origin:center;animation:dog-blink 5.5s infinite}.pet[data-persona=thriving] .dog .dog-head,.pet[data-persona=happy] .dog .m-pant{animation:dog-pant 1.4s ease-in-out infinite}.pet:hover .dog-ear{transform:rotate(9deg)}}
 @keyframes dog-blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.08)}}@keyframes dog-pant{50%{transform:translateY(1.6px)}}
-.stage:not([data-awake=true]) .orb-zone .clock{top:calc(50% + 54px);font-size:24px}
-.stage:not([data-awake=true]) .orb-zone .clock[data-plan]::before{display:inline;font-size:8px;margin-right:5px;vertical-align:3px}
-.stage:not([data-awake=true]) .orb-wx{left:calc(50% + 90px);top:calc(50% - 20px);width:76px;aspect-ratio:1.5}
-@media(max-width:730px){.stage .orb,.stage[data-ring] .orb{width:clamp(100px,28vw,124px)}.stage:not([data-awake=true]) .orb-zone .clock,.stage[data-ring]:not([data-awake=true]) .orb-zone .clock{top:calc(50% + 48px);font-size:20px}.stage[data-ring]:not([data-awake=true]) .orb-wx{left:calc(50% + 76px);width:62px}}
+@media(prefers-reduced-motion:no-preference){.pet[data-run] .runner .run-all{animation:run-bob .36s ease-in-out infinite}.pet[data-run] .runner{animation:run-in .7s ease-out}.pet[data-run] .run-leg{animation:run-leg .36s ease-in-out infinite alternate;transform-box:view-box}.pet[data-run] .run-leg.hind{animation-direction:alternate-reverse}.pet[data-run] .run-leg.far{animation-delay:-.12s}.pet[data-run] .run-ear,.pet[data-run] .run-tail{animation:run-flap .36s ease-in-out infinite alternate;transform-box:fill-box}.pet[data-run] .run-ground{animation:run-ground .4s linear infinite}}
+@keyframes run-bob{50%{transform:translateY(-6px)}}@keyframes run-in{from{transform:translateX(-120%)}}@keyframes run-leg{from{transform:rotate(38deg)}to{transform:rotate(-38deg)}}@keyframes run-flap{from{transform:rotate(-12deg)}to{transform:rotate(14deg)}}@keyframes run-ground{to{stroke-dashoffset:-26}}
+.ring-card{--t-cheap:#2E9E6B;--t-mid:#98A2B5;--t-dear:#E5604D;position:relative;width:min(100%,480px);aspect-ratio:1;margin:0 auto 18px}.ring-card[hidden]{display:none}.ring-card .pr{position:absolute;inset:0;width:100%;height:100%}.ring-card .clock{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);margin:0;font-size:clamp(30px,9vw,46px);font-weight:600;color:var(--ink);pointer-events:none}.ring-card .clock[data-plan]::before{content:attr(data-plan);display:block;text-align:center;font-size:10px;letter-spacing:.2em;color:var(--muted)}
+@media(max-width:730px){.home-row{grid-template-columns:1fr}.pet{flex-direction:row;min-height:116px;padding:10px 16px}.pet .dog{width:96px;flex:none}.pet .runner{width:140px;flex:none}.ring-card .pr-t{font-size:12.5px}.ring-card .pr-hr{font-size:13px}}
 `;
 
 const glyphs = {
@@ -1046,6 +1049,20 @@ const SPANIEL = `<svg class="dog" viewBox="-6 0 132 108" aria-hidden="true">
 <g transform="matrix(-1 0 0 1 127 0)"><path class="dog-ear right" d="M38 24C22 20 10 31 10 47c0 8-5 12-4 21 1 7 7 8 7 15 0 8 8 14 16 11 9-3 10-13 11-23 1-14 3-27 8-35z"/></g>
 <path class="dog-collar" d="M41 92q19 13 38 0l1 8q-20 13-40 0z"/><circle class="dog-tag" cx="60" cy="103" r="4.2"/>
 <g class="dog-zzz"><text x="93" y="22">z</text><text x="103" y="12">z</text></g>
+</svg>`;
+const RUNNER = `<svg class="runner" viewBox="0 0 160 104" aria-hidden="true">
+<g class="run-all">
+<path class="run-leg far hind" style="transform-origin:48px 62px" d="M48 62l-4 26"/><path class="run-leg far" style="transform-origin:104px 62px" d="M104 62l4 26"/>
+<path class="run-tail" d="M36 52C22 50 12 40 12 28c10 2 22 10 30 20z"/>
+<path class="run-body" d="M34 58c0-15 16-20 36-18 12 1 24 0 34-6 14-2 22 8 22 20 0 16-14 22-30 20-16 5-42 6-54-2-5-3-8-8-8-14z"/>
+<circle class="run-body" cx="120" cy="34" r="20"/><path class="run-body" d="M128 30c12-1 24 4 24 12s-12 11-26 8z"/>
+<path class="run-patch" d="M122 40c10-2 26-1 27 4-2 7-14 9-26 6zM70 72c12 5 30 4 42-4-2 10-14 14-22 13s-16-4-20-9z"/>
+<circle class="run-eye" cx="128" cy="30" r="3.2"/><circle class="run-eye" cx="151" cy="40" r="3.4"/>
+<path class="run-collar" d="M104 44q8 12 22 12"/>
+<path class="run-ear" style="transform-origin:right top" d="M116 20c-14 2-26 14-28 28-1 10 8 14 14 8 8-8 10-20 18-28z"/>
+<path class="run-leg hind" style="transform-origin:54px 68px" d="M54 68l-2 24"/><path class="run-leg" style="transform-origin:102px 68px" d="M102 68l2 24"/>
+</g>
+<path class="run-ground" d="M8 100h144"/>
 </svg>`;
 const HEARTH_NEWS = [['0.48','Solar forecast self-tuning (Solcast/Helios/blend) and a forecast-vs-actual accuracy card.'],['0.47','Bins: a daily note from Hearth on landfill, recycling and cutting waste.'],['0.46','One settings hub for Hearth and Hearth, larger type, no per-widget gears; free-only OpenRouter models and AI fallback.'],['0.45','Settings hub with search; one house style across every screen.'],['0.44','Plan timeline, bill vs last month, 7/30-day history, phone layout, backups, big-load and gateway alerts, phone-approved EV charging.'],['0.43','Hearth: AI read of the home on the orb, ask-your-home chat.'],['0.42','Widget builder, energy-flow settings, energy alerts.']];
 const icon = key => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="${glyphs[key] || glyphs.device}"/></svg>`;
@@ -1688,6 +1705,7 @@ class HearthHome extends HTMLElement {
     this.markEview(v);
     const ext = this.$('#energy-ext'), own = v === 'today';
     this.$('#energy-body').hidden = !own; this.$('#energy-alerts').hidden = !own; this.$('#energy-intro').hidden = !own; ext.hidden = own;
+    const ringCard = this.$('#energy-ring'); if (ringCard) ringCard.hidden = !own;
     const fslot = this.$('#hearth-flow-slot'); if (fslot) fslot.hidden = !own;  // the live flow belongs to Today only
     // The next-24-hours plan lives on the Plan view, with the clock set to now each time it opens.
     const planBox = this.$('#energy-plan'), wantPlan = v === 'energy/plan', d = this.hearth();
@@ -1822,7 +1840,7 @@ class HearthHome extends HTMLElement {
     }
     const half = (r, top) => `M${cx - r} ${cy}A${r} ${r} 0 0 ${top ? 1 : 0} ${cx + r} ${cy}`;
     const bent = (id, r, top, cls) => `<path id="${id}" d="${half(r, top)}" fill="none"/><text class="pr-t${cls}" text-anchor="middle"><textPath href="#${id}" startOffset="50%" id="${id}-t"></textPath></text>`;
-    const words = `${bent('pr-g', 104, true, ' hd')}${bent('pr-d', 86, true, ' sub')}${bent('pr-a2', 102, false, '')}`;
+    const words = `${bent('pr-a2', 102, false, '')}`;
     const hours = [0, 6, 12, 18].map(h => { const [x, y] = pt(h, 191); return `<text class="pr-hr" x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" dominant-baseline="middle">${String(h).padStart(2, '0')}</text>`; }).join('');
     return `${words}${ticks}${hours}<g id="pr-hand" class="pr-hand" data-none="1" style="transform-origin:${cx}px ${cy}px"><line x1="${cx}" y1="${cy - 112}" x2="${cx}" y2="${cy - 166}" class="pl-hl" stroke-width="2" stroke-linecap="round" opacity=".7"/><circle class="pr-knob" cx="${cx}" cy="${cy - 168}" r="7.5" stroke-width="2.2"/></g>`;
   }
@@ -1853,7 +1871,7 @@ class HearthHome extends HTMLElement {
     // everything the stage says, bent round the orb: greeting and date on the top arcs, rates, action and next change on the bottom arcs
     const half = (r, top) => `M${cx - r} ${cy}A${r} ${r} 0 0 ${top ? 1 : 0} ${cx + r} ${cy}`;
     const bent = (id, r, top, cls) => `<path id="${id}" d="${half(r, top)}" fill="none"/><text class="pr-t${cls}" text-anchor="middle"><textPath href="#${id}" startOffset="50%" id="${id}-t"></textPath></text>`;
-    const words = `${bent('pr-g', 104, true, ' hd')}${bent('pr-d', 86, true, ' sub')}${bent('pr-a1', 117, false, ' sub')}${bent('pr-a2', 102, false, '')}${bent('pr-a3', 87, false, ' sub')}`;
+    const words = `${bent('pr-a1', 117, false, ' sub')}${bent('pr-a2', 102, false, '')}${bent('pr-a3', 87, false, ' sub')}`;
     const hours = [0, 6, 12, 18].map(h => { const [x, y] = pt(h, 191); return `<text class="pr-hr" x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" dominant-baseline="middle">${String(h).padStart(2, '0')}</text>`; }).join('');
     return `<circle class="pr-hit" cx="${cx}" cy="${cy}" r="156"/>${words}${ticks}${rays}${arcs}${hours}
       <g id="pr-hand" class="pr-hand" style="transform-origin:${cx}px ${cy}px"><line x1="${cx}" y1="${cy - 112}" x2="${cx}" y2="${cy - 166}" class="pl-hl" stroke-width="2" stroke-linecap="round" opacity=".7"/><circle class="pr-knob" cx="${cx}" cy="${cy - 168}" r="7.5" stroke-width="2.2"/></g>`;
@@ -1945,7 +1963,7 @@ class HearthHome extends HTMLElement {
       hand.style.transform = `rotate(${(this.planHour(Date.now()) / 24 * 360).toFixed(1)}deg)`;
       const a2 = this.$('#pr-a2-t'), w = T('Waiting for prices to plan the day');
       if (a2 && a2.textContent !== w) a2.textContent = w;
-      const clk = this.$('.orb-zone .clock'); if (clk) { const t = new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', hour12: false}); if (clk.textContent !== t) clk.textContent = t; clk.dataset.plan = T('NOW'); }
+      const clk = this.$('#ring-clock'); if (clk) { const t = new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', hour12: false}); if (clk.textContent !== t) clk.textContent = t; clk.dataset.plan = T('NOW'); }
     }
     if ((!box && !hand) || !rows) { if (this._planRaf) this.planStop(); return; }
     const N = rows.length, t0 = Date.parse(rows[0].t), len = N * 1800000;
@@ -1956,7 +1974,7 @@ class HearthHome extends HTMLElement {
     let j = i + 1; while (j < N && this.planKind(rows[j]) === k) j++;
     const nxt = j < N ? `${T('Next')} ${this.time(Date.parse(rows[j].t))} · ${(names[this.planKind(rows[j])] || names[''])[1]}` : T('No change in the next 24 h');
     const clock = this.time(ts), rate = `${(+r.rate).toFixed(1)}c`, fit = `${(+r.fit).toFixed(1)}c`;
-    const orbClock = this.$('.clock');
+    const orbClock = this.$('#ring-clock');
     if (orbClock && hand) { const t = this.clockText(ts); if (orbClock.textContent !== t) orbClock.textContent = t; orbClock.dataset.plan = live ? T('NOW') : T('PLAN'); }
     const set = (id, v) => { const e = this.$(id); if (e && e.textContent !== v) e.textContent = v; };
     // the orb's mood follows the price of the moment shown: green and slow when cheap, blue when middling, amber and quick when dear
@@ -3152,14 +3170,15 @@ class HearthHome extends HTMLElement {
         <div class="top-right"><span class="connection" id="connection"></span><div class="ax-menuwrap"><button class="theme" data-act="menu" aria-label="Menu" aria-haspopup="true" aria-expanded="false">${icon('settings')}</button>
           <div class="ax-menu" role="menu" hidden><button role="menuitem" data-act="theme"><span class="mi"></span><span class="ml"></span></button><button role="menuitem" data-act="ambient">${icon('moon')}<span class="ml">${T('Ambient screen')}</span></button><span class="ax-adm"><button role="menuitem" data-act="builder">${icon('rooms')}<span class="ml">${T('Widgets')}</span></button><button role="menuitem" data-act="hub">${icon('settings')}<span class="ml">${T('Settings')}</span></button></span></div></div></div>
       </header>
-      <section id="home"><div class="stage" aria-label="${T('Home status')}"><div class="stage-copy"><span class="date"></span><h1 class="headline">${T('Home')}</h1><p id="summary" aria-live="polite"></p></div>
+      <section id="home"><div class="home-row"><div class="stage" aria-label="${T('Home status')}"><div class="stage-copy"><span class="date"></span><h1 class="headline">${T('Home')}</h1><p id="summary" aria-live="polite"></p></div>
         <div class="orb-zone"><div class="orbit-halo" aria-hidden="true"></div><svg class="orbit" viewBox="0 0 360 360" aria-hidden="true" fill="none" stroke="currentColor" stroke-width=".65">
           <circle cx="180" cy="180" r="97" opacity=".43"/><circle cx="180" cy="180" r="119" opacity=".86"/><circle cx="180" cy="180" r="139" class="track"/><circle cx="180" cy="180" r="153" opacity=".37"/>
           <ellipse cx="180" cy="180" rx="158" ry="75" transform="rotate(-32 180 180)" opacity=".66"/><ellipse cx="180" cy="180" rx="157" ry="86" transform="rotate(33 180 180)" opacity=".32"/>
           <g class="ring-calibration"><circle cx="180" cy="180" r="165" stroke-dasharray="1 10" opacity=".78"/><path d="M180 13v16m0 302v17M13 180h16m302 0h17M62 62l13 13m210 210 13 13M298 62l-13 13M75 285l-13 13" opacity=".55"/></g>
           <path class="trace" pathLength="1" d="M180 61a119 119 0 1 1-119 119"/><circle cx="180" cy="61" r="3.5" class="point"/><circle cx="180" cy="319" r="2.1" class="point secondary"/><g id="room-signals"></g>
-        </svg><svg class="pr" id="plan-ring" viewBox="-20 -20 400 400" role="slider" tabindex="0" aria-label="${T('Plan ring: drag or use arrow keys to move through the next 24 hours')}" data-plan-scrub="clock"></svg><div class="orb-contact" aria-hidden="true"></div><div class="scene" aria-hidden="true">${signalScenes}</div><button class="orb" data-act="orb" aria-label="${T('Show event or home status')}" aria-pressed="false">${SPANIEL}</button><button class="orb-fix" id="orb-fix" data-act="orb-fix" hidden></button><time class="clock" aria-label="${T('Current time')}"></time><div class="orb-wx" id="orb-wx" hidden></div><span class="orb-caption"></span></div>
+        </svg><div class="orb-contact" aria-hidden="true"></div><div class="scene" aria-hidden="true">${signalScenes}</div><button class="orb" data-act="orb" aria-label="${T('Show event or home status')}" aria-pressed="false"></button><button class="orb-fix" id="orb-fix" data-act="orb-fix" hidden></button><time class="clock" aria-label="${T('Current time')}"></time><div class="orb-wx" id="orb-wx" hidden></div><span class="orb-caption"></span></div>
         <div class="stage-foot"><span id="stage-weather" class="weather"></span><button data-act="power" class="quiet" hidden>${T('Power draw')}</button><button data-act="close-event" class="quiet" hidden>${T('Close preview')}</button></div><button class="close-x" data-act="close-event" aria-label="${T('Close event preview')}">×</button><span class="signal-progress" aria-hidden="true" hidden></span></div>
+        <button class="pet" id="home-pet" data-act="pet" aria-label="${T('Ask the dog what the home needs')}">${SPANIEL}${RUNNER}<span class="pet-say" aria-live="polite"></span></button></div>
         <div class="presets" id="presets" role="group" aria-label="${T('Scenes')}" hidden></div>
         <div id="ax-advice"></div><div id="home-week"></div><div id="home-chores"></div>
         <section class="section" aria-labelledby="now-heading"><div class="section-head"><h2 id="now-heading">${T('Now')}</h2></div><div class="overview"></div></section>
@@ -3171,7 +3190,7 @@ class HearthHome extends HTMLElement {
       <section id="climate" class="inner" hidden><h1 class="page-title">${T('Climate')}</h1><p class="intro" id="climate-intro"></p><div id="climate-body"></div></section>
       <section id="heating" class="inner" hidden><h1 class="page-title">${T('Heating')}</h1><p class="intro" id="heating-intro"></p><div id="heating-body"></div></section>
       <section id="weather" class="inner" hidden><h1 class="page-title">${T('Weather')}</h1><p class="intro" id="weather-intro"></p><div id="weather-body"></div></section>
-      <section id="energy" class="inner" hidden><div class="ax-ehead"><h1 class="page-title">${T('Energy')}</h1><div class="ax-seg ax-eview" role="group" aria-label="${T('Energy views')}">${ENERGY_MENU.map(([k,l,g])=>`<button data-eview="${k}"${g ? ` data-egroup="${g}"` : ''}>${T(l)}</button>`).join('')}</div></div><div class="ax-seg ax-eview ax-esub" id="energy-sub" role="group" aria-label="${T('Devices')}" hidden>${ENERGY_DEVICES.map(([k,l])=>`<button data-eview="${k}">${T(l)}</button>`).join('')}</div><p class="intro" id="energy-intro"></p><div id="energy-alerts"></div><div id="energy-body"></div><div id="energy-ext" hidden><div id="energy-plan"></div></div></section>
+      <section id="energy" class="inner" hidden><div class="ax-ehead"><h1 class="page-title">${T('Energy')}</h1><div class="ax-seg ax-eview" role="group" aria-label="${T('Energy views')}">${ENERGY_MENU.map(([k,l,g])=>`<button data-eview="${k}"${g ? ` data-egroup="${g}"` : ''}>${T(l)}</button>`).join('')}</div></div><div class="ax-seg ax-eview ax-esub" id="energy-sub" role="group" aria-label="${T('Devices')}" hidden>${ENERGY_DEVICES.map(([k,l])=>`<button data-eview="${k}">${T(l)}</button>`).join('')}</div><p class="intro" id="energy-intro"></p><div class="ring-card" id="energy-ring"><svg class="pr" id="plan-ring" viewBox="-20 -20 400 400" role="slider" tabindex="0" aria-label="${T('Plan ring: drag or use arrow keys to move through the next 24 hours')}" data-plan-scrub="clock"></svg><time class="clock" id="ring-clock"></time></div><div id="energy-alerts"></div><div id="energy-body"></div><div id="energy-ext" hidden><div id="energy-plan"></div></div></section>
       <section id="security" class="inner" hidden><h1 class="page-title">${T('Security')}</h1><div id="security-body"></div></section>
       <section id="battery" class="inner" hidden><h1 class="page-title">${T('Battery')}</h1><p class="intro" id="battery-intro"></p><div id="battery-body"></div></section>
       <section id="car" class="inner" hidden><h1 class="page-title" id="car-title">Car</h1><p class="intro" id="car-intro"></p><div id="car-body"></div></section>
@@ -3432,17 +3451,26 @@ class HearthHome extends HTMLElement {
   clockText(ms) {
     return new Intl.DateTimeFormat(loc(),{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:this._hass?.config?.time_zone}).format(new Date(ms));
   }
-  // greeting and date also live on the ring, so the stage reads from one chart
-  ringWords() {
-    const set = (id, v) => { const e = this.$(id); if (e && e.textContent !== v) e.textContent = v; };
-    set('#pr-g-t', this.$('.headline').textContent); set('#pr-d-t', this.$('.date').textContent);
+  // The dog beside the orb: same mood as the stage; runs when tapped or when the battery starts charging.
+  petSync(stage, s) {
+    const pet = this.$('#home-pet'); if (!pet) return;
+    pet.dataset.mood = stage.dataset.mood; pet.dataset.persona = stage.dataset.persona; pet.style.setProperty('--orb-hue', s.hue);
+    const d = this.hearth() || {}, b = d.battery || {}, kw = Number(b.kw), charging = kw > .3, soc = b.soc ?? d.energy?.battery_soc;
+    this._petLine = [soc == null ? '' : `${T('Battery')} ${Math.round(soc)}%${charging ? ` · ${T('charging')}` : kw < -.3 ? ` · ${T('draining')}` : ''}`, s.vibe ? s.vibe.why : s.brief].filter(Boolean).join('. ') || T('All calm');
+    const started = charging && this._petCharging === false;
+    if (b.kw != null) this._petCharging = charging;
+    if (started) this.petRun();
+  }
+  petRun() {
+    const pet = this.$('#home-pet'); if (!pet) return;
+    pet.dataset.run = '1'; pet.querySelector('.pet-say').textContent = this._petLine || T('All calm');
+    clearTimeout(this._petT); this._petT = setTimeout(() => { delete pet.dataset.run; pet.querySelector('.pet-say').textContent = ''; }, 6000);
   }
   tick() {
     const now = new Date();
     const timeZone = this._hass?.config?.time_zone;
     if (this._planAt == null) this.$('.clock').textContent = this.clockText(now.getTime());
     if (!this.ui.event) this.$('.date').textContent = new Intl.DateTimeFormat(loc(),{weekday:'long',day:'numeric',month:'long',timeZone}).format(now);
-    this.ringWords();
   }
 
   hour() { return Number(new Intl.DateTimeFormat('en-GB',{hour:'numeric',hourCycle:'h23',timeZone:this._hass?.config?.time_zone}).format(new Date())); }
@@ -4067,6 +4095,7 @@ class HearthHome extends HTMLElement {
     stage.dataset.kind = evt?.kind || (awake ? 'status' : 'idle');
     stage.dataset.mood = s.mood;
     stage.dataset.persona = s.persona || '';
+    this.petSync(stage, s);
     this.$('.orb').title = s.vibe ? `${s.vibe.label} ${s.vibe.score}/100\n${s.vibe.parts.map(p=>`${p.k}: ${Math.round(p.v * 100)} — ${p.t}`).join('\n')}` : '';
     const vc = this.$('.orb-caption'); if (vc) vc.dataset.why = s.vibe ? s.vibe.why : '';
     stage.style.setProperty('--orb-hue',s.hue);
@@ -4082,8 +4111,7 @@ class HearthHome extends HTMLElement {
     const status = evt?.text || (this._hass?.connected === false ? T('No connection to Home Assistant') : '');
     const chips = s.chips.map(([glyph,text,html])=>html ? `<span class="state-chip ax-binchip">${escapeHTML(text)}${html}</span>` : `<span class="state-chip">${icon(glyph)}${escapeHTML(text)}</span>`).join('');
     this.setHTML('#summary',status ? escapeHTML(status) : chips || escapeHTML(s.ai ? s.ai.headline : s.vibe ? `${s.vibe.label} · ${s.vibe.why}` : s.brief));
-    { const ring = this.planRing(); this.setHTML('#plan-ring', ring); stage.dataset.ring = ring ? '1' : ''; stage.dataset.note = status ? '1' : ''; this.planShow(); }
-    this.ringWords();
+    { const ring = this.planRing(); this.setHTML('#plan-ring', ring); delete stage.dataset.ring; stage.dataset.note = status ? '1' : ''; this.planShow(); }
     this.setHTML('#stage-weather',s.weather ? `${icon('weather')}${escapeHTML(s.weather)}` : '');
     { const box = this.$('#orb-wx'), w = this.weatherRow();
       if (box) {
@@ -4995,6 +5023,7 @@ class HearthHome extends HTMLElement {
     if (act === 'gen-copy') void this.copyText(this.genYaml);
     if (act === 'tab-toggle') this.toggleTab(button.dataset.tab);
     if (act === 'orb-fix') { this.openMind(); return; }
+    if (act === 'pet') { this.petRun(); return; }
     if (act === 'orb') {
       if (this.ui.event) { this.showEvent(null); return; }
       // the orb opens its AI mind: its AI read of the home, the vibe parts and an ask box (a fresh event still wins)

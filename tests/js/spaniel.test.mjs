@@ -1,4 +1,4 @@
-// Home: the orb is a cocker spaniel whose face follows the home's mood.
+// Home: a neon cocker spaniel beside the orb; the clock chart lives on Energy.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
@@ -8,13 +8,24 @@ import fs from "node:fs";
 const SRC = fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../custom_components/hearth/frontend/hearth-home.js"), "utf8");
 const dog = SRC.slice(SRC.indexOf("const SPANIEL"), SRC.indexOf("</svg>`", SRC.indexOf("const SPANIEL")));
 
-test("the orb button holds the spaniel", () => {
-  assert.match(SRC, /<button class="orb" data-act="orb"[^>]*>\$\{SPANIEL\}<\/button>/);
+test("the orb is the orb again and the spaniel sits beside it", () => {
+  assert.match(SRC, /<button class="orb" data-act="orb"[^>]*><\/button>/);
+  assert.match(SRC, /<button class="pet" id="home-pet" data-act="pet"[^>]*>[\s\S]{0,120}\$\{SPANIEL\}\$\{RUNNER\}/);
   for (const part of ["dog-ear left", "dog-ear right", "dog-nose", "dog-collar", "e-open", "e-happy", "e-sleep", "m-pant", "m-flat", "m-sad", "dog-zzz"]) assert.ok(dog.includes(part), part);
-  assert.ok(dog.includes('aria-hidden="true"'), "the button already carries the label");
+});
+
+test("the clock chart lives on Energy, not Home", () => {
+  const home = SRC.slice(SRC.indexOf('<section id="home">'), SRC.indexOf('<section id="energy"'));
+  assert.ok(!home.includes('id="plan-ring"'));
+  assert.match(SRC.slice(SRC.indexOf('<section id="energy"')), /id="energy-ring"[\s\S]{0,600}id="plan-ring"/);
+});
+
+test("it runs when tapped, then settles, and stays put under reduced motion", () => {
+  assert.match(SRC, /petRun\(\)/);
+  assert.match(SRC, /@media\(prefers-reduced-motion:no-preference\)\{[^\n]*\.pet\[data-run\]/);
 });
 
 test("every mood has a face", () => {
-  for (const p of ["thriving", "happy", "tired", "worried", "night"]) assert.ok(SRC.includes(`[data-persona=${p}] .dog`), p);
-  assert.ok(SRC.includes("[data-mood=alert] .dog"));
+  for (const p of ["thriving", "happy", "tired", "worried", "night"]) assert.ok(SRC.includes(`.pet[data-persona=${p}] .dog`), p);
+  assert.ok(SRC.includes(".pet[data-mood=alert] .dog"));
 });

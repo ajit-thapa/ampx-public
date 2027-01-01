@@ -1,5 +1,11 @@
 # Hearth — changelog
 
+## 0.117.0
+
+- Change: the Home orb is back as before.
+- New: a neon cocker spaniel beside the orb (below it on a phone). Tap it, or let the battery start charging, and it runs and says what the home needs.
+- Change: the clock chart moved from Home to Energy > Today.
+
 ## 0.116.0
 
 - New: the Home orb is now a cocker spaniel. Its face follows the home (thriving, happy, calm, tired, worried, asleep, alert) and its collar takes the price colour. Tap it as before.

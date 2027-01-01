@@ -104,7 +104,7 @@ test("play sweeps the day, pause stops it, and a reduced-motion user steps slot 
   el.remove(); w.close();
 });
 
-test("the orb has the plan ring round it, and the ring follows the clock and the scrubber", async () => {
+test("the Energy clock chart draws the plan, and follows the clock and the scrubber", async () => {
   const { w, el, root } = await mount();
   el.hearth = () => ({ plan: plan() });
   el.renderStage();
@@ -116,10 +116,9 @@ test("the orb has the plan ring round it, and the ring follows the clock and the
   const avg = t => { const a = [...ring.querySelectorAll(`.pl-tk[data-t=${t}]`)].filter((n, i) => i % 3).map(len); return a.reduce((x, y) => x + y, 0) / a.length; };
   assert.ok(avg("dear") > avg("cheap") + 4, "dearer slots have longer ticks");
   assert.equal(root.querySelector("#pr-read"), null);
-  assert.equal(root.querySelector(".stage-copy .clock"), null, "time lives in the orb");
-  assert.match(root.querySelector("#pr-g-t").textContent, /^Good (morning|afternoon|evening|night)/, "greeting is on the ring");
-  assert.equal(root.querySelector("#pr-d-t").textContent, root.querySelector(".date").textContent, "date is on the ring");
-  assert.equal(root.querySelector(".stage").dataset.ring, "1");
+  assert.equal(root.querySelector(".stage-copy .clock"), null, "time lives in the orb and on the chart");
+  assert.ok(ring.closest("#energy"), "the chart is on Energy");
+  assert.equal(root.querySelector(".stage").dataset.ring, undefined, "Home keeps the plain orb");
   el._planAt = Date.UTC(2026, 11, 22, 19, 0); el.planShow();
   assert.equal(root.querySelector("#pr-hand").dataset.k, "export");
   assert.equal(root.querySelector("#pr-hand").style.transform, "rotate(285.0deg)", "19:00 is 285 degrees round the dial");
@@ -140,19 +139,30 @@ test("the orb has the plan ring round it, and the ring follows the clock and the
   assert.match(root.querySelector("#pr-a1-t").textContent, /^52\.0c in · /);
   assert.match(root.querySelector("#pr-a2-t").textContent, /Selling to the grid/);
   assert.match(root.querySelector("#pr-a3-t").textContent, /^Next /);
-  assert.equal(root.querySelector(".orb-zone .clock").textContent, "19:00");
-  assert.equal(root.querySelector(".orb-zone .clock").dataset.plan, "PLAN");
+  assert.equal(root.querySelector("#ring-clock").textContent, "19:00");
+  assert.equal(root.querySelector("#ring-clock").dataset.plan, "PLAN");
   el._planAt = null; el.planShow();
-  assert.equal(root.querySelector(".orb-zone .clock").dataset.plan, "NOW");
+  assert.equal(root.querySelector("#ring-clock").dataset.plan, "NOW");
   el.hearth = () => ({});
   el.renderStage();
   el._planRows = null;
   el.planShow();
   const bare = root.querySelector("#plan-ring");
-  assert.equal(root.querySelector(".stage").dataset.ring, "1", "no plan still keeps the clock ring: dial, words and hand");
+  assert.equal(bare.querySelectorAll("#pr-hand").length, 1, "no plan still keeps the clock: dial and hand");
   assert.equal(bare.querySelectorAll(".pl-tk").length, 96);
   assert.ok(bare.querySelector("#pr-hand").style.transform.startsWith("rotate("), "the hand shows the time of day");
   assert.equal(bare.querySelectorAll(".pr-ray, .pl-arc").length, 0, "nothing planned to draw");
   assert.match(bare.querySelector("#pr-a2-t").textContent, /Waiting for prices/);
+  el.remove(); w.close();
+});
+
+test("tapping the dog makes it run and say what the home needs", async () => {
+  const { w, el, root } = await mount();
+  el.hearth = () => ({ plan: plan(), battery: { soc: 60, kw: 2 } });
+  el.renderStage();
+  const pet = root.querySelector("#home-pet");
+  pet.click();
+  assert.equal(pet.dataset.run, "1");
+  assert.match(pet.querySelector(".pet-say").textContent, /Battery 60% · charging/);
   el.remove(); w.close();
 });
