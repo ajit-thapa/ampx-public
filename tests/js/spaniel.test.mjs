@@ -11,7 +11,7 @@ const dog = SRC.slice(SRC.indexOf("const SPANIEL"), SRC.indexOf("</svg>`", SRC.i
 test("the orb is the orb again and the spaniel sits beside it", () => {
   assert.match(SRC, /<button class="orb" data-act="orb"[^>]*><\/button>/);
   assert.match(SRC, /<button class="pet" id="home-pet" data-act="pet"[^>]*>[\s\S]{0,120}\$\{SPANIEL\}\$\{RUNNER\}/);
-  for (const part of ["dog-ear left", "dog-ear right", "dog-nose", "dog-collar", "e-open", "e-happy", "e-sleep", "m-pant", "m-flat", "m-sad", "dog-zzz"]) assert.ok(dog.includes(part), part);
+  for (const part of ["dog-ear left", "dog-ear right", "dog-collar", "e-open", "e-happy", "e-sleep", "m-pant", "m-flat", "m-sad", "dog-zzz"]) assert.ok(dog.includes(part), part);
 });
 
 test("the clock chart lives on Energy, not Home", () => {
@@ -31,8 +31,15 @@ test("every mood has a face", () => {
 });
 
 test("a whole spaniel: sitting body, curly ears, jointed legs, eyes that follow the pointer", () => {
-  for (const part of ["dog-body", "dog-chest", "dog-paw", "dog-tail", "dog-curl", "dog-look"]) assert.ok(dog.includes(part), part);
+  for (const part of ["dog-body", "dog-tail", "dog-look", "m-smile", "m-shut"]) assert.ok(dog.includes(part), part);
   const run = SRC.slice(SRC.indexOf("const RUNNER"), SRC.indexOf("</svg>`", SRC.indexOf("const RUNNER")));
   assert.equal((run.match(/class="run-shin/g) || []).length, 4, "four legs, each with a knee");
   assert.match(SRC, /petLook\(/);
+});
+
+test("every painted layer the dog uses is shipped", () => {
+  const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../custom_components/hearth/frontend/dog");
+  const used = new Set([...SRC.matchAll(/\$\{DOG_ART\}([a-z-]+\.webp)/g)].map(m => m[1]));
+  assert.ok(used.size >= 11);
+  for (const f of used) assert.ok(fs.existsSync(path.join(dir, f)), f);
 });

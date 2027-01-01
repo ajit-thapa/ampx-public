@@ -1,5 +1,10 @@
 # Hearth — changelog
 
+## 0.119.0
+
+- Change: the cocker spaniel is now furry and golden, with long curly ears, a white chest and big brown eyes. The neon stays in its card, and its collar keeps the price colour.
+- New: it runs as a furry dog too, with its ears and tail flying.
+
 ## 0.118.0
 
 - Change: the cocker spaniel is redrawn, with a whole sitting body, long curly ears and a wagging tail.
